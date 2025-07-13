@@ -56,6 +56,7 @@ export function HADeviceSelector({ domain, onSelect, triggerButton, section }: H
     if (entities) {
       // Get all entities that have been added to any section
       const allAddedEntities = new Set<string>();
+      
       Object.values(sectionEntities).forEach(sectionArray => {
         sectionArray.forEach((entityId: string) => {
           allAddedEntities.add(entityId);

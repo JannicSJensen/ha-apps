@@ -39,6 +39,7 @@
    - Functionality: Add, remove, and organize devices on the dashboard
    - Purpose: Customize the dashboard to show only relevant devices
    - Success criteria: Users can easily select which devices to display and manage them
+   - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
 ## Design Direction
 

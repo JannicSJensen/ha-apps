@@ -90,6 +90,24 @@ export function Dashboard({ activeSection }: DashboardProps) {
       // Add the entity if it's not already in the array
       if (!updated[section].includes(entityId)) {
         updated[section] = [...updated[section], entityId];
+        
+        // Auto-add to category dashboard based on entity type
+        const entityDomain = entityId.split('.')[0];
+        
+        // Define section to domain mappings
+        const domainToSection = {
+          'light': 'lights',
+          'climate': 'climate',
+          'lock': 'security'
+        };
+        
+        const categorySection = domainToSection[entityDomain as keyof typeof domainToSection];
+        
+        // If this entity's domain matches a category and it's not already being added to that category
+        if (categorySection && categorySection !== section && !updated[categorySection]?.includes(entityId)) {
+          // Add to the corresponding category dashboard
+          updated[categorySection] = [...(updated[categorySection] || []), entityId];
+        }
       }
       
       return updated;

@@ -59,6 +59,17 @@ export function DeviceManagement() {
       if (!updated[section].includes(entityId)) {
         updated[section] = [...updated[section], entityId];
         toast.success(`Added ${entities?.[entityId]?.attributes?.friendly_name || entityId} to ${section}`);
+        
+        // Auto-add to category dashboard based on entity type
+        const entityDomain = entityId.split('.')[0];
+        const categorySection = sections.find(s => s.domain === entityDomain)?.id;
+        
+        // If this entity's domain matches a category and it's not already being added to that category
+        if (categorySection && categorySection !== section && !updated[categorySection]?.includes(entityId)) {
+          // Add to the corresponding category dashboard
+          updated[categorySection] = [...(updated[categorySection] || []), entityId];
+          toast.info(`Also added to ${categorySection} dashboard`);
+        }
       } else {
         toast.info(`${entities?.[entityId]?.attributes?.friendly_name || entityId} is already in ${section}`);
       }
