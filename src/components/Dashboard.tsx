@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { PlusCircle } from "@phosphor-icons/react";
 import { DeviceManagement } from "./DeviceManagement";
 import { EmptyStateDeviceList } from "./EmptyStateDeviceList";
+import { RoomGroupsView } from "./room-grouping/RoomGroupsView";
 import { useKV } from '@github/spark/hooks';
 
 interface DashboardProps {
@@ -113,9 +114,6 @@ export function Dashboard({ activeSection }: DashboardProps) {
       return updated;
     });
   };
-
-  // Import room groups view (used later in the switch statement)
-  const { RoomGroupsView } = require("./room-grouping/RoomGroupsView");
 
   // Render different content based on active section
   switch (activeSection) {
