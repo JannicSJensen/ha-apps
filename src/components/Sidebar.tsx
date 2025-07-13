@@ -11,7 +11,8 @@ import {
   Drop,
   Bed,
   FlowerLotus,
-  Gear
+  Gear,
+  HouseLine
 } from "@phosphor-icons/react";
 
 type NavItem = {
@@ -25,6 +26,11 @@ const navItems: NavItem[] = [
     title: "Overview",
     icon: <House weight="fill" />,
     id: "overview",
+  },
+  {
+    title: "Rooms",
+    icon: <HouseLine weight="fill" />,
+    id: "rooms",
   },
   {
     title: "Lights",

@@ -114,6 +114,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
     });
   };
 
+  // Import room groups view (used later in the switch statement)
+  const { RoomGroupsView } = require("./room-grouping/RoomGroupsView");
+
   // Render different content based on active section
   switch (activeSection) {
     case "overview":
@@ -176,6 +179,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
           </CardGrid>
         </div>
       );
+      
+    case "rooms":
+      return <RoomGroupsView />;
     
     case "lights":
       return (
