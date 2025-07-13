@@ -17,6 +17,7 @@
   1. Turning on/off lights and adjusting brightness
   2. Controlling climate settings
   3. Monitoring security devices
+  4. Adding and managing devices on the dashboard
 
 ## Essential Features
 1. **Real-time Home Assistant API Integration**
@@ -33,6 +34,11 @@
    - Functionality: Navigate between different sections of the dashboard
    - Purpose: Organize devices into logical categories
    - Success criteria: Users can quickly find the devices they want to control
+
+4. **Device Management**
+   - Functionality: Add, remove, and organize devices on the dashboard
+   - Purpose: Customize the dashboard to show only relevant devices
+   - Success criteria: Users can easily select which devices to display and manage them
 
 ## Design Direction
 
@@ -76,7 +82,7 @@
 - **Contextual Appropriateness**: Animations are brief and functional, not distracting
 
 ### UI Elements & Component Selection
-- **Component Usage**: Cards for devices, buttons for actions, switches for toggles
+- **Component Usage**: Cards for devices, buttons for actions, switches for toggles, dialogs for device selection
 - **Component Customization**: Tailwind classes customize the shadcn components
 - **Component States**: Clear visual feedback for hover, active, and disabled states
 - **Icon Selection**: Phosphor icons for consistent, meaningful visual language
@@ -94,16 +100,16 @@
 - **Contrast Goal**: All text meets WCAG AA compliance
 
 ## Edge Cases & Problem Scenarios
-- **Potential Obstacles**: Connection issues with Home Assistant server
-- **Edge Case Handling**: Provide clear error states and reconnection options
+- **Potential Obstacles**: Connection issues with Home Assistant server, selecting devices across different domains
+- **Edge Case Handling**: Provide clear error states, reconnection options, and device filtering capabilities
 - **Technical Constraints**: API rate limiting, connection latency
 
 ## Implementation Considerations
 - **Scalability Needs**: Support for many different device types and quantities
-- **Testing Focus**: Validate real-time updates and connection reliability
-- **Critical Questions**: How to handle authentication and token refresh?
+- **Testing Focus**: Validate real-time updates, connection reliability, and device selection interface
+- **Critical Questions**: How to handle authentication, token refresh, and entity filtering?
 
 ## Reflection
 - This approach provides a clean, focused interface specifically designed for Home Assistant control.
-- We assume users prioritize quick access and control over detailed analytics.
-- Exception handling for connection issues and clear feedback will make this solution truly exceptional.
+- We assume users prioritize quick access, customization, and control over detailed analytics.
+- Exception handling for connection issues, clear feedback, and intuitive device management will make this solution truly exceptional.

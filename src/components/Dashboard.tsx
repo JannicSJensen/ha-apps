@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CardGrid } from "./cards/CardGrid";
 import { LightCard } from "./cards/LightCard";
 import { ClimateCard } from "./cards/ClimateCard";
@@ -8,6 +8,8 @@ import { useHAConnection, useHAEntities } from "@/lib/ha-service";
 import { HADeviceSelector } from "./HADeviceSelector";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "@phosphor-icons/react";
+import { DeviceManagement } from "./DeviceManagement";
+import { EmptyStateDeviceList } from "./EmptyStateDeviceList";
 import { useKV } from '@github/spark/hooks';
 
 interface DashboardProps {
@@ -18,6 +20,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
   const [loading, setLoading] = useState(true);
   const { connectionState, hasCredentials } = useHAConnection();
   const { entities } = useHAEntities();
+  const addDeviceRef = useRef<HTMLButtonElement>(null);
   
   // Store entity configurations for each section
   const [sectionEntities, setSectionEntities] = useKV("section-entities", {
@@ -26,6 +29,19 @@ export function Dashboard({ activeSection }: DashboardProps) {
     climate: [],
     security: []
   });
+  
+  // Trigger device selector dialog from other components
+  const openDeviceSelector = () => {
+    if (addDeviceRef.current) {
+      addDeviceRef.current.click();
+    } else {
+      // Fallback using custom event
+      const event = new CustomEvent('open-device-selector', { 
+        detail: { section: activeSection } 
+      });
+      document.dispatchEvent(event);
+    }
+  };
   
   useEffect(() => {
     // Simulate loading data for the section
@@ -87,14 +103,23 @@ export function Dashboard({ activeSection }: DashboardProps) {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-heading font-bold">Overview</h1>
-            <HADeviceSelector
-              onSelect={(entityId) => addEntity("overview", entityId)}
-              triggerButton={
-                <Button size="sm" variant="outline" className="flex items-center gap-1">
-                  <PlusCircle className="h-4 w-4" /> Add Device
-                </Button>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                section="overview"
+                onSelect={(entityId) => addEntity("overview", entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === "overview" ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Device
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+            </div>
           </div>
           <CardGrid>
             {/* If we have real entities, display them */}
@@ -115,8 +140,14 @@ export function Dashboard({ activeSection }: DashboardProps) {
                 
                 return null;
               })
+            ) : connectionState.connected ? (
+              <EmptyStateDeviceList 
+                section="overview"
+                entityIds={sectionEntities.overview || []}
+                onAddDevice={openDeviceSelector}
+              />
             ) : (
-              // Fall back to demo cards
+              // Fall back to demo cards when not connected
               <>
                 <LightCard name="Living Room Lights" initialState={true} initialBrightness={75} />
                 <ClimateCard name="Living Room" currentTemp={23.5} targetTemp={22} />
@@ -133,15 +164,24 @@ export function Dashboard({ activeSection }: DashboardProps) {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-heading font-bold">Lights</h1>
-            <HADeviceSelector
-              domain="light"
-              onSelect={(entityId) => addEntity("lights", entityId)}
-              triggerButton={
-                <Button size="sm" variant="outline" className="flex items-center gap-1">
-                  <PlusCircle className="h-4 w-4" /> Add Light
-                </Button>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                domain="light"
+                section="lights"
+                onSelect={(entityId) => addEntity("lights", entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === "lights" ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Light
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+            </div>
           </div>
           <CardGrid>
             {connectionState.connected && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
@@ -156,8 +196,14 @@ export function Dashboard({ activeSection }: DashboardProps) {
                   entityId={entityId} 
                 />;
               })
+            ) : connectionState.connected ? (
+              <EmptyStateDeviceList 
+                section="lights"
+                entityIds={sectionEntities.lights || []}
+                onAddDevice={openDeviceSelector}
+              />
             ) : (
-              // Fall back to demo cards
+              // Fall back to demo cards when not connected
               <>
                 <LightCard name="Living Room" initialState={true} initialBrightness={75} />
                 <LightCard name="Kitchen" initialBrightness={100} />
@@ -176,15 +222,24 @@ export function Dashboard({ activeSection }: DashboardProps) {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-heading font-bold">Climate</h1>
-            <HADeviceSelector
-              domain="climate"
-              onSelect={(entityId) => addEntity("climate", entityId)}
-              triggerButton={
-                <Button size="sm" variant="outline" className="flex items-center gap-1">
-                  <PlusCircle className="h-4 w-4" /> Add Climate Device
-                </Button>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                domain="climate"
+                section="climate"
+                onSelect={(entityId) => addEntity("climate", entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === "climate" ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Climate Device
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+            </div>
           </div>
           <CardGrid>
             {connectionState.connected && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
@@ -200,8 +255,14 @@ export function Dashboard({ activeSection }: DashboardProps) {
                   currentTemp={entity.attributes.current_temperature || 21}
                 />;
               })
+            ) : connectionState.connected ? (
+              <EmptyStateDeviceList 
+                section="climate"
+                entityIds={sectionEntities.climate || []}
+                onAddDevice={openDeviceSelector}
+              />
             ) : (
-              // Fall back to demo cards
+              // Fall back to demo cards when not connected
               <>
                 <ClimateCard name="Living Room" currentTemp={23.5} targetTemp={22} />
                 <ClimateCard name="Bedroom" currentTemp={22.0} targetTemp={21} />
@@ -218,15 +279,24 @@ export function Dashboard({ activeSection }: DashboardProps) {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-heading font-bold">Security</h1>
-            <HADeviceSelector
-              domain="lock"
-              onSelect={(entityId) => addEntity("security", entityId)}
-              triggerButton={
-                <Button size="sm" variant="outline" className="flex items-center gap-1">
-                  <PlusCircle className="h-4 w-4" /> Add Lock
-                </Button>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                domain="lock"
+                section="security"
+                onSelect={(entityId) => addEntity("security", entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === "security" ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Lock
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+            </div>
           </div>
           <CardGrid>
             {connectionState.connected && sectionEntities.security && sectionEntities.security.length > 0 ? (
@@ -241,8 +311,14 @@ export function Dashboard({ activeSection }: DashboardProps) {
                   entityId={entityId}
                 />;
               })
+            ) : connectionState.connected ? (
+              <EmptyStateDeviceList 
+                section="security"
+                entityIds={sectionEntities.security || []}
+                onAddDevice={openDeviceSelector}
+              />
             ) : (
-              // Fall back to demo cards
+              // Fall back to demo cards when not connected
               <>
                 <SecurityCard name="Front Door" />
                 <SecurityCard name="Back Door" initialStatus="unlocked" lastAction="5 minutes ago" />
