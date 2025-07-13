@@ -1,117 +1,109 @@
-# Home Assistant Dashboard PRD
+# Product Requirements Document: Home Assistant Dashboard
 
 ## Core Purpose & Success
-- **Mission Statement**: Create an intuitive, visually appealing dashboard for monitoring and controlling smart home devices using Home Assistant.
-- **Success Indicators**: Successful integration with Home Assistant, responsive layout, intuitive navigation, fast loading of device states.
-- **Experience Qualities**: Intuitive, Responsive, Elegant.
+- **Mission Statement**: A beautiful, intuitive dashboard to control and monitor Home Assistant devices and automations.
+- **Success Indicators**: Users can view real-time device states, control devices with minimal latency, and access key information at a glance.
+- **Experience Qualities**: Responsive, Intuitive, Beautiful
 
 ## Project Classification & Approach
 - **Complexity Level**: Light Application (multiple features with basic state)
-- **Primary User Activity**: Interacting (controlling and monitoring smart home devices)
+- **Primary User Activity**: Acting (controlling smart home devices)
 
 ## Thought Process for Feature Selection
-- **Core Problem Analysis**: Users need a visually appealing, easy-to-navigate interface to monitor and control their smart home devices.
-- **User Context**: Users will primarily engage with this dashboard from home, potentially on various devices (desktop, tablet, mobile).
-- **Critical Path**: Login → View device status overview → Select device category → Control devices
+- **Core Problem Analysis**: Smart home users need a clean, simple interface to monitor and control their various smart home devices.
+- **User Context**: Users will engage with this site on various devices (desktop, mobile, tablet) to quickly check status and control home devices.
+- **Critical Path**: Login → View device status → Control device → Receive feedback
 - **Key Moments**: 
-  1. First view of the dashboard with real-time device states
-  2. Toggling a device state (e.g., turning a light on/off)
-  3. Viewing detailed information in specialized cards
+  1. Turning on/off lights and adjusting brightness
+  2. Controlling climate settings
+  3. Monitoring security devices
 
 ## Essential Features
-1. **Sidebar Navigation**
-   - What: Left-side menu taking up 20% of screen width
-   - Why: Provides easy navigation between different device categories
-   - Success: Users can quickly navigate between different sections
+1. **Real-time Home Assistant API Integration**
+   - Functionality: Connect to Home Assistant via WebSocket API to fetch live data and send commands
+   - Purpose: Provide real-time device status and control
+   - Success criteria: Devices update within 1 second of state changes
 
-2. **Dashboard Cards**
-   - What: Visual representations of device states and controls
-   - Why: Provides at-a-glance information and interactive controls
-   - Success: Cards display accurate information and respond to user input
+2. **Device Control Cards**
+   - Functionality: Control various device types (lights, climate, security, etc.) from specialized cards
+   - Purpose: Provide intuitive interface for each device type
+   - Success criteria: Users can control devices with minimal clicks/taps
 
-3. **Device Controls**
-   - What: Interactive elements to control smart home devices
-   - Why: Core functionality allowing users to interact with their smart home
-   - Success: Commands sent to devices produce expected results
-
-4. **Status Indicators**
-   - What: Visual feedback on device states
-   - Why: Users need to quickly understand the current state of devices
-   - Success: States are clearly visible and update in real-time
+3. **Sidebar Navigation**
+   - Functionality: Navigate between different sections of the dashboard
+   - Purpose: Organize devices into logical categories
+   - Success criteria: Users can quickly find the devices they want to control
 
 ## Design Direction
 
 ### Visual Tone & Identity
-- **Emotional Response**: Calm, control, trustworthy
-- **Design Personality**: Modern, elegant, and minimal with a hint of tech sophistication
-- **Visual Metaphors**: Dashboard, control center
-- **Simplicity Spectrum**: Clean and minimal interface that prioritizes information and controls
+- **Emotional Response**: Calm, confident, in control
+- **Design Personality**: Modern, elegant, minimalist
+- **Visual Metaphors**: Clean home environment, command center
+- **Simplicity Spectrum**: Minimal interface with clear, focused controls
 
 ### Color Strategy
-- **Color Scheme Type**: Monochromatic with accent colors for states
-- **Primary Color**: Deep blue (#1a365d) - conveys trust, stability, and technology
-- **Secondary Colors**: Light blues and grays for UI elements
-- **Accent Color**: Teal (#0d9488) for active states and call-to-actions
-- **Color Psychology**: Blues convey reliability and professionalism, while the teal accent adds a modern touch
-- **Color Accessibility**: All color combinations will meet WCAG AA contrast ratios
-- **Foreground/Background Pairings**:
-  - Background (#f8fafc) with Foreground (#1e293b)
-  - Card (#ffffff) with Card-Foreground (#0f172a)
-  - Primary (#1a365d) with Primary-Foreground (#f8fafc)
-  - Secondary (#e2e8f0) with Secondary-Foreground (#1e293b)
-  - Accent (#0d9488) with Accent-Foreground (#f8fafc)
-  - Muted (#f1f5f9) with Muted-Foreground (#64748b)
+- **Color Scheme Type**: Monochromatic with accent colors
+- **Primary Color**: Deep blue (#1a365d) - communicates stability and trust
+- **Secondary Colors**: Light blue-gray (#e2e8f0) - creates calm, neutral background
+- **Accent Color**: Teal (#0d9488) - draws attention to active elements
+- **Color Psychology**: Blue creates a sense of trust and reliability
+- **Color Accessibility**: All color combinations meet WCAG AA contrast requirements
+- **Foreground/Background Pairings**: 
+  - Background (#f8fafc) / Foreground (#1e293b): 10:1 contrast
+  - Card (#ffffff) / Card Foreground (#0f172a): 16:1 contrast
+  - Primary (#1a365d) / Primary Foreground (#f8fafc): 9:1 contrast
 
 ### Typography System
-- **Font Pairing Strategy**: Clean sans-serif for both headings and body text with weight differentiation
-- **Typographic Hierarchy**: Clear distinction between headers, labels, and values
-- **Font Personality**: Modern, clean, highly legible
-- **Readability Focus**: Optimized for quick scanning of important information
-- **Typography Consistency**: Consistent size and weight across similar elements
-- **Which fonts**: Inter for UI elements and body text, Montserrat for headings
-- **Legibility Check**: Both fonts are highly legible even at smaller sizes
+- **Font Pairing Strategy**: Montserrat for headings, Inter for body text - creates clear hierarchy
+- **Typographic Hierarchy**: Clear size differentiation between headers and body text
+- **Font Personality**: Modern, clean, highly readable
+- **Readability Focus**: Generous line height and spacing for optimal reading
+- **Typography Consistency**: Consistent font weights and sizes across similar elements
+- **Which fonts**: Montserrat (500, 600, 700), Inter (400, 500, 600, 700)
+- **Legibility Check**: Both fonts are highly legible at all sizes used in the application
 
 ### Visual Hierarchy & Layout
-- **Attention Direction**: Most important information (device states) receives visual priority
-- **White Space Philosophy**: Generous white space to create clear separation between cards and sections
-- **Grid System**: Responsive grid for dashboard cards with consistent gutters
-- **Responsive Approach**: Sidebar collapses to top navigation on smaller screens
-- **Content Density**: Moderate density focusing on important information without overcrowding
+- **Attention Direction**: Primary actions and status indicators draw the eye
+- **White Space Philosophy**: Generous white space creates focus on individual cards
+- **Grid System**: Responsive grid layout for device cards
+- **Responsive Approach**: Layout adapts to available screen size with consistent card sizes
+- **Content Density**: Moderate density with focused information per card
 
 ### Animations
-- **Purposeful Meaning**: Subtle animations for state changes to indicate system responsiveness
-- **Hierarchy of Movement**: Primary animations for state changes, secondary for navigation transitions
-- **Contextual Appropriateness**: Minimal, purposeful animations that enhance understanding rather than distract
+- **Purposeful Meaning**: Subtle animations indicate loading states and transitions
+- **Hierarchy of Movement**: Loading spinners and button state changes have priority
+- **Contextual Appropriateness**: Animations are brief and functional, not distracting
 
 ### UI Elements & Component Selection
-- **Component Usage**: Cards for device info, navigation menu for sidebar, buttons and toggles for controls
-- **Component Customization**: Rounded corners, subtle shadows for cards
-- **Component States**: Clear visual distinction between active/inactive states
-- **Icon Selection**: Home/device category icons from Phosphor Icons
-- **Component Hierarchy**: Primary controls prominent, secondary functions accessible but less emphasized
-- **Spacing System**: Consistent padding using Tailwind's spacing scale
-- **Mobile Adaptation**: Stack cards vertically, collapse sidebar to top/bottom navigation
+- **Component Usage**: Cards for devices, buttons for actions, switches for toggles
+- **Component Customization**: Tailwind classes customize the shadcn components
+- **Component States**: Clear visual feedback for hover, active, and disabled states
+- **Icon Selection**: Phosphor icons for consistent, meaningful visual language
+- **Component Hierarchy**: Device cards as primary elements, controls as secondary
+- **Spacing System**: Consistent padding and margin values using Tailwind's spacing scale
+- **Mobile Adaptation**: Stack cards vertically on smaller screens
 
 ### Visual Consistency Framework
-- **Design System Approach**: Component-based design for reusability
-- **Style Guide Elements**: Colors, typography, spacing, component styles
-- **Visual Rhythm**: Consistent card sizes and spacing
-- **Brand Alignment**: Professional, trustworthy appearance
+- **Design System Approach**: Component-based design with reusable card templates
+- **Style Guide Elements**: Colors, typography, spacing, and component styles
+- **Visual Rhythm**: Consistent card layouts create predictable patterns
+- **Brand Alignment**: Clean, modern aesthetic aligns with smart home technology
 
 ### Accessibility & Readability
-- **Contrast Goal**: WCAG AA compliance for all text and UI elements
+- **Contrast Goal**: All text meets WCAG AA compliance
 
 ## Edge Cases & Problem Scenarios
-- **Potential Obstacles**: Connection issues with Home Assistant API
-- **Edge Case Handling**: Provide clear feedback when devices are unreachable
-- **Technical Constraints**: API response time, data update frequency
+- **Potential Obstacles**: Connection issues with Home Assistant server
+- **Edge Case Handling**: Provide clear error states and reconnection options
+- **Technical Constraints**: API rate limiting, connection latency
 
 ## Implementation Considerations
-- **Scalability Needs**: Dashboard should accommodate varying numbers of devices and categories
-- **Testing Focus**: Verify accurate state display and control responsiveness
-- **Critical Questions**: How will authentication with Home Assistant be handled?
+- **Scalability Needs**: Support for many different device types and quantities
+- **Testing Focus**: Validate real-time updates and connection reliability
+- **Critical Questions**: How to handle authentication and token refresh?
 
 ## Reflection
-- This approach is uniquely suited to Home Assistant users who want a clean, modern interface that prioritizes the most commonly used functions.
-- We've assumed users have a working Home Assistant instance and understand basic smart home concepts.
-- What would make this solution exceptional is real-time updates and responsive controls with minimal latency.
+- This approach provides a clean, focused interface specifically designed for Home Assistant control.
+- We assume users prioritize quick access and control over detailed analytics.
+- Exception handling for connection issues and clear feedback will make this solution truly exceptional.

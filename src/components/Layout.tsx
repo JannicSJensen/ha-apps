@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { ConnectionStatus } from "./ConnectionStatus";
 
 interface LayoutProps {
   sidebar: ReactNode;
@@ -12,8 +12,9 @@ export function Layout({ sidebar, children }: LayoutProps) {
     <div className="flex h-screen w-full overflow-hidden bg-background">
       {/* Sidebar - 20% of the screen */}
       <aside className="h-full w-1/5 border-r bg-muted/50">
-        <div className="flex h-14 items-center px-4 py-2 border-b">
+        <div className="flex h-14 items-center px-4 py-2 border-b justify-between">
           <h2 className="font-heading text-lg font-semibold">Home Assistant</h2>
+          <ConnectionStatus />
         </div>
         <ScrollArea className="h-[calc(100vh-3.5rem)] sidebar-menu">
           {sidebar}

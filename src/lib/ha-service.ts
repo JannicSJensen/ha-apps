@@ -1,0 +1,262 @@
+import {
+  Auth,
+  callService,
+  Connection,
+  createConnection,
+  createLongLivedTokenAuth,
+  HassConfig,
+  HassEntities,
+  HassEntity,
+  HassEvents,
+  HassServices,
+  subscribeConfig,
+  subscribeEntities,
+  subscribeServices
+} from 'home-assistant-js-websocket';
+import { useKV } from '@github/spark/hooks';
+import { useState, useEffect } from 'react';
+
+interface ConnectionState {
+  connected: boolean;
+  reconnecting: boolean;
+  error: string | null;
+}
+
+// Singleton connection instance
+let connection: Connection | null = null;
+let connectionSubscribers: Set<() => void> = new Set();
+
+// Function to get or create the connection
+export async function getConnection(url: string, token: string): Promise<Connection> {
+  if (connection) return connection;
+
+  try {
+    const auth = createLongLivedTokenAuth(url, token);
+    connection = await createConnection({ auth });
+    
+    // Notify all subscribers when connection is established
+    connectionSubscribers.forEach(callback => callback());
+    
+    return connection;
+  } catch (error) {
+    console.error("Failed to connect to Home Assistant:", error);
+    throw error;
+  }
+}
+
+// Function to disconnect
+export function disconnect() {
+  if (connection) {
+    connection.close();
+    connection = null;
+  }
+}
+
+// React hook for connection state
+export function useHAConnection() {
+  const [config, setConfig] = useKV('ha-connection-config', {
+    url: '',
+    token: ''
+  });
+  const [connectionState, setConnectionState] = useState<ConnectionState>({
+    connected: false,
+    reconnecting: false,
+    error: null
+  });
+
+  const updateConnectionConfig = async (url: string, token: string) => {
+    setConfig({ url, token });
+    
+    // Disconnect existing connection if any
+    if (connection) {
+      disconnect();
+    }
+
+    // Attempt to connect with new credentials
+    try {
+      setConnectionState({
+        connected: false,
+        reconnecting: true,
+        error: null
+      });
+
+      await getConnection(url, token);
+      
+      setConnectionState({
+        connected: true,
+        reconnecting: false,
+        error: null
+      });
+
+      return true;
+    } catch (error) {
+      setConnectionState({
+        connected: false,
+        reconnecting: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+      
+      return false;
+    }
+  };
+
+  // Try to connect on initial load
+  useEffect(() => {
+    if (config.url && config.token) {
+      setConnectionState(prev => ({ ...prev, reconnecting: true }));
+      
+      getConnection(config.url, config.token)
+        .then(() => {
+          setConnectionState({
+            connected: true,
+            reconnecting: false,
+            error: null
+          });
+        })
+        .catch(error => {
+          setConnectionState({
+            connected: false,
+            reconnecting: false,
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        });
+    }
+
+    return () => {
+      // No need to disconnect on unmount as the connection is shared
+    };
+  }, [config.url, config.token]);
+
+  return {
+    connectionState,
+    updateConnectionConfig,
+    hasCredentials: !!(config.url && config.token)
+  };
+}
+
+// React hook for entities
+export function useHAEntities() {
+  const [entities, setEntities] = useState<HassEntities | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!connection) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    const unsubscribe = subscribeEntities(connection, (entities) => {
+      setEntities(entities);
+      setLoading(false);
+    });
+
+    // If we don't have a connection yet, subscribe when it's ready
+    const handleConnectionReady = () => {
+      if (connection) {
+        const unsubscribe = subscribeEntities(connection, (entities) => {
+          setEntities(entities);
+          setLoading(false);
+        });
+        return unsubscribe;
+      }
+    };
+
+    // If no connection exists yet, subscribe to be notified when it's ready
+    if (!connection) {
+      connectionSubscribers.add(handleConnectionReady);
+    }
+
+    return () => {
+      unsubscribe();
+      connectionSubscribers.delete(handleConnectionReady);
+    };
+  }, []);
+
+  return { entities, loading };
+}
+
+// React hook for specific entity
+export function useHAEntity(entityId: string) {
+  const { entities, loading } = useHAEntities();
+  const [entity, setEntity] = useState<HassEntity | null>(null);
+
+  useEffect(() => {
+    if (entities && entityId) {
+      setEntity(entities[entityId] || null);
+    }
+  }, [entities, entityId]);
+
+  return { entity, loading };
+}
+
+// React hook for services
+export function useHAServices() {
+  const [services, setServices] = useState<HassServices | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!connection) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    const unsubscribe = subscribeServices(connection, (services) => {
+      setServices(services);
+      setLoading(false);
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  return { services, loading };
+}
+
+// React hook for Home Assistant config
+export function useHAConfig() {
+  const [config, setConfig] = useState<HassConfig | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!connection) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    const unsubscribe = subscribeConfig(connection, (config) => {
+      setConfig(config);
+      setLoading(false);
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  return { config, loading };
+}
+
+// Function to call a Home Assistant service
+export async function callHAService(
+  domain: string,
+  service: string,
+  serviceData?: Record<string, any>,
+  target?: {
+    entity_id?: string | string[];
+    device_id?: string | string[];
+    area_id?: string | string[];
+  }
+) {
+  if (!connection) {
+    throw new Error('Not connected to Home Assistant');
+  }
+
+  return callService(connection, domain, service, serviceData, target);
+}

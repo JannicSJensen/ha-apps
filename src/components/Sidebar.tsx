@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,13 +80,11 @@ const navItems: NavItem[] = [
 
 interface SidebarProps {
   onNavigate: (id: string) => void;
+  activeItem?: string;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
-  const [activeItem, setActiveItem] = useState("overview");
-
+export function Sidebar({ onNavigate, activeItem = "overview" }: SidebarProps) {
   const handleNavigation = (id: string) => {
-    setActiveItem(id);
     onNavigate(id);
   };
 

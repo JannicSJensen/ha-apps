@@ -1,41 +1,91 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { LightbulbFilament, ArrowsClockwise } from "@phosphor-icons/react";
+import { useHAEntity, callHAService } from "@/lib/ha-service";
 
 interface LightCardProps {
   name: string;
+  entityId?: string;
   icon?: string;
   initialState?: boolean;
   initialBrightness?: number;
 }
 
-export function LightCard({ name, initialState = false, initialBrightness = 50 }: LightCardProps) {
+export function LightCard({ name, entityId, initialState = false, initialBrightness = 50 }: LightCardProps) {
+  const { entity, loading: entityLoading } = entityId ? useHAEntity(entityId) : { entity: null, loading: false };
   const [isOn, setIsOn] = useState(initialState);
   const [brightness, setBrightness] = useState(initialBrightness);
   const [loading, setLoading] = useState(false);
 
-  const toggleLight = () => {
+  // Update state from Home Assistant if entity is available
+  useEffect(() => {
+    if (entity) {
+      setIsOn(entity.state === "on");
+      if (entity.attributes.brightness) {
+        // Home Assistant brightness is 0-255, convert to percentage
+        const brightnessPct = Math.round((entity.attributes.brightness / 255) * 100);
+        setBrightness(brightnessPct);
+      }
+    }
+  }, [entity]);
+
+  const toggleLight = async () => {
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsOn(!isOn);
+    
+    try {
+      if (entityId) {
+        // Call Home Assistant service
+        await callHAService(
+          "light", 
+          isOn ? "turn_off" : "turn_on", 
+          {}, 
+          { entity_id: entityId }
+        );
+      } else {
+        // Simulate API call if no entityId
+        await new Promise(resolve => setTimeout(resolve, 300));
+        setIsOn(!isOn);
+      }
+    } catch (error) {
+      console.error("Failed to toggle light:", error);
+    } finally {
       setLoading(false);
-    }, 300);
+    }
   };
 
-  const handleBrightnessChange = (value: number[]) => {
-    setBrightness(value[0]);
+  const handleBrightnessChange = async (value: number[]) => {
+    const newBrightness = value[0];
+    setBrightness(newBrightness);
+    
+    // Don't call service if entity doesn't exist or if the light is off
+    if (!entityId || !isOn) return;
+    
+    try {
+      // Home Assistant brightness is 0-255
+      const haBrightness = Math.round((newBrightness / 100) * 255);
+      await callHAService(
+        "light",
+        "turn_on",
+        { brightness: haBrightness },
+        { entity_id: entityId }
+      );
+    } catch (error) {
+      console.error("Failed to set brightness:", error);
+    }
   };
 
   return (
     <Card className={`ha-card ${isOn ? 'border-accent/30' : ''}`}>
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-        <CardTitle className="text-sm font-medium">{name}</CardTitle>
-        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" disabled={loading}>
-          {loading ? (
+        <CardTitle className="text-sm font-medium">
+          {name}
+          {entityId && <span className="text-xs ml-1 opacity-50">{entityId}</span>}
+        </CardTitle>
+        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" disabled={loading || entityLoading}>
+          {loading || entityLoading ? (
             <ArrowsClockwise className="h-4 w-4 animate-spin" />
           ) : (
             <LightbulbFilament
@@ -54,7 +104,7 @@ export function LightCard({ name, initialState = false, initialBrightness = 50 }
             <Switch
               checked={isOn}
               onCheckedChange={toggleLight}
-              disabled={loading}
+              disabled={loading || entityLoading}
             />
           </div>
           
@@ -64,7 +114,7 @@ export function LightCard({ name, initialState = false, initialBrightness = 50 }
               <span className="text-sm font-medium">{brightness}%</span>
             </div>
             <Slider
-              disabled={!isOn || loading}
+              disabled={!isOn || loading || entityLoading}
               value={[brightness]}
               min={1}
               max={100}

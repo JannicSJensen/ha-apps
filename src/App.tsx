@@ -5,27 +5,32 @@ import { Dashboard } from "./components/Dashboard";
 import { useKV } from '@github/spark/hooks';
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
+import { ConnectionSetup } from "./components/ConnectionSetup";
+import { useHAConnection } from "./lib/ha-service";
 
 function App() {
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
+  const { connectionState, hasCredentials } = useHAConnection();
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    // Simulate connection to Home Assistant
+    // Initialize the dashboard
     if (!initialized) {
-      toast.promise(
-        new Promise((resolve) => {
-          setTimeout(resolve, 1500);
-        }),
-        {
-          loading: 'Connecting to Home Assistant...',
-          success: 'Connected to Home Assistant',
-          error: 'Failed to connect to Home Assistant',
-        }
-      );
+      if (!hasCredentials) {
+        toast.info("Please connect to your Home Assistant instance");
+      } else if (!connectionState.connected) {
+        toast.loading('Connecting to Home Assistant...', { id: 'ha-connection' });
+      }
       setInitialized(true);
     }
-  }, [initialized]);
+
+    // Update connection toast
+    if (connectionState.connected) {
+      toast.success('Connected to Home Assistant', { id: 'ha-connection' });
+    } else if (connectionState.error && initialized) {
+      toast.error(`Failed to connect: ${connectionState.error}`, { id: 'ha-connection' });
+    }
+  }, [initialized, connectionState, hasCredentials]);
 
   const handleNavigation = (section: string) => {
     setActiveSection(section);
@@ -35,7 +40,7 @@ function App() {
   return (
     <>
       <Layout 
-        sidebar={<Sidebar onNavigate={handleNavigation} />}
+        sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
       >
         <Dashboard activeSection={activeSection} />
       </Layout>
