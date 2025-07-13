@@ -12,6 +12,7 @@ import { DeviceManagement } from "./DeviceManagement";
 import { EmptyStateDeviceList } from "./EmptyStateDeviceList";
 import { RoomGroupsView } from "./room-grouping/RoomGroupsView";
 import { Settings } from "./Settings";
+import { Templates } from "./Templates";
 import { useKV } from '@github/spark/hooks';
 
 interface DashboardProps {
@@ -355,6 +356,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
 
     case "settings":
       return <Settings />;
+      
+    case "templates":
+      return <Templates />;
       
     default:
       // For sections without specific content yet

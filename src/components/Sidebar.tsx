@@ -12,7 +12,8 @@ import {
   Bed,
   FlowerLotus,
   Gear,
-  HouseLine
+  HouseLine,
+  SquaresFour
 } from "@phosphor-icons/react";
 
 type NavItem = {
@@ -46,6 +47,11 @@ const navItems: NavItem[] = [
     title: "Security",
     icon: <Lock weight="fill" />,
     id: "security",
+  },
+  {
+    title: "Templates",
+    icon: <SquaresFour weight="fill" />,
+    id: "templates",
   },
   {
     title: "Fans",

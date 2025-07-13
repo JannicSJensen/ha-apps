@@ -260,3 +260,30 @@ export async function callHAService(
 
   return callService(connection, domain, service, serviceData, target);
 }
+
+// Function to get entity picture URL (especially for cameras)
+export async function getHAEntityPicture(entityId: string, cacheBuster?: string): Promise<string | null> {
+  if (!connection) {
+    throw new Error('Not connected to Home Assistant');
+  }
+  
+  const [config] = useKV('ha-connection-config', {
+    url: '',
+    token: ''
+  });
+  
+  if (!config.url || !config.token) {
+    throw new Error('Home Assistant URL or token not configured');
+  }
+  
+  // Build the camera proxy URL
+  const baseUrl = config.url.endsWith('/') ? config.url.slice(0, -1) : config.url;
+  let url = `${baseUrl}/api/camera_proxy/${entityId}`;
+  
+  // Add cache buster if provided
+  if (cacheBuster) {
+    url += `?${cacheBuster}`;
+  }
+  
+  return url;
+}

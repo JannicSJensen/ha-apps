@@ -52,6 +52,13 @@
    - Purpose: Enhance user experience with personalization options
    - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes
    - Integration: Themes sync with Home Assistant's own theme system when selected
+   - Theme presets: Save and quickly access favorite theme configurations
+
+7. **Component Templates**
+   - Functionality: Standardized templates for all Home Assistant entity types
+   - Purpose: Provide consistent, well-designed interfaces for any HA component
+   - Success criteria: Templates handle both connected and demo modes gracefully
+   - Template library: Includes templates for all major entity types (lights, climate, security, etc.)
 
 ## Design Direction
 
@@ -102,6 +109,8 @@
 - **Component Hierarchy**: Device cards as primary elements, controls as secondary
 - **Spacing System**: Consistent padding and margin values using Tailwind's spacing scale
 - **Mobile Adaptation**: Stack cards vertically on smaller screens
+- **Component Templates**: Standard templates for all Home Assistant entity types, following design system guidelines
+- **Template Flexibility**: Templates support both connected (real HA entities) and demo (static props) modes
 
 ### Visual Consistency Framework
 - **Design System Approach**: Component-based design with reusable card templates
