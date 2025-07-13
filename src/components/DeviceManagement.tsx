@@ -65,6 +65,10 @@ export function DeviceManagement() {
       
       return updated;
     });
+    
+    // Close and reopen the dialog to refresh the list
+    setIsOpen(false);
+    setTimeout(() => setIsOpen(true), 100);
   };
 
   const removeEntity = (section: string, entityId: string) => {

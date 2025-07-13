@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useHAEntities } from "@/lib/ha-service";
+import { useKV } from '@github/spark/hooks';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,12 @@ interface HADeviceSelectorProps {
 
 export function HADeviceSelector({ domain, onSelect, triggerButton, section }: HADeviceSelectorProps) {
   const { entities, loading } = useHAEntities();
+  const [sectionEntities] = useKV("section-entities", {
+    overview: [],
+    lights: [],
+    climate: [],
+    security: []
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredEntities, setFilteredEntities] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -47,16 +54,31 @@ export function HADeviceSelector({ domain, onSelect, triggerButton, section }: H
 
   useEffect(() => {
     if (entities) {
-      // Calculate domain counts
-      const counts: Record<string, number> = {};
-      Object.keys(entities).forEach(entityId => {
-        const domainName = entityId.split('.')[0];
-        counts[domainName] = (counts[domainName] || 0) + 1;
+      // Get all entities that have been added to any section
+      const allAddedEntities = new Set<string>();
+      Object.values(sectionEntities).forEach(sectionArray => {
+        sectionArray.forEach((entityId: string) => {
+          allAddedEntities.add(entityId);
+        });
       });
+
+      // Calculate domain counts for available entities (not already added)
+      const counts: Record<string, number> = {};
+      Object.keys(entities)
+        .filter(entityId => !allAddedEntities.has(entityId))
+        .forEach(entityId => {
+          const domainName = entityId.split('.')[0];
+          counts[domainName] = (counts[domainName] || 0) + 1;
+        });
       setDomainCounts(counts);
 
       // Filter entities
       const entityIds = Object.keys(entities).filter(entityId => {
+        // Filter out entities that are already added to any section
+        if (allAddedEntities.has(entityId)) {
+          return false;
+        }
+        
         // Filter by selected domain if any
         const entityDomain = entityId.split('.')[0];
         if (selectedDomainFilter && entityDomain !== selectedDomainFilter) {
@@ -78,7 +100,7 @@ export function HADeviceSelector({ domain, onSelect, triggerButton, section }: H
 
       setFilteredEntities(entityIds);
     }
-  }, [entities, selectedDomainFilter, searchTerm]);
+  }, [entities, selectedDomainFilter, searchTerm, sectionEntities]);
 
   useEffect(() => {
     // Reset domain filter when domain prop changes
@@ -123,12 +145,15 @@ export function HADeviceSelector({ domain, onSelect, triggerButton, section }: H
       <DialogTrigger asChild>{triggerButton}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Select a Home Assistant Entity</DialogTitle>
+          <DialogTitle>Add New Device</DialogTitle>
+          <p className="text-sm text-muted-foreground mt-1">
+            Showing only devices that haven't been added to your dashboard yet
+          </p>
         </DialogHeader>
         <div className="p-0">
           <div className="relative mb-4">
             <Input
-              placeholder="Search entities..."
+              placeholder="Search available entities..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="pr-10"
@@ -166,14 +191,27 @@ export function HADeviceSelector({ domain, onSelect, triggerButton, section }: H
           ) : filteredEntities.length === 0 ? (
             <div className="text-center p-4 text-muted-foreground">
               <DeviceTablet className="h-12 w-12 mx-auto mb-2 opacity-40" />
-              <p>No entities found</p>
-              {searchTerm && (
+              {searchTerm ? (
+                <p>No matching entities found</p>
+              ) : selectedDomainFilter ? (
+                <p>No available {selectedDomainFilter} entities found</p>
+              ) : (
+                <p>No new devices available to add</p>
+              )}
+              {(searchTerm || selectedDomainFilter) && (
                 <Button 
                   variant="link" 
-                  onClick={() => setSearchTerm("")}
+                  onClick={() => {
+                    setSearchTerm("");
+                    if (domain) {
+                      setSelectedDomainFilter(domain);
+                    } else {
+                      setSelectedDomainFilter(null);
+                    }
+                  }}
                   className="mt-2"
                 >
-                  Clear search
+                  Clear filters
                 </Button>
               )}
             </div>
