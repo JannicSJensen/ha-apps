@@ -7,11 +7,17 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { ConnectionSetup } from "./components/ConnectionSetup";
 import { useHAConnection } from "./lib/ha-service";
+import { ThemeProvider } from "ha-component-kit";
 
 function App() {
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
   const { connectionState, hasCredentials } = useHAConnection();
   const [initialized, setInitialized] = useState(false);
+  const [themeSettings] = useKV("theme-settings", {
+    theme: "auto",
+    followHA: true,
+    haThemeName: ""
+  });
 
   useEffect(() => {
     // Initialize the dashboard
@@ -38,15 +44,21 @@ function App() {
   };
 
   return (
-    <>
+    <ThemeProvider 
+      theme={themeSettings.theme} 
+      followHaTheme={themeSettings.followHA}
+      themeName={themeSettings.haThemeName}
+    >
       <Layout 
         sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
       >
         <Dashboard activeSection={activeSection} />
       </Layout>
       <Toaster position="bottom-right" />
-    </>
+    </ThemeProvider>
   );
 }
 
 export default App;
+
+

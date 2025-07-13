@@ -47,6 +47,12 @@
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
    - Room detection: Automatically discovers and displays Home Assistant areas for easy setup
 
+6. **Theme Customization**
+   - Functionality: Allow users to customize the dashboard appearance with different themes
+   - Purpose: Enhance user experience with personalization options
+   - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes
+   - Integration: Themes sync with Home Assistant's own theme system when selected
+
 ## Design Direction
 
 ### Visual Tone & Identity
@@ -102,6 +108,12 @@
 - **Style Guide Elements**: Colors, typography, spacing, and component styles
 - **Visual Rhythm**: Consistent card layouts create predictable patterns
 - **Brand Alignment**: Clean, modern aesthetic aligns with smart home technology
+
+### Theme Settings
+- **Theme Options**: Four main options - Auto (system preference), Light, Dark, and Home Assistant
+- **Home Assistant Integration**: Option to follow Home Assistant themes and select specific themes from HA
+- **Quick Switching**: Quick theme toggle buttons for immediate visual feedback
+- **Persistence**: Theme preferences saved between sessions
 
 ### Accessibility & Readability
 - **Contrast Goal**: All text meets WCAG AA compliance
