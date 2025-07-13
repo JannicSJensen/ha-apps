@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { ThemePresetsQuickAccess } from "./ThemePresetsQuickAccess";
 
 interface LayoutProps {
   sidebar: ReactNode;
@@ -14,7 +15,10 @@ export function Layout({ sidebar, children }: LayoutProps) {
       <aside className="h-full w-1/5 border-r bg-muted/50">
         <div className="flex h-14 items-center px-4 py-2 border-b justify-between">
           <h2 className="font-heading text-lg font-semibold">Home Assistant</h2>
-          <ConnectionStatus />
+          <div className="flex items-center gap-2">
+            <ThemePresetsQuickAccess />
+            <ConnectionStatus />
+          </div>
         </div>
         <ScrollArea className="h-[calc(100vh-3.5rem)] sidebar-menu">
           {sidebar}

@@ -6,9 +6,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useKV } from "@github/spark/hooks";
 import { Toggle } from "@/components/ui/toggle";
 import { toast } from "sonner";
-import { MoonStars, Sun, PaintBrush, Check } from "@phosphor-icons/react";
+import { 
+  MoonStars, Sun, PaintBrush, Check, Plus, Star, 
+  TrashSimple, PencilSimple, BookmarkSimple 
+} from "@phosphor-icons/react";
 import { Separator } from "@/components/ui/separator";
 import { useHAConfig } from "@/lib/ha-service";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem,
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { ThemeSettings, ThemePreset } from "@/lib/types";
 
 // Theme options based on ha-component-kit ThemeProvider
 const themeOptions = [
@@ -20,11 +33,14 @@ const themeOptions = [
 
 export function Settings() {
   // Store theme preferences in persistent storage
-  const [themeSettings, setThemeSettings] = useKV("theme-settings", {
+  const [themeSettings, setThemeSettings] = useKV<ThemeSettings>("theme-settings", {
     theme: "auto",
     followHA: true,
     haThemeName: ""
   });
+  
+  // Store theme presets
+  const [themePresets, setThemePresets] = useKV<ThemePreset[]>("theme-presets", []);
   
   // Get HA config for available themes
   const { config, loading } = useHAConfig();
@@ -34,6 +50,11 @@ export function Settings() {
   const [selectedTheme, setSelectedTheme] = useState(themeSettings.theme);
   const [followHA, setFollowHA] = useState(themeSettings.followHA);
   const [selectedHATheme, setSelectedHATheme] = useState(themeSettings.haThemeName);
+  
+  // Dialog states
+  const [showSavePresetDialog, setShowSavePresetDialog] = useState(false);
+  const [presetNameInput, setPresetNameInput] = useState("");
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   
   // Extract available HA themes
   useEffect(() => {
@@ -86,6 +107,67 @@ export function Settings() {
       haThemeName: themeName
     }));
     toast.success(`Selected "${themeName}" theme from Home Assistant`);
+  };
+
+  // Theme preset functions
+  const saveAsPreset = () => {
+    const currentSettings: ThemeSettings = {
+      theme: selectedTheme,
+      followHA: followHA,
+      haThemeName: selectedHATheme
+    };
+
+    if (editingPresetId) {
+      // Update existing preset
+      setThemePresets(currentPresets => 
+        currentPresets.map(preset => 
+          preset.id === editingPresetId 
+            ? { ...preset, name: presetNameInput, settings: currentSettings }
+            : preset
+        )
+      );
+      toast.success(`Updated preset: ${presetNameInput}`);
+    } else {
+      // Create new preset
+      const newPreset: ThemePreset = {
+        id: Date.now().toString(),
+        name: presetNameInput,
+        settings: currentSettings
+      };
+      
+      setThemePresets(currentPresets => [...currentPresets, newPreset]);
+      toast.success(`Saved new preset: ${presetNameInput}`);
+    }
+    
+    setShowSavePresetDialog(false);
+    setPresetNameInput("");
+    setEditingPresetId(null);
+  };
+  
+  const openSavePresetDialog = (preset?: ThemePreset) => {
+    if (preset) {
+      setPresetNameInput(preset.name);
+      setEditingPresetId(preset.id);
+    } else {
+      setPresetNameInput(`Preset ${themePresets.length + 1}`);
+      setEditingPresetId(null);
+    }
+    setShowSavePresetDialog(true);
+  };
+  
+  const applyPreset = (preset: ThemePreset) => {
+    setSelectedTheme(preset.settings.theme);
+    setFollowHA(preset.settings.followHA);
+    setSelectedHATheme(preset.settings.haThemeName);
+    setThemeSettings(preset.settings);
+    toast.success(`Applied preset: ${preset.name}`);
+  };
+  
+  const deletePreset = (presetId: string) => {
+    setThemePresets(currentPresets => 
+      currentPresets.filter(preset => preset.id !== presetId)
+    );
+    toast.success("Preset deleted");
   };
   
   return (
@@ -219,6 +301,130 @@ export function Settings() {
           </div>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Star weight="fill" className="h-5 w-5 text-amber-400" />
+            Theme Presets
+          </CardTitle>
+          <CardDescription>
+            Save and quickly switch between your favorite themes
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {themePresets.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <BookmarkSimple className="mx-auto h-10 w-10 opacity-40" />
+                <p className="mt-2">No saved presets yet</p>
+                <p className="text-sm">Save your current theme as a preset to quickly switch between styles</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {themePresets.map(preset => (
+                  <div 
+                    key={preset.id}
+                    className="flex flex-col p-4 border rounded-md hover:border-accent/50 transition-colors"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium truncate">{preset.name}</span>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <PencilSimple className="h-4 w-4" />
+                            <span className="sr-only">Edit preset</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openSavePresetDialog(preset)}>
+                            <PencilSimple className="h-4 w-4 mr-2" />
+                            Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => deletePreset(preset.id)}
+                            className="text-destructive"
+                          >
+                            <TrashSimple className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                    
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                      <p>Theme: {preset.settings.theme}</p>
+                      {preset.settings.theme === 'ha' && (
+                        <p>Home Assistant Theme: {preset.settings.haThemeName || 'Default'}</p>
+                      )}
+                      <p>Follow HA: {preset.settings.followHA ? 'Yes' : 'No'}</p>
+                    </div>
+                    
+                    <div className="mt-auto pt-3">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => applyPreset(preset)}
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            
+            <Button 
+              onClick={() => openSavePresetDialog()}
+              className="w-full"
+              variant="outline"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Save Current Theme as Preset
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Save Preset Dialog */}
+      <Dialog open={showSavePresetDialog} onOpenChange={setShowSavePresetDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingPresetId ? "Edit Theme Preset" : "Save Theme Preset"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="preset-name">Preset Name</Label>
+              <Input
+                id="preset-name"
+                value={presetNameInput}
+                onChange={(e) => setPresetNameInput(e.target.value)}
+                placeholder="My Favorite Theme"
+              />
+            </div>
+            
+            <div className="text-sm space-y-2">
+              <p className="font-medium">Current Theme Settings</p>
+              <div className="text-muted-foreground space-y-1">
+                <p>Theme: {selectedTheme}</p>
+                {selectedTheme === 'ha' && (
+                  <p>Home Assistant Theme: {selectedHATheme || 'Default'}</p>
+                )}
+                <p>Follow Home Assistant: {followHA ? 'Yes' : 'No'}</p>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSavePresetDialog(false)}>Cancel</Button>
+            <Button onClick={saveAsPreset} disabled={!presetNameInput.trim()}>
+              {editingPresetId ? 'Update' : 'Save'} Preset
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

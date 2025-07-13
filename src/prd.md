@@ -114,6 +114,8 @@
 - **Home Assistant Integration**: Option to follow Home Assistant themes and select specific themes from HA
 - **Quick Switching**: Quick theme toggle buttons for immediate visual feedback
 - **Persistence**: Theme preferences saved between sessions
+- **Theme Presets**: Save and quickly switch between multiple custom theme configurations
+- **Preset Management**: Create, rename, and delete custom theme presets
 
 ### Accessibility & Readability
 - **Contrast Goal**: All text meets WCAG AA compliance

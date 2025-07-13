@@ -8,12 +8,13 @@ import { toast } from "sonner";
 import { ConnectionSetup } from "./components/ConnectionSetup";
 import { useHAConnection } from "./lib/ha-service";
 import { ThemeProvider } from "ha-component-kit";
+import { ThemeSettings } from "./lib/types";
 
 function App() {
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
   const { connectionState, hasCredentials } = useHAConnection();
   const [initialized, setInitialized] = useState(false);
-  const [themeSettings] = useKV("theme-settings", {
+  const [themeSettings] = useKV<ThemeSettings>("theme-settings", {
     theme: "auto",
     followHA: true,
     haThemeName: ""
