@@ -7,8 +7,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { ConnectionSetup } from "./components/ConnectionSetup";
 import { useHAConnection } from "./lib/ha-service";
-import { ThemeProvider } from "ha-component-kit";
 import { ThemeSettings } from "./lib/types";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { SafeThemeProvider } from "./components/SafeThemeProvider";
 
 function App() {
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
@@ -44,22 +45,26 @@ function App() {
     toast.info(`Navigated to ${section}`);
   };
 
-  return (
-    <ThemeProvider 
-      theme={themeSettings.theme} 
-      followHaTheme={themeSettings.followHA}
-      themeName={themeSettings.haThemeName}
+  // Create the app content
+  const appContent = (
+    <Layout 
+      sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
     >
-      <Layout 
-        sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
-      >
-        <Dashboard activeSection={activeSection} />
-      </Layout>
+      <Dashboard activeSection={activeSection} />
+    </Layout>
+  );
+
+  // Use ErrorBoundary to catch any theme provider errors
+  return (
+    <>
+      <ErrorBoundary fallback={appContent}>
+        <SafeThemeProvider settings={themeSettings}>
+          {appContent}
+        </SafeThemeProvider>
+      </ErrorBoundary>
       <Toaster position="bottom-right" />
-    </ThemeProvider>
+    </>
   );
 }
-
 export default App;
-
 
