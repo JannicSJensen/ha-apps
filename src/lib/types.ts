@@ -12,3 +12,15 @@ export interface ThemePreset {
   name: string;
   settings: ThemeSettings;
 }
+
+// Area and Room types
+export interface Area {
+  id: string;
+  name: string;
+  entities?: string[];
+}
+
+export interface RoomGroup {
+  name: string;
+  entities: string[];
+}

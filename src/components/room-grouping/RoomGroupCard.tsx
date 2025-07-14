@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useHAEntities, callHAService } from "@/lib/ha-service";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LightbulbFilament, Lightbulb, CaretDown } from "@phosphor-icons/react";
+import { LightbulbFilament, Lightbulb, CaretDown, Thermometer, LockKey, Power } from "@phosphor-icons/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Slider } from "@/components/ui/slider";
@@ -21,6 +21,7 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
   const [isExpanded, setIsExpanded] = useState(initialExpanded);
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({});
   const [brightnessValue, setBrightnessValue] = useState<number>(100);
+  const [activeTab, setActiveTab] = useState<'lights' | 'climate' | 'switches'>('lights');
 
   // Filter entities by type (domain)
   const lights = entityIds.filter(id => id.startsWith('light.'));
@@ -71,12 +72,13 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
     try {
       const isOn = entities[entityId]?.state === 'on';
       const service = isOn ? "turn_off" : "turn_on";
+      const domain = entityId.split('.')[0];
       
-      await callHAService("light", service, {}, {
+      await callHAService(domain, service, {}, {
         entity_id: entityId
       });
     } catch (error) {
-      toast.error(`Failed to toggle light: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to toggle device: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsLoading(prev => ({ ...prev, [entityId]: false }));
     }
@@ -136,65 +138,178 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
               ) : (
                 <Lightbulb className="mr-2 h-4 w-4" />
               )}
-              {anyLightOn ? 'All On' : 'All Off'}
+              {anyLightOn ? 'All Lights On' : 'All Lights Off'}
             </Button>
           </div>
           
           <CollapsibleContent>
-            {lights.length > 0 && (
+            {(lights.length > 0 || switches.length > 0 || climateDevices.length > 0) && (
               <div className="mt-4 space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Brightness</label>
-                  <div className="flex items-center gap-4">
-                    <Slider
-                      value={[brightnessValue]} 
-                      onValueChange={(values) => setBrightnessValue(values[0])}
-                      min={1}
-                      max={100}
-                      step={1}
-                      className="flex-1"
-                    />
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={setBrightness}
-                      disabled={isLoading.brightness}
-                    >
-                      Set
-                    </Button>
+                {/* Tab navigation */}
+                {(entityCounts.lights + entityCounts.climate + entityCounts.switches) > 1 && (
+                  <div className="flex border-b">
+                    {entityCounts.lights > 0 && (
+                      <button
+                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'lights' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('lights')}
+                      >
+                        <LightbulbFilament className="h-4 w-4" /> 
+                        Lights
+                      </button>
+                    )}
+                    {entityCounts.climate > 0 && (
+                      <button
+                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'climate' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('climate')}
+                      >
+                        <Thermometer className="h-4 w-4" /> 
+                        Climate
+                      </button>
+                    )}
+                    {entityCounts.switches > 0 && (
+                      <button
+                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'switches' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('switches')}
+                      >
+                        <Power className="h-4 w-4" /> 
+                        Switches
+                      </button>
+                    )}
                   </div>
-                </div>
+                )}
                 
-                <div>
-                  <h4 className="text-sm font-medium mb-2">Devices</h4>
-                  <ScrollArea className="h-[150px]">
-                    <div className="space-y-1">
-                      {lights.map((entityId) => {
-                        if (!entities) return null;
-                        const entity = entities[entityId];
-                        if (!entity) return null;
-                        
-                        const isOn = entity.state === 'on';
-                        const name = entity.attributes.friendly_name || entityId;
-                        
-                        return (
-                          <div key={entityId} className="flex justify-between items-center py-1">
-                            <span className="text-sm truncate max-w-[200px]">{name}</span>
-                            <Button
-                              size="sm"
-                              variant={isOn ? "default" : "outline"}
-                              className="w-16"
-                              onClick={() => toggleLight(entityId)}
-                              disabled={isLoading[entityId]}
-                            >
-                              {isOn ? 'On' : 'Off'}
-                            </Button>
-                          </div>
-                        );
-                      })}
+                {/* Lights Tab */}
+                {activeTab === 'lights' && lights.length > 0 && (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Brightness</label>
+                      <div className="flex items-center gap-4">
+                        <Slider
+                          value={[brightnessValue]} 
+                          onValueChange={(values) => setBrightnessValue(values[0])}
+                          min={1}
+                          max={100}
+                          step={1}
+                          className="flex-1"
+                        />
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={setBrightness}
+                          disabled={isLoading.brightness}
+                        >
+                          Set
+                        </Button>
+                      </div>
                     </div>
-                  </ScrollArea>
-                </div>
+                    
+                    <div>
+                      <h4 className="text-sm font-medium mb-2">Light Devices</h4>
+                      <ScrollArea className="h-[150px]">
+                        <div className="space-y-1">
+                          {lights.map((entityId) => {
+                            if (!entities) return null;
+                            const entity = entities[entityId];
+                            if (!entity) return null;
+                            
+                            const isOn = entity.state === 'on';
+                            const name = entity.attributes.friendly_name || entityId;
+                            
+                            return (
+                              <div key={entityId} className="flex justify-between items-center py-1">
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                                <Button
+                                  size="sm"
+                                  variant={isOn ? "default" : "outline"}
+                                  className="w-16"
+                                  onClick={() => toggleLight(entityId)}
+                                  disabled={isLoading[entityId]}
+                                >
+                                  {isOn ? 'On' : 'Off'}
+                                </Button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </ScrollArea>
+                    </div>
+                  </>
+                )}
+                
+                {/* Climate Tab */}
+                {activeTab === 'climate' && climateDevices.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Climate Devices</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {climateDevices.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const currentTemp = entity.attributes.current_temperature;
+                          const targetTemp = entity.attributes.temperature;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div>
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                                {currentTemp && (
+                                  <div className="text-xs text-muted-foreground">
+                                    {currentTemp}° → {targetTemp}°
+                                  </div>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-24"
+                                onClick={() => {}}
+                              >
+                                Details
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+                
+                {/* Switches Tab */}
+                {activeTab === 'switches' && switches.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Switch Devices</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {switches.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const isOn = entity.state === 'on';
+                          const name = entity.attributes.friendly_name || entityId;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              <Button
+                                size="sm"
+                                variant={isOn ? "default" : "outline"}
+                                className="w-16"
+                                onClick={() => toggleLight(entityId)}
+                                disabled={isLoading[entityId]}
+                              >
+                                {isOn ? 'On' : 'Off'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
               </div>
             )}
           </CollapsibleContent>

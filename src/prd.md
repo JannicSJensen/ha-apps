@@ -41,11 +41,12 @@
    - Success criteria: Users can easily select which devices to display and manage them
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
-5. **Room-Based Smart Groups**
+5. **Area/Room-Based Smart Groups**
    - Functionality: Group devices by room or area from Home Assistant
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
-   - Room detection: Automatically discovers and displays Home Assistant areas for easy setup
+   - Area integration: Automatically discovers and uses Home Assistant areas for intuitive room organization
+   - Dynamic updates: Room contents automatically update when devices are added to areas in Home Assistant
 
 6. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes

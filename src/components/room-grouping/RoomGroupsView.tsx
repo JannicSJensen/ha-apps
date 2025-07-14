@@ -1,20 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useKV } from '@github/spark/hooks';
-import { useHAEntities } from "@/lib/ha-service";
+import { useHAEntities, useHAConfig } from "@/lib/ha-service";
 import { RoomGroupCard } from "./RoomGroupCard";
 import { RoomGroupsManager } from "./RoomGroupsManager";
 import { CardGrid } from "../cards/CardGrid";
 import { HouseLine } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { RoomGroup } from "@/lib/types";
 
 export function RoomGroupsView() {
-  const [configuredRoomGroups, setConfiguredRoomGroups] = useKV("room-groups", {});
-  const { entities, loading } = useHAEntities();
+  const [configuredRoomGroups, setConfiguredRoomGroups] = useKV<Record<string, RoomGroup>>("room-groups", {});
+  const { entities, loading: entitiesLoading } = useHAEntities();
+  const { config, loading: configLoading } = useHAConfig();
   const [updatedEntities, setUpdatedEntities] = useState<Record<string, string[]>>({});
+  const [loading, setLoading] = useState(true);
   
-  // Update entity lists for each room whenever entities change
-  useEffect(() => {
-    if (!entities || loading || Object.keys(configuredRoomGroups).length === 0) return;
+  const updateAreaEntities = useCallback(() => {
+    if (!entities || Object.keys(configuredRoomGroups).length === 0) return;
     
     const updated: Record<string, string[]> = {};
     
@@ -31,7 +33,7 @@ export function RoomGroupsView() {
     // Update the stored entity lists
     setUpdatedEntities(updated);
     
-    // Optionally update the persisted data
+    // Update the persisted data
     setConfiguredRoomGroups(current => {
       const newConfig = { ...current };
       
@@ -46,9 +48,31 @@ export function RoomGroupsView() {
       
       return newConfig;
     });
-  }, [entities, loading]);
+  }, [entities, configuredRoomGroups, setConfiguredRoomGroups]);
   
-  if (loading) {
+  // Update entity lists for each room whenever entities change
+  useEffect(() => {
+    if (entitiesLoading || configLoading) {
+      setLoading(true);
+      return;
+    }
+    
+    // Short delay to ensure entities are fully loaded
+    const timer = setTimeout(() => {
+      updateAreaEntities();
+      setLoading(false);
+    }, 300);
+    
+    return () => clearTimeout(timer);
+  }, [entities, entitiesLoading, configLoading, updateAreaEntities]);
+  
+  // When new areas are added, automatically update their entities
+  useEffect(() => {
+    if (loading || !entities) return;
+    updateAreaEntities();
+  }, [Object.keys(configuredRoomGroups).length, loading, entities, updateAreaEntities]);
+  
+  if (loading || entitiesLoading || configLoading) {
     return (
       <div className="flex justify-center items-center h-full">
         <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
@@ -68,11 +92,15 @@ export function RoomGroupsView() {
           {Object.entries(configuredRoomGroups).map(([areaId, config]) => {
             // Use updated entity list if available, otherwise use the stored one
             const entityIds = updatedEntities[areaId] || config.entities;
+            // Get area name from config if available
+            const areaName = config?.name || (
+              config && areaId ? config.name : "Unknown Room"
+            );
             
             return (
               <RoomGroupCard
                 key={areaId}
-                title={config.name}
+                title={areaName}
                 areaId={areaId}
                 entityIds={entityIds}
               />

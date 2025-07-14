@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useHAConfig, useHAEntities } from "@/lib/ha-service";
@@ -9,24 +9,19 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useKV } from '@github/spark/hooks';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-
-interface AreaConfig {
-  id: string;
-  name: string;
-}
+import { Area, RoomGroup } from "@/lib/types";
 
 export function RoomGroupsManager() {
   const { config, loading: configLoading } = useHAConfig();
   const { entities, loading: entitiesLoading } = useHAEntities();
-  const [areas, setAreas] = useState<AreaConfig[]>([]);
-  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [areaEntityCounts, setAreaEntityCounts] = useState<Record<string, Record<string, number>>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'rooms' | 'devices'>('rooms');
   
   // Store configured room groups in persisted storage
-  const [configuredRoomGroups, setConfiguredRoomGroups] = useKV("room-groups", {});
+  const [configuredRoomGroups, setConfiguredRoomGroups] = useKV<Record<string, RoomGroup>>("room-groups", {});
   
   // Fetch areas from Home Assistant config
   useEffect(() => {
@@ -46,59 +41,54 @@ export function RoomGroupsManager() {
   
   // Count entities by type in each area
   useEffect(() => {
-    if (entities && config && config.areas) {
-      const counts: Record<string, Record<string, number>> = {};
-      
-      // Initialize counts for each area
-      areas.forEach(area => {
-        counts[area.id] = {
-          light: 0,
-          switch: 0,
-          climate: 0,
-          lock: 0,
-          sensor: 0,
-          cover: 0,
-          binary_sensor: 0,
-          total: 0
-        };
-      });
-      
-      // Count entities by area and domain
-      Object.entries(entities).forEach(([entityId, entity]) => {
-        if (entity.attributes && entity.attributes.area_id) {
-          const areaId = entity.attributes.area_id;
-          const domain = entityId.split('.')[0];
+    if (!entities || !areas.length) return;
+    
+    const counts: Record<string, Record<string, number>> = {};
+    
+    // Initialize counts for each area
+    areas.forEach(area => {
+      counts[area.id] = {
+        light: 0,
+        switch: 0,
+        climate: 0,
+        lock: 0,
+        sensor: 0,
+        cover: 0,
+        binary_sensor: 0,
+        total: 0
+      };
+    });
+    
+    // Count entities by area and domain
+    Object.entries(entities).forEach(([entityId, entity]) => {
+      if (entity.attributes && entity.attributes.area_id) {
+        const areaId = entity.attributes.area_id;
+        const domain = entityId.split('.')[0];
+        
+        if (counts[areaId]) {
+          counts[areaId].total++;
           
-          if (counts[areaId]) {
-            counts[areaId].total++;
-            
-            if (counts[areaId][domain] !== undefined) {
-              counts[areaId][domain]++;
-            }
+          if (counts[areaId][domain] !== undefined) {
+            counts[areaId][domain]++;
           }
         }
-      });
-      
-      setAreaEntityCounts(counts);
-    }
+      }
+    });
+    
+    setAreaEntityCounts(counts);
   }, [entities, areas]);
 
-  // Filter areas by search term
-  const filteredAreas = areas.filter(area => 
-    area.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   // Get entities in the selected area
-  const getAreaEntities = (areaId: string) => {
+  const getAreaEntities = useCallback((areaId: string) => {
     if (!entities) return [];
     
     return Object.entries(entities)
       .filter(([_, entity]) => entity.attributes.area_id === areaId)
       .map(([entityId]) => entityId);
-  };
+  }, [entities]);
 
   // Add area to configured room groups
-  const addRoomGroup = (areaId: string, areaName: string) => {
+  const addRoomGroup = useCallback((areaId: string, areaName: string) => {
     const areaEntities = getAreaEntities(areaId);
     
     setConfiguredRoomGroups(current => ({
@@ -111,10 +101,10 @@ export function RoomGroupsManager() {
     
     toast.success(`Added ${areaName} to your dashboard`);
     setIsOpen(false);
-  };
+  }, [getAreaEntities, setConfiguredRoomGroups]);
 
   // Remove area from configured room groups
-  const removeRoomGroup = (areaId: string, areaName: string) => {
+  const removeRoomGroup = useCallback((areaId: string, areaName: string) => {
     setConfiguredRoomGroups(current => {
       const updated = { ...current };
       delete updated[areaId];
@@ -122,12 +112,17 @@ export function RoomGroupsManager() {
     });
     
     toast.success(`Removed ${areaName} from your dashboard`);
-  };
+  }, [setConfiguredRoomGroups]);
 
   // Check if an area is already configured
-  const isAreaConfigured = (areaId: string) => {
+  const isAreaConfigured = useCallback((areaId: string) => {
     return configuredRoomGroups && configuredRoomGroups[areaId] !== undefined;
-  };
+  }, [configuredRoomGroups]);
+
+  // Filter areas by search term
+  const filteredAreas = areas.filter(area => 
+    area.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>

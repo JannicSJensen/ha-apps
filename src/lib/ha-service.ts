@@ -219,7 +219,7 @@ export function useHAServices() {
 
 // React hook for Home Assistant config
 export function useHAConfig() {
-  const [config, setConfig] = useState<HassConfig | null>(null);
+  const [config, setConfig] = useState<HassConfig & { areas?: Record<string, { name: string }> } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
