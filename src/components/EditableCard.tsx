@@ -6,6 +6,7 @@ import { CardEditor } from "./CardEditor";
 import { CardTitleEditor } from "./CardTitleEditor";
 import { CardConfig } from "@/lib/types";
 import { useHAEntities } from "@/lib/ha-service";
+import { DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
 
 // Import all card templates
 import { LightCard } from "./cards/LightCard";
@@ -30,6 +31,7 @@ interface EditableCardProps {
   onDelete: (cardId: string) => void;
   onReorder?: (cardId: string, direction: 'up' | 'down') => void;
   isDragging?: boolean;
+  dragHandleProps?: DraggableProvidedDragHandleProps | null;
 }
 
 export function EditableCard({
@@ -39,7 +41,8 @@ export function EditableCard({
   onUpdate,
   onDelete,
   onReorder,
-  isDragging = false
+  isDragging = false,
+  dragHandleProps
 }: EditableCardProps) {
   const { entities } = useHAEntities();
   const entity = entities?.[config.entityId];
@@ -155,14 +158,21 @@ export function EditableCard({
   if (isEditing) {
     return (
       <div className="relative group">
+        {/* Visual indicator when editing */}
+        <div className="absolute inset-0 border-2 border-dashed border-primary/30 rounded-lg z-5 pointer-events-none" />
+        
+        {/* Drag handle - always visible when editing */}
+        <div 
+          {...dragHandleProps}
+          className="absolute top-2 right-2 z-20 p-1 rounded cursor-grab active:cursor-grabbing hover:bg-background/80 transition-colors bg-background/60 border border-border shadow-sm"
+          title="Drag to reorder"
+        >
+          <GripVertical className="h-4 w-4 text-muted-foreground" />
+        </div>
+        
         {/* Edit overlay */}
         <div className="absolute inset-0 bg-black/10 backdrop-blur-sm rounded-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="absolute top-2 right-2 flex items-center gap-1">
-            {/* Drag handle indicator */}
-            <div className="absolute -top-1 -left-1 text-xs text-muted-foreground/50 pointer-events-none">
-              <GripVertical className="h-3 w-3" />
-            </div>
-            
+          <div className="absolute top-2 right-12 flex items-center gap-1">
             <CardTitleEditor
               cardId={config.id}
               currentTitle={config.customTitle}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { CardGrid } from "./cards/CardGrid";
 import { DragDropCardGrid } from "./DragDropCardGrid";
 import { LightCard } from "./cards/LightCard";
@@ -178,17 +178,38 @@ export function Dashboard({ activeSection }: DashboardProps) {
   const currentSectionConfig = (isEditing ? editingConfig : dashboardConfig)[activeSection];
   const currentCards = currentSectionConfig?.cards || [];
   
+  // If no cards but have legacy entities, show migrated cards
+  const displayCards = currentCards.length === 0 && sectionEntities[activeSection]?.length > 0 
+    ? legacyEntitiesToCards(sectionEntities[activeSection])
+    : currentCards;
+  
+  // Migrate legacy entities to new card system on first load
+  useEffect(() => {
+    if (displayCards.length === 0 && sectionEntities[activeSection]?.length > 0) {
+      const legacyCards = legacyEntitiesToCards(sectionEntities[activeSection]);
+      if (legacyCards.length > 0) {
+        setDashboardConfig(current => ({
+          ...current,
+          [activeSection]: {
+            cards: legacyCards,
+            layout: layoutSettings
+          }
+        }));
+      }
+    }
+  }, [activeSection, displayCards.length, sectionEntities, layoutSettings, legacyEntitiesToCards]);
+
   // Helper to convert entity list to card configs (for legacy support)
-  const legacyEntitiesToCards = (entityIds: string[]): CardConfig[] => {
+  const legacyEntitiesToCards = useCallback((entityIds: string[]): CardConfig[] => {
     return entityIds.map((entityId, index) => ({
       id: `${entityId}-${index}`,
       entityId,
       cardType: getDefaultCardType(entityId),
       position: index
     }));
-  };
-  
-  const getDefaultCardType = (entityId: string): CardConfig['cardType'] => {
+  }, []);
+
+  const getDefaultCardType = useCallback((entityId: string): CardConfig['cardType'] => {
     if (entityId.startsWith('light.')) return 'light';
     if (entityId.startsWith('climate.')) return 'climate';
     if (entityId.startsWith('lock.')) return 'security';
@@ -200,7 +221,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
     if (entityId.startsWith('vacuum.')) return 'vacuum';
     if (entityId.startsWith('weather.')) return 'weather';
     return 'light';
-  };
+  }, []);
   
   // Trigger device selector dialog from other components
   const openDeviceSelector = () => {
@@ -350,7 +371,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onSave={handleSaveDashboard}
               onCancel={handleCancelEdit}
               hasChanges={hasUnsavedChanges}
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               onCardUpdate={handleCardUpdate}
               onCardDelete={handleCardDelete}
@@ -358,7 +379,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
             />
             
             <DragDropCardGrid
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               layout={layoutSettings}
               isEditing={isEditing}
@@ -366,7 +387,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onCardDelete={handleCardDelete}
               onCardReorder={handleCardsReorder}
             >
-              {connectionState.connected && currentCards.length === 0 && sectionEntities.overview && sectionEntities.overview.length > 0 ? (
+              {connectionState.connected && displayCards.length === 0 && sectionEntities.overview && sectionEntities.overview.length > 0 ? (
                 // Legacy support - show old entity cards
                 sectionEntities.overview.map(entityId => {
                   if (!entities) return null;
@@ -384,7 +405,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
                   
                   return null;
                 })
-              ) : connectionState.connected && currentCards.length === 0 ? (
+              ) : connectionState.connected && displayCards.length === 0 ? (
                 <EmptyStateDeviceList 
                   section="overview"
                   entityIds={sectionEntities.overview || []}
@@ -437,7 +458,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onSave={handleSaveDashboard}
               onCancel={handleCancelEdit}
               hasChanges={hasUnsavedChanges}
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               onCardUpdate={handleCardUpdate}
               onCardDelete={handleCardDelete}
@@ -445,7 +466,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
             />
             
             <DragDropCardGrid
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               layout={layoutSettings}
               isEditing={isEditing}
@@ -453,7 +474,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onCardDelete={handleCardDelete}
               onCardReorder={handleCardsReorder}
             >
-              {connectionState.connected && currentCards.length === 0 && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
+              {connectionState.connected && displayCards.length === 0 && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
                 // Legacy support - show old entity cards
                 sectionEntities.lights.map(entityId => {
                   if (!entities) return null;
@@ -466,7 +487,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
                     entityId={entityId} 
                   />;
                 })
-              ) : connectionState.connected && currentCards.length === 0 ? (
+              ) : connectionState.connected && displayCards.length === 0 ? (
                 <EmptyStateDeviceList 
                   section="lights"
                   entityIds={sectionEntities.lights || []}
@@ -521,7 +542,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onSave={handleSaveDashboard}
               onCancel={handleCancelEdit}
               hasChanges={hasUnsavedChanges}
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               onCardUpdate={handleCardUpdate}
               onCardDelete={handleCardDelete}
@@ -529,7 +550,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
             />
             
             <DragDropCardGrid
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               layout={layoutSettings}
               isEditing={isEditing}
@@ -537,7 +558,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onCardDelete={handleCardDelete}
               onCardReorder={handleCardsReorder}
             >
-              {connectionState.connected && currentCards.length === 0 && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
+              {connectionState.connected && displayCards.length === 0 && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
                 // Legacy support - show old entity cards
                 sectionEntities.climate.map(entityId => {
                   if (!entities) return null;
@@ -551,7 +572,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
                     currentTemp={entity.attributes.current_temperature || 21}
                   />;
                 })
-              ) : connectionState.connected && currentCards.length === 0 ? (
+              ) : connectionState.connected && displayCards.length === 0 ? (
                 <EmptyStateDeviceList 
                   section="climate"
                   entityIds={sectionEntities.climate || []}
@@ -604,7 +625,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onSave={handleSaveDashboard}
               onCancel={handleCancelEdit}
               hasChanges={hasUnsavedChanges}
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               onCardUpdate={handleCardUpdate}
               onCardDelete={handleCardDelete}
@@ -612,7 +633,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
             />
             
             <DragDropCardGrid
-              cards={currentCards}
+              cards={displayCards}
               sectionId={activeSection}
               layout={layoutSettings}
               isEditing={isEditing}
@@ -620,7 +641,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onCardDelete={handleCardDelete}
               onCardReorder={handleCardsReorder}
             >
-              {connectionState.connected && currentCards.length === 0 && sectionEntities.security && sectionEntities.security.length > 0 ? (
+              {connectionState.connected && displayCards.length === 0 && sectionEntities.security && sectionEntities.security.length > 0 ? (
                 // Legacy support - show old entity cards
                 sectionEntities.security.map(entityId => {
                   if (!entities) return null;
@@ -633,7 +654,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
                     entityId={entityId}
                   />;
                 })
-              ) : connectionState.connected && currentCards.length === 0 ? (
+              ) : connectionState.connected && displayCards.length === 0 ? (
                 <EmptyStateDeviceList 
                   section="security"
                   entityIds={sectionEntities.security || []}
@@ -702,7 +723,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
           onSave={handleSaveDashboard}
           onCancel={handleCancelEdit}
           hasChanges={hasUnsavedChanges}
-          cards={currentCards}
+          cards={displayCards}
           sectionId={activeSection}
           onCardUpdate={handleCardUpdate}
           onCardDelete={handleCardDelete}
@@ -710,7 +731,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
         />
         
         <DragDropCardGrid
-          cards={currentCards}
+          cards={displayCards}
           sectionId={activeSection}
           layout={layoutSettings}
           isEditing={isEditing}
@@ -718,7 +739,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
           onCardDelete={handleCardDelete}
           onCardReorder={handleCardsReorder}
         >
-          {currentCards.length === 0 && hasCustomEntities ? (
+          {displayCards.length === 0 && hasCustomEntities ? (
             // Legacy support - show old entity cards
             customEntities.map(entityId => {
               if (!entities) return null;
@@ -736,7 +757,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
               
               return null;
             })
-          ) : currentCards.length === 0 ? (
+          ) : displayCards.length === 0 ? (
             <EmptyStateDeviceList 
               section={sectionId}
               entityIds={[]}

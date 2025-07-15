@@ -71,7 +71,7 @@ export function DragDropCardGrid({
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <Droppable droppableId={sectionId} direction={layout.gridType === 'masonry' ? 'vertical' : 'horizontal'}>
+      <Droppable droppableId={sectionId} direction="horizontal">
         {(provided, snapshot) => (
           <div
             {...provided.droppableProps}
@@ -91,11 +91,8 @@ export function DragDropCardGrid({
                   <div
                     ref={provided.innerRef}
                     {...provided.draggableProps}
-                    {...provided.dragHandleProps}
                     className={`${
                       snapshot.isDragging ? 'rotate-2 scale-105 shadow-lg z-50' : ''
-                    } ${
-                      isEditing ? 'cursor-move' : 'cursor-default'
                     } transition-all duration-200`}
                     style={{
                       ...provided.draggableProps.style,
@@ -112,6 +109,7 @@ export function DragDropCardGrid({
                       onUpdate={onCardUpdate}
                       onDelete={onCardDelete}
                       isDragging={snapshot.isDragging}
+                      dragHandleProps={provided.dragHandleProps}
                     />
                   </div>
                 )}
