@@ -20,6 +20,10 @@ import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
 import { defaultLayoutSettings, CardConfig, DashboardConfig } from "@/lib/types";
 import { EditableCard } from "./EditableCard";
 import { DashboardEditorControls } from "./DashboardEditorControls";
+import { AutomatedDeviceDiscovery } from "./AutomatedDeviceDiscovery";
+import { IntelligentGrouping } from "./IntelligentGrouping";
+import { DeviceAnalytics } from "./DeviceAnalytics";
+import { DeviceDiscoverySummary } from "./DeviceDiscoverySummary";
 
 interface DashboardProps {
   activeSection: string;
@@ -378,6 +382,12 @@ export function Dashboard({ activeSection }: DashboardProps) {
     return <Settings />;
   } else if (activeSection === "templates") {
     return <Templates />;
+  } else if (activeSection === "device-discovery") {
+    return <AutomatedDeviceDiscovery />;
+  } else if (activeSection === "intelligent-grouping") {
+    return <IntelligentGrouping />;
+  } else if (activeSection === "device-analytics") {
+    return <DeviceAnalytics />;
   } else if (dashboardType === "rooms" || activeSection === "rooms") {
     return <RoomGroupsView />;
   } else if (dashboardType === "default") {
@@ -421,6 +431,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
               onCardDelete={handleCardDelete}
               onCardReorder={handleCardsReorder}
             />
+            
+            {/* Device Discovery Summary for Overview */}
+            <DeviceDiscoverySummary />
             
             <DragDropCardGrid
               cards={displayCards}

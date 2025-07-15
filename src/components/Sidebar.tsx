@@ -17,7 +17,10 @@ import {
   SquaresFour,
   PencilSimple,
   Trash,
-  DotsThreeVertical
+  DotsThreeVertical,
+  Sparkle,
+  Brain,
+  MagicWand
 } from "@phosphor-icons/react";
 import { 
   DndContext, 
@@ -64,7 +67,10 @@ export const iconMap: Record<string, JSX.Element> = {
   "Bed": <Bed weight="fill" />,
   "FlowerLotus": <FlowerLotus weight="fill" />,
   "Gear": <Gear weight="fill" />,
-  "SquaresFour": <SquaresFour weight="fill" />
+  "SquaresFour": <SquaresFour weight="fill" />,
+  "Sparkle": <Sparkle weight="fill" />,
+  "Brain": <Brain weight="fill" />,
+  "MagicWand": <MagicWand weight="fill" />
 };
 
 // Default navigation items that will be used if no custom menu exists
@@ -82,6 +88,27 @@ const defaultNavItems: NavItem[] = [
     id: "rooms",
     editable: false,
     dashboardType: 'rooms'
+  },
+  {
+    title: "Device Discovery",
+    iconName: "Sparkle",
+    id: "device-discovery",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
+    title: "Smart Grouping",
+    iconName: "Brain",
+    id: "intelligent-grouping",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
+    title: "Analytics",
+    iconName: "PresentationChart",
+    id: "device-analytics",
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Lights",

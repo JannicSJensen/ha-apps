@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PencilSimple, FloppyDiskBack, Info } from "@phosphor-icons/react";
 import { Sidebar } from "./Sidebar";
 import { toast } from "sonner";
+import { NotificationCenter } from "./NotificationCenter";
 import {
   Tooltip,
   TooltipContent,
@@ -43,6 +44,7 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
         <div className="flex h-14 items-center px-4 py-2 border-b justify-between">
           <h2 className="font-heading text-lg font-semibold">Home Assistant</h2>
           <div className="flex items-center gap-2">
+            <NotificationCenter />
             <LayoutPresetsQuickAccess />
             <ThemePresetsQuickAccess />
             <ConnectionStatus />
