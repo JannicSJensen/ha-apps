@@ -29,27 +29,29 @@ export function Dashboard({ activeSection }: DashboardProps) {
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   
-  // Safe initialization of HA connection
-  let connectionState, hasCredentials;
-  try {
-    const haConnection = useHAConnection();
-    connectionState = haConnection.connectionState;
-    hasCredentials = haConnection.hasCredentials;
-  } catch (error) {
-    console.error('Failed to initialize HA connection in Dashboard:', error);
-    setDashboardError('Failed to initialize Home Assistant connection');
-    connectionState = { connected: false, reconnecting: false, error: null };
-    hasCredentials = false;
-  }
+  // Initialize HA connection and entities safely 
+  const haConnection = useHAConnection();
+  const haEntities = useHAEntities();
   
-  // Safe initialization of HA entities
-  let entities;
-  try {
-    const haEntities = useHAEntities();
-    entities = haEntities.entities;
-  } catch (error) {
-    console.error('Failed to initialize HA entities in Dashboard:', error);
-    entities = null;
+  const connectionState = haConnection.connectionState;
+  const hasCredentials = haConnection.hasCredentials;
+  const entities = haEntities.entities;
+
+  // Set loading to false after initial render
+  useEffect(() => {
+    setLoading(false);
+  }, []);
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    );
   }
   
   const addDeviceRef = useRef<HTMLButtonElement>(null);

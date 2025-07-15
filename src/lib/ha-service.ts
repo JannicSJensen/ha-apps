@@ -102,28 +102,41 @@ export function useHAConnection() {
 
   // Try to connect on initial load
   useEffect(() => {
-    if (config.url && config.token) {
+    let mounted = true;
+    
+    if (config.url && config.token && !connection) {
       setConnectionState(prev => ({ ...prev, reconnecting: true }));
       
       getConnection(config.url, config.token)
         .then(() => {
-          setConnectionState({
-            connected: true,
-            reconnecting: false,
-            error: null
-          });
+          if (mounted) {
+            setConnectionState({
+              connected: true,
+              reconnecting: false,
+              error: null
+            });
+          }
         })
         .catch(error => {
-          setConnectionState({
-            connected: false,
-            reconnecting: false,
-            error: error instanceof Error ? error.message : 'Unknown error'
-          });
+          if (mounted) {
+            setConnectionState({
+              connected: false,
+              reconnecting: false,
+              error: error instanceof Error ? error.message : 'Unknown error'
+            });
+          }
         });
+    } else if (connection) {
+      // If connection already exists, update state
+      setConnectionState({
+        connected: true,
+        reconnecting: false,
+        error: null
+      });
     }
 
     return () => {
-      // No need to disconnect on unmount as the connection is shared
+      mounted = false;
     };
   }, [config.url, config.token]);
 
