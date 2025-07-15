@@ -46,26 +46,37 @@
    - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
    - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
 
-5. **Device Management**
+5. **Dashboard Layout Settings**
+   - Functionality: Customize the layout of each dashboard section independently
+   - Purpose: Allow users to optimize the layout for different types of devices and screen sizes
+   - Success criteria: Users can adjust grid columns, spacing, card sizes, and visibility options
+   - Per-Dashboard Settings: Each menu item/section has its own layout settings
+   - Grid Columns: Control number of columns per screen size (mobile, tablet, desktop, wide)
+   - Card Size Options: Compact, normal, or large cards for different information density
+   - Gap Size Options: Small, medium, or large spacing between cards for visual preference
+   - Title Visibility: Option to show/hide dashboard titles for maximizing space
+
+6. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
    - Purpose: Customize the dashboard to show only relevant devices
    - Success criteria: Users can easily select which devices to display and manage them
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
-6. **Area/Room-Based Smart Groups**
+7. **Area/Room-Based Smart Groups**
    - Functionality: Group devices by room or area from Home Assistant
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
    - Area integration: Automatically discovers and uses Home Assistant areas for intuitive room organization
    - Dynamic updates: Room contents automatically update when devices are added to areas in Home Assistant
 
-7. **Theme Customization**
+8. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes
    - Purpose: Enhance user experience with personalization options
    - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes
    - Integration: Themes sync with Home Assistant's own theme system when selected
    - Theme presets: Save and quickly access favorite theme configurations
-8. **Component Templates**
+
+9. **Component Templates**
    - Functionality: Standardized templates for all Home Assistant entity types
    - Purpose: Provide consistent, well-designed interfaces for any HA component
    - Success criteria: Templates handle both connected and demo modes gracefully
@@ -103,9 +114,9 @@
 ### Visual Hierarchy & Layout
 - **Attention Direction**: Primary actions and status indicators draw the eye
 - **White Space Philosophy**: Generous white space creates focus on individual cards
-- **Grid System**: Responsive grid layout for device cards
+- **Grid System**: Responsive grid layout for device cards with customizable columns
 - **Responsive Approach**: Layout adapts to available screen size with consistent card sizes
-- **Content Density**: Moderate density with focused information per card
+- **Content Density**: Adjustable density from compact to large cards based on user preference
 
 ### Animations
 - **Purposeful Meaning**: Subtle animations indicate loading states and transitions
@@ -120,18 +131,20 @@
 - **Component States**: Clear visual feedback for hover, active, and disabled states
 - **Icon Selection**: Phosphor icons for consistent, meaningful visual language
 - **Component Hierarchy**: Device cards as primary elements, controls as secondary
-- **Spacing System**: Consistent padding and margin values using Tailwind's spacing scale
-- **Mobile Adaptation**: Stack cards vertically on smaller screens
+- **Spacing System**: Consistent padding and margin values using Tailwind's spacing scale with customizable gap sizes
+- **Mobile Adaptation**: Stack cards vertically on smaller screens with adjustable columns
 - **Component Templates**: Standard templates for all Home Assistant entity types, following design system guidelines
 - **Template Flexibility**: Templates support both connected (real HA entities) and demo (static props) modes
 - **Drag and Drop Interactions**: Intuitive drag handles, animated transitions, and clear drop indicators
 - **Edit Mode Indicators**: Clear visual differentiation between view mode and edit mode
+- **Layout Settings Interface**: Intuitive dialog for customizing dashboard layout parameters
 
 ### Visual Consistency Framework
 - **Design System Approach**: Component-based design with reusable card templates
 - **Style Guide Elements**: Colors, typography, spacing, and component styles
 - **Visual Rhythm**: Consistent card layouts create predictable patterns
 - **Brand Alignment**: Clean, modern aesthetic aligns with smart home technology
+- **Layout Flexibility**: Each dashboard maintains its own layout settings while preserving visual consistency
 
 ### Theme Settings
 - **Theme Options**: Four main options - Auto (system preference), Light, Dark, and Home Assistant
@@ -143,6 +156,7 @@
 
 ### Accessibility & Readability
 - **Contrast Goal**: All text meets WCAG AA compliance
+- **Layout Adaptability**: Customizable layout and card size options support various visual needs
 
 ## Edge Cases & Problem Scenarios
 - **Potential Obstacles**: Connection issues with Home Assistant server, selecting devices across different domains

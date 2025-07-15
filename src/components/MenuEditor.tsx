@@ -16,6 +16,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,7 +29,8 @@ import {
 import { 
   PencilSimple, 
   Plus, 
-  X 
+  X,
+  CaretDown
 } from "@phosphor-icons/react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,17 +38,32 @@ import { useForm } from "react-hook-form";
 import { useKV } from '@github/spark/hooks';
 import { toast } from "sonner";
 import { NavItem, iconMap } from "./Sidebar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
+import { Switch } from "@/components/ui/switch";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
   iconName: z.string().min(1, "Icon is required"),
   id: z.string().min(1, "ID is required").regex(/^[a-z0-9-]+$/, "ID must contain only lowercase letters, numbers, and hyphens"),
   dashboardType: z.enum(["default", "rooms", "custom"]),
+  layoutSettings: z.object({
+    gridCols: z.object({
+      sm: z.coerce.number().min(1).max(4),
+      md: z.coerce.number().min(1).max(6),
+      lg: z.coerce.number().min(1).max(8),
+      xl: z.coerce.number().min(1).max(12),
+    }),
+    gapSize: z.enum(["small", "medium", "large"]),
+    cardSize: z.enum(["compact", "normal", "large"]),
+    showTitle: z.boolean(),
+  }),
 });
 
 export function MenuEditor() {
   const [open, setOpen] = useState(false);
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", []);
+  const [showLayoutSettings, setShowLayoutSettings] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -55,6 +72,7 @@ export function MenuEditor() {
       iconName: "House",
       id: "",
       dashboardType: "custom",
+      layoutSettings: defaultLayoutSettings,
     },
   });
 
@@ -78,11 +96,15 @@ export function MenuEditor() {
     toast.success(`Added new menu item: ${values.title}`);
     setOpen(false);
     form.reset();
+    setShowLayoutSettings(false);
   };
 
   function generateIdFromTitle(title: string) {
     return title.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
   }
+
+  const dashboardType = form.watch("dashboardType");
+  const showAdvancedLayoutOptions = dashboardType === "custom";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -92,7 +114,7 @@ export function MenuEditor() {
           Add Menu Item
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle>Add New Menu Item</DialogTitle>
         </DialogHeader>
@@ -176,7 +198,13 @@ export function MenuEditor() {
                 <FormItem>
                   <FormLabel>Dashboard Type</FormLabel>
                   <Select 
-                    onValueChange={field.onChange} 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      // If changing to something other than custom, hide layout settings
+                      if (value !== "custom") {
+                        setShowLayoutSettings(false);
+                      }
+                    }}
                     defaultValue={field.value}
                   >
                     <FormControl>
@@ -194,6 +222,198 @@ export function MenuEditor() {
                 </FormItem>
               )}
             />
+            
+            {showAdvancedLayoutOptions && (
+              <Collapsible open={showLayoutSettings} onOpenChange={setShowLayoutSettings} className="border rounded-md p-4 bg-muted/20">
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" className="flex w-full justify-between p-2">
+                    <span>Layout Settings</span>
+                    <CaretDown className={`h-5 w-5 transition-transform ${showLayoutSettings ? 'rotate-180' : ''}`} />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-4 mt-2">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="layoutSettings.cardSize"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Card Size</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="compact">Compact</SelectItem>
+                              <SelectItem value="normal">Normal</SelectItem>
+                              <SelectItem value="large">Large</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="layoutSettings.gapSize"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Gap Size</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="small">Small</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="large">Large</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="layoutSettings.showTitle"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                        <div className="space-y-0.5">
+                          <FormLabel>Show Dashboard Title</FormLabel>
+                          <FormDescription>
+                            Display the section title at the top of the dashboard
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="space-y-2">
+                    <FormLabel>Columns per screen size</FormLabel>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <FormField
+                        control={form.control}
+                        name="layoutSettings.gridCols.sm"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Small (Mobile)</FormLabel>
+                            <FormControl>
+                              <Select 
+                                onValueChange={field.onChange} 
+                                value={String(field.value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[1, 2].map(num => (
+                                    <SelectItem key={num} value={String(num)}>{num}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="layoutSettings.gridCols.md"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Medium (Tablet)</FormLabel>
+                            <FormControl>
+                              <Select 
+                                onValueChange={field.onChange} 
+                                value={String(field.value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[1, 2, 3].map(num => (
+                                    <SelectItem key={num} value={String(num)}>{num}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="layoutSettings.gridCols.lg"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Large (Desktop)</FormLabel>
+                            <FormControl>
+                              <Select 
+                                onValueChange={field.onChange} 
+                                value={String(field.value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[2, 3, 4].map(num => (
+                                    <SelectItem key={num} value={String(num)}>{num}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="layoutSettings.gridCols.xl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>XLarge (Wide)</FormLabel>
+                            <FormControl>
+                              <Select 
+                                onValueChange={field.onChange} 
+                                value={String(field.value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[2, 3, 4, 5, 6].map(num => (
+                                    <SelectItem key={num} value={String(num)}>{num}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
             
             <DialogFooter>
               <DialogClose asChild>

@@ -7,7 +7,7 @@ import { ConnectionSetup } from "./ConnectionSetup";
 import { useHAConnection, useHAEntities } from "@/lib/ha-service";
 import { HADeviceSelector } from "./HADeviceSelector";
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "@phosphor-icons/react";
+import { PlusCircle, Sliders } from "@phosphor-icons/react";
 import { DeviceManagement } from "./DeviceManagement";
 import { EmptyStateDeviceList } from "./EmptyStateDeviceList";
 import { RoomGroupsView } from "./room-grouping/RoomGroupsView";
@@ -15,6 +15,8 @@ import { Settings } from "./Settings";
 import { Templates } from "./Templates";
 import { useKV } from '@github/spark/hooks';
 import { NavItem } from "./Sidebar";
+import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
+import { defaultLayoutSettings } from "@/lib/types";
 
 interface DashboardProps {
   activeSection: string;
@@ -30,6 +32,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
   const [navItems] = useKV<NavItem[]>("menu-items", []);
   const activeMenuItem = navItems.find(item => item.id === activeSection);
   const dashboardType = activeMenuItem?.dashboardType || 'default';
+  
+  // Get the layout settings from the active menu item or use default
+  const layoutSettings = activeMenuItem?.layoutSettings || defaultLayoutSettings;
   
   // Store entity configurations for each section
   const [sectionEntities, setSectionEntities] = useKV("section-entities", {
@@ -135,27 +140,31 @@ export function Dashboard({ activeSection }: DashboardProps) {
       case "overview":
         return (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-heading font-bold">Overview</h1>
-              <div className="flex items-center gap-2">
-                <HADeviceSelector
-                  section="overview"
-                  onSelect={(entityId) => addEntity("overview", entityId)}
-                  triggerButton={
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="flex items-center gap-1"
-                      ref={activeSection === "overview" ? addDeviceRef : undefined}
-                    >
-                      <PlusCircle className="h-4 w-4" /> Add Device
-                    </Button>
-                  }
-                />
-                <DeviceManagement />
+            {layoutSettings.showTitle !== false && (
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-heading font-bold">Overview</h1>
+                <div className="flex items-center gap-2">
+                  <HADeviceSelector
+                    section="overview"
+                    onSelect={(entityId) => addEntity("overview", entityId)}
+                    triggerButton={
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex items-center gap-1"
+                        ref={activeSection === "overview" ? addDeviceRef : undefined}
+                      >
+                        <PlusCircle className="h-4 w-4" /> Add Device
+                      </Button>
+                    }
+                  />
+                  <DeviceManagement />
+                  {/* Default sections can still have layout settings modified */}
+                  <DashboardLayoutEditor section={activeSection} />
+                </div>
               </div>
-            </div>
-            <CardGrid>
+            )}
+            <CardGrid layout={layoutSettings}>
               {/* If we have real entities, display them */}
               {connectionState.connected && sectionEntities.overview && sectionEntities.overview.length > 0 ? (
                 sectionEntities.overview.map(entityId => {
@@ -196,28 +205,31 @@ export function Dashboard({ activeSection }: DashboardProps) {
       case "lights":
         return (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-heading font-bold">Lights</h1>
-              <div className="flex items-center gap-2">
-                <HADeviceSelector
-                  domain="light"
-                  section="lights"
-                  onSelect={(entityId) => addEntity("lights", entityId)}
-                  triggerButton={
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="flex items-center gap-1"
-                      ref={activeSection === "lights" ? addDeviceRef : undefined}
-                    >
-                      <PlusCircle className="h-4 w-4" /> Add Light
-                    </Button>
-                  }
-                />
-                <DeviceManagement />
+            {layoutSettings.showTitle !== false && (
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-heading font-bold">Lights</h1>
+                <div className="flex items-center gap-2">
+                  <HADeviceSelector
+                    domain="light"
+                    section="lights"
+                    onSelect={(entityId) => addEntity("lights", entityId)}
+                    triggerButton={
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex items-center gap-1"
+                        ref={activeSection === "lights" ? addDeviceRef : undefined}
+                      >
+                        <PlusCircle className="h-4 w-4" /> Add Light
+                      </Button>
+                    }
+                  />
+                  <DeviceManagement />
+                  <DashboardLayoutEditor section={activeSection} />
+                </div>
               </div>
-            </div>
-            <CardGrid>
+            )}
+            <CardGrid layout={layoutSettings}>
               {connectionState.connected && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
                 sectionEntities.lights.map(entityId => {
                   if (!entities) return null;
@@ -254,28 +266,31 @@ export function Dashboard({ activeSection }: DashboardProps) {
       case "climate":
         return (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-heading font-bold">Climate</h1>
-              <div className="flex items-center gap-2">
-                <HADeviceSelector
-                  domain="climate"
-                  section="climate"
-                  onSelect={(entityId) => addEntity("climate", entityId)}
-                  triggerButton={
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="flex items-center gap-1"
-                      ref={activeSection === "climate" ? addDeviceRef : undefined}
-                    >
-                      <PlusCircle className="h-4 w-4" /> Add Climate Device
-                    </Button>
-                  }
-                />
-                <DeviceManagement />
+            {layoutSettings.showTitle !== false && (
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-heading font-bold">Climate</h1>
+                <div className="flex items-center gap-2">
+                  <HADeviceSelector
+                    domain="climate"
+                    section="climate"
+                    onSelect={(entityId) => addEntity("climate", entityId)}
+                    triggerButton={
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex items-center gap-1"
+                        ref={activeSection === "climate" ? addDeviceRef : undefined}
+                      >
+                        <PlusCircle className="h-4 w-4" /> Add Climate Device
+                      </Button>
+                    }
+                  />
+                  <DeviceManagement />
+                  <DashboardLayoutEditor section={activeSection} />
+                </div>
               </div>
-            </div>
-            <CardGrid>
+            )}
+            <CardGrid layout={layoutSettings}>
               {connectionState.connected && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
                 sectionEntities.climate.map(entityId => {
                   if (!entities) return null;
@@ -311,28 +326,31 @@ export function Dashboard({ activeSection }: DashboardProps) {
       case "security":
         return (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-heading font-bold">Security</h1>
-              <div className="flex items-center gap-2">
-                <HADeviceSelector
-                  domain="lock"
-                  section="security"
-                  onSelect={(entityId) => addEntity("security", entityId)}
-                  triggerButton={
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="flex items-center gap-1"
-                      ref={activeSection === "security" ? addDeviceRef : undefined}
-                    >
-                      <PlusCircle className="h-4 w-4" /> Add Lock
-                    </Button>
-                  }
-                />
-                <DeviceManagement />
+            {layoutSettings.showTitle !== false && (
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-heading font-bold">Security</h1>
+                <div className="flex items-center gap-2">
+                  <HADeviceSelector
+                    domain="lock"
+                    section="security"
+                    onSelect={(entityId) => addEntity("security", entityId)}
+                    triggerButton={
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex items-center gap-1"
+                        ref={activeSection === "security" ? addDeviceRef : undefined}
+                      >
+                        <PlusCircle className="h-4 w-4" /> Add Lock
+                      </Button>
+                    }
+                  />
+                  <DeviceManagement />
+                  <DashboardLayoutEditor section={activeSection} />
+                </div>
               </div>
-            </div>
-            <CardGrid>
+            )}
+            <CardGrid layout={layoutSettings}>
               {connectionState.connected && sectionEntities.security && sectionEntities.security.length > 0 ? (
                 sectionEntities.security.map(entityId => {
                   if (!entities) return null;
@@ -384,30 +402,33 @@ export function Dashboard({ activeSection }: DashboardProps) {
     
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-heading font-bold">{sectionTitle}</h1>
-          <div className="flex items-center gap-2">
-            <HADeviceSelector
-              section={sectionId}
-              onSelect={(entityId) => addEntity(sectionId, entityId)}
-              triggerButton={
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  className="flex items-center gap-1"
-                  ref={activeSection === sectionId ? addDeviceRef : undefined}
-                >
-                  <PlusCircle className="h-4 w-4" /> Add Device
-                </Button>
-              }
-            />
-            <DeviceManagement />
+        {layoutSettings.showTitle !== false && (
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-heading font-bold">{sectionTitle}</h1>
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                section={sectionId}
+                onSelect={(entityId) => addEntity(sectionId, entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === sectionId ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Device
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+              <DashboardLayoutEditor section={activeSection} />
+            </div>
           </div>
-        </div>
+        )}
         
-        {hasCustomEntities ? (
-          <CardGrid>
-            {customEntities.map(entityId => {
+        <CardGrid layout={layoutSettings}>
+          {hasCustomEntities ? (
+            customEntities.map(entityId => {
               if (!entities) return null;
               const entity = entities[entityId];
               if (!entity) return null;
@@ -422,15 +443,15 @@ export function Dashboard({ activeSection }: DashboardProps) {
               }
               
               return null;
-            })}
-          </CardGrid>
-        ) : (
-          <EmptyStateDeviceList 
-            section={sectionId}
-            entityIds={[]}
-            onAddDevice={openDeviceSelector}
-          />
-        )}
+            })
+          ) : (
+            <EmptyStateDeviceList 
+              section={sectionId}
+              entityIds={[]}
+              onAddDevice={openDeviceSelector}
+            />
+          )}
+        </CardGrid>
       </div>
     );
   }

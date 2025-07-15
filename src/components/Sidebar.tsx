@@ -22,12 +22,15 @@ import {
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { toast } from "sonner";
 
+import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
+
 export type NavItem = {
   title: string;
   iconName: string;
   id: string;
   editable?: boolean;
   dashboardType?: 'default' | 'rooms' | 'custom';
+  layoutSettings?: DashboardLayoutSettings;
 };
 
 // Map of available icons to use

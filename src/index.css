@@ -169,3 +169,22 @@ body {
 .menu-drop-active .menu-drop-indicator {
   transform: scaleX(1);
 }
+
+/* Card size styles */
+.card-compact .ha-card {
+  @apply p-2 text-sm;
+}
+
+.card-compact .ha-card h2,
+.card-compact .ha-card h3 {
+  @apply text-base mb-1;
+}
+
+.card-large .ha-card {
+  @apply p-6;
+}
+
+.card-large .ha-card h2,
+.card-large .ha-card h3 {
+  @apply text-xl mb-4;
+}
