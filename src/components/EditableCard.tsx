@@ -6,7 +6,6 @@ import { CardEditor } from "./CardEditor";
 import { CardTitleEditor } from "./CardTitleEditor";
 import { CardConfig } from "@/lib/types";
 import { useHAEntities } from "@/lib/ha-service";
-import { DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
 
 // Import all card templates
 import { LightCard } from "./cards/LightCard";
@@ -31,7 +30,7 @@ interface EditableCardProps {
   onDelete: (cardId: string) => void;
   onReorder?: (cardId: string, direction: 'up' | 'down') => void;
   isDragging?: boolean;
-  dragHandleProps?: DraggableProvidedDragHandleProps | null;
+  dragHandleProps?: any; // DnD Kit drag handle props
 }
 
 export function EditableCard({

@@ -35,12 +35,13 @@
    - Functionality: Customize card titles, appearance, and reorder cards using drag-and-drop interface
    - Purpose: Allow users to personalize their dashboard layout and card presentation
    - Success criteria: Users can customize card titles, apply styles, and reorder cards intuitively
+   - Implementation: Uses @dnd-kit library for modern, accessible drag-and-drop functionality
    - Features:
      - Custom card titles with multiple style options (centered, bold, uppercase, minimal)
      - Card color themes (primary, secondary, accent, muted, warning)
      - Icon visibility and size customization
      - Compact mode for space-efficient layouts
-     - Drag-and-drop reordering with visual feedback
+     - Drag-and-drop reordering with visual feedback using @dnd-kit
      - Bulk operations for multiple cards (style changes, organization)
      - Quick actions panel for efficient card management
      - Alphabetical and type-based sorting options
@@ -56,7 +57,7 @@
    - Success criteria: Users can create custom navigation items and remove unwanted ones
    - Menu editor: Visual interface for adding new menu items with custom icons
    - Persistence: Custom menu structure saved between sessions
-   - Drag-and-drop reordering: Intuitive drag interface for reordering menu items
+   - Drag-and-drop reordering: Intuitive drag interface for reordering menu items using @dnd-kit
    - Visual feedback: Clear visual indicators when dragging and dropping menu items
    - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
    - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
@@ -201,6 +202,11 @@
 - **Scalability Needs**: Support for many different device types and quantities
 - **Testing Focus**: Validate real-time updates, connection reliability, and device selection interface
 - **Critical Questions**: How to handle authentication, token refresh, and entity filtering?
+- **Drag-and-Drop Implementation**: Uses @dnd-kit library for modern, accessible drag-and-drop functionality
+  - Replaced legacy react-beautiful-dnd with @dnd-kit for better performance and accessibility
+  - Supports menu reordering and card reordering with visual feedback
+  - Optimized for touch and mouse interactions
+  - Follows modern React patterns with hooks-based API
 
 ## Reflection
 - This approach provides a clean, focused interface specifically designed for Home Assistant control.
