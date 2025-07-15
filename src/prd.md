@@ -55,6 +55,8 @@
    - Card Size Options: Compact, normal, or large cards for different information density
    - Gap Size Options: Small, medium, or large spacing between cards for visual preference
    - Title Visibility: Option to show/hide dashboard titles for maximizing space
+   - Layout Presets: Save favorite layout configurations and apply them to any dashboard
+   - Quick Access: Apply layout presets from a dropdown in each dashboard
 
 6. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
@@ -138,6 +140,7 @@
 - **Drag and Drop Interactions**: Intuitive drag handles, animated transitions, and clear drop indicators
 - **Edit Mode Indicators**: Clear visual differentiation between view mode and edit mode
 - **Layout Settings Interface**: Intuitive dialog for customizing dashboard layout parameters
+- **Layout Preset System**: Consistent interface for saving, editing, and applying layout configurations
 
 ### Visual Consistency Framework
 - **Design System Approach**: Component-based design with reusable card templates
@@ -145,6 +148,7 @@
 - **Visual Rhythm**: Consistent card layouts create predictable patterns
 - **Brand Alignment**: Clean, modern aesthetic aligns with smart home technology
 - **Layout Flexibility**: Each dashboard maintains its own layout settings while preserving visual consistency
+- **Layout Presets System**: Save and apply consistent layout configurations across multiple dashboards
 
 ### Theme Settings
 - **Theme Options**: Four main options - Auto (system preference), Light, Dark, and Home Assistant

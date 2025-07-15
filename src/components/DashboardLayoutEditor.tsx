@@ -24,15 +24,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
+} from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
-import { Sliders } from "@phosphor-icons/react";
+import { Sliders, LayoutIcon, Lightning } from "@phosphor-icons/react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useKV } from '@github/spark/hooks';
 import { toast } from "sonner";
 import { NavItem } from "./Sidebar";
-import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
+import { DashboardLayoutSettings, defaultLayoutSettings, LayoutPreset } from "@/lib/types";
 
 const formSchema = z.object({
   gridCols: z.object({
@@ -53,6 +60,7 @@ interface DashboardLayoutEditorProps {
 export function DashboardLayoutEditor({ section }: DashboardLayoutEditorProps) {
   const [open, setOpen] = useState(false);
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", []);
+  const [layoutPresets] = useKV<LayoutPreset[]>("layout-presets", []);
   
   // Find the active menu item
   const activeMenuItem = navItems.find(item => item.id === section);
@@ -81,13 +89,64 @@ export function DashboardLayoutEditor({ section }: DashboardLayoutEditorProps) {
     toast.success(`Updated layout settings for ${activeMenuItem?.title || section}`);
     setOpen(false);
   };
+  
+  // Apply a layout preset to the current dashboard
+  const applyPreset = (preset: LayoutPreset) => {
+    // Update form values
+    form.reset({
+      gridCols: preset.settings.gridCols,
+      gapSize: preset.settings.gapSize,
+      cardSize: preset.settings.cardSize,
+      showTitle: preset.settings.showTitle,
+    });
+    
+    // Update the menu item immediately
+    setNavItems(current => 
+      current.map(item => 
+        item.id === section 
+          ? { ...item, layoutSettings: preset.settings }
+          : item
+      )
+    );
+    
+    toast.success(`Applied "${preset.name}" layout to this dashboard`);
+    setOpen(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="icon">
-          <Sliders className="h-4 w-4" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon">
+              <Sliders className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setOpen(true)}>
+              <Sliders className="h-4 w-4 mr-2" />
+              Customize Layout
+            </DropdownMenuItem>
+            
+            {layoutPresets.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                  Apply Layout Preset
+                </div>
+                {layoutPresets.map(preset => (
+                  <DropdownMenuItem 
+                    key={preset.id}
+                    onClick={() => applyPreset(preset)}
+                  >
+                    <Lightning className="h-4 w-4 mr-2" />
+                    {preset.name}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
@@ -271,7 +330,27 @@ export function DashboardLayoutEditor({ section }: DashboardLayoutEditorProps) {
               </div>
             </div>
             
-            <DialogFooter>
+            <DialogFooter className="gap-2 sm:gap-0">
+              {layoutPresets.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="outline" className="mr-auto">
+                      <LayoutIcon className="h-4 w-4 mr-2" />
+                      Apply Preset
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {layoutPresets.map(preset => (
+                      <DropdownMenuItem 
+                        key={preset.id}
+                        onClick={() => applyPreset(preset)}
+                      >
+                        {preset.name}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               <DialogClose asChild>
                 <Button type="button" variant="outline">Cancel</Button>
               </DialogClose>

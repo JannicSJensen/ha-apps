@@ -30,6 +30,13 @@ export interface DashboardSettings {
   [sectionId: string]: DashboardLayoutSettings;
 }
 
+export interface LayoutPreset {
+  id: string;
+  name: string;
+  settings: DashboardLayoutSettings;
+  description?: string;
+}
+
 // Default layout settings
 export const defaultLayoutSettings: DashboardLayoutSettings = {
   gridCols: {
