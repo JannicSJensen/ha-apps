@@ -4,8 +4,11 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Pencil, Eye, Save, X } from "@phosphor-icons/react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Pencil, Eye, Save, X, Grid3x3 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { CardQuickActions } from "./CardQuickActions";
+import { CardConfig } from "@/lib/types";
 
 interface DashboardEditorControlsProps {
   isEditing: boolean;
@@ -13,6 +16,11 @@ interface DashboardEditorControlsProps {
   onSave: () => void;
   onCancel: () => void;
   hasChanges: boolean;
+  cards?: CardConfig[];
+  sectionId?: string;
+  onCardUpdate?: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
+  onCardDelete?: (cardId: string) => void;
+  onCardReorder?: (cards: CardConfig[]) => void;
 }
 
 export function DashboardEditorControls({
@@ -20,7 +28,12 @@ export function DashboardEditorControls({
   onEditModeChange,
   onSave,
   onCancel,
-  hasChanges
+  hasChanges,
+  cards = [],
+  sectionId = '',
+  onCardUpdate,
+  onCardDelete,
+  onCardReorder
 }: DashboardEditorControlsProps) {
   const handleSave = () => {
     onSave();
@@ -31,6 +44,8 @@ export function DashboardEditorControls({
     onCancel();
     toast.info('Dashboard changes cancelled');
   };
+
+  const showQuickActions = cards.length > 0 && onCardUpdate && onCardDelete && onCardReorder;
 
   return (
     <Card className="mb-4">
@@ -62,8 +77,35 @@ export function DashboardEditorControls({
               <>
                 <Separator orientation="vertical" className="h-6" />
                 <div className="text-sm text-muted-foreground">
-                  Hover over cards to edit or reorder them
+                  Hover over cards to edit • Drag to reorder
                 </div>
+                
+                {showQuickActions && (
+                  <>
+                    <Separator orientation="vertical" className="h-6" />
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center gap-2"
+                        >
+                          <Grid3x3 className="h-4 w-4" />
+                          Quick Actions
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-3xl">
+                        <CardQuickActions
+                          cards={cards}
+                          sectionId={sectionId}
+                          onCardUpdate={onCardUpdate}
+                          onCardDelete={onCardDelete}
+                          onCardReorder={onCardReorder}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                )}
               </>
             )}
           </div>

@@ -31,12 +31,26 @@
    - Success criteria: Users can control devices with minimal clicks/taps
    - Enhanced device support: Includes fans with speed control, covers with position feedback, and comprehensive sensor monitoring
 
-3. **Sidebar Navigation**
+3. **Card Customization & Drag-and-Drop**
+   - Functionality: Customize card titles, appearance, and reorder cards using drag-and-drop interface
+   - Purpose: Allow users to personalize their dashboard layout and card presentation
+   - Success criteria: Users can customize card titles, apply styles, and reorder cards intuitively
+   - Features:
+     - Custom card titles with multiple style options (centered, bold, uppercase, minimal)
+     - Card color themes (primary, secondary, accent, muted, warning)
+     - Icon visibility and size customization
+     - Compact mode for space-efficient layouts
+     - Drag-and-drop reordering with visual feedback
+     - Bulk operations for multiple cards (style changes, organization)
+     - Quick actions panel for efficient card management
+     - Alphabetical and type-based sorting options
+
+4. **Sidebar Navigation**
    - Functionality: Navigate between different sections of the dashboard
    - Purpose: Organize devices into logical categories
    - Success criteria: Users can quickly find the devices they want to control
 
-4. **Menu Customization**
+5. **Menu Customization**
    - Functionality: Add, remove, and edit navigation menu items
    - Purpose: Allow users to customize dashboard sections based on their needs
    - Success criteria: Users can create custom navigation items and remove unwanted ones
@@ -47,7 +61,7 @@
    - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
    - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
 
-5. **Dashboard Layout Settings**
+6. **Dashboard Layout Settings**
    - Functionality: Customize the layout of each dashboard section independently
    - Purpose: Allow users to optimize the layout for different types of devices and screen sizes
    - Success criteria: Users can adjust grid columns, spacing, card sizes, and visibility options

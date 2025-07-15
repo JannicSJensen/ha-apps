@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Pencil, GripVertical } from "@phosphor-icons/react";
 import { CardEditor } from "./CardEditor";
+import { CardTitleEditor } from "./CardTitleEditor";
 import { CardConfig } from "@/lib/types";
 import { useHAEntities } from "@/lib/ha-service";
 
@@ -28,6 +29,7 @@ interface EditableCardProps {
   onUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onDelete: (cardId: string) => void;
   onReorder?: (cardId: string, direction: 'up' | 'down') => void;
+  isDragging?: boolean;
 }
 
 export function EditableCard({
@@ -36,7 +38,8 @@ export function EditableCard({
   isEditing,
   onUpdate,
   onDelete,
-  onReorder
+  onReorder,
+  isDragging = false
 }: EditableCardProps) {
   const { entities } = useHAEntities();
   const entity = entities?.[config.entityId];
@@ -49,46 +52,103 @@ export function EditableCard({
       ...config.customProps
     };
 
+    // Apply custom styling based on configuration
+    const cardStyle = {
+      '--title-style': config.customProps?.titleStyle || 'default',
+      '--card-color': config.customProps?.cardColor || 'default',
+      '--icon-size': `${config.customProps?.iconSize || 20}px`,
+      '--compact-mode': config.customProps?.compactMode || false
+    } as React.CSSProperties;
+
+    const cardClassName = `
+      ${config.customProps?.cardColor === 'primary' ? 'bg-primary/10' : ''}
+      ${config.customProps?.cardColor === 'secondary' ? 'bg-secondary/10' : ''}
+      ${config.customProps?.cardColor === 'accent' ? 'bg-accent/10' : ''}
+      ${config.customProps?.cardColor === 'muted' ? 'bg-muted' : ''}
+      ${config.customProps?.cardColor === 'destructive' ? 'bg-destructive/10' : ''}
+      ${config.customProps?.compactMode ? 'card-compact' : ''}
+      ${isDragging ? 'shadow-2xl ring-2 ring-primary/20' : ''}
+      transition-all duration-200
+    `.trim();
+
     switch (config.cardType) {
       case 'light':
-        return <LightCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <LightCard {...commonProps} />
+          </div>
+        );
       case 'climate':
         return (
-          <ClimateTemplateCard 
-            {...commonProps} 
-            currentTemp={entity?.attributes?.current_temperature || 21}
-          />
+          <div className={cardClassName} style={cardStyle}>
+            <ClimateTemplateCard 
+              {...commonProps} 
+              currentTemp={entity?.attributes?.current_temperature || 21}
+            />
+          </div>
         );
       case 'security':
-        return <SecurityCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <SecurityCard {...commonProps} />
+          </div>
+        );
       case 'sensor':
         return (
-          <SensorCard 
-            {...commonProps}
-            icon="temperature"
-            initialValue={entity?.state ? parseFloat(entity.state) : 24.5}
-            unit={entity?.attributes?.unit_of_measurement || '°C'}
-          />
+          <div className={cardClassName} style={cardStyle}>
+            <SensorCard 
+              {...commonProps}
+              icon="temperature"
+              initialValue={entity?.state ? parseFloat(entity.state) : 24.5}
+              unit={entity?.attributes?.unit_of_measurement || '°C'}
+            />
+          </div>
         );
       case 'media':
-        return <MediaPlayerCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <MediaPlayerCard {...commonProps} />
+          </div>
+        );
       case 'camera':
-        return <CameraCard {...commonProps} showControls={true} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <CameraCard {...commonProps} showControls={true} />
+          </div>
+        );
       case 'alarm':
-        return <AlarmCard {...commonProps} initialState="disarmed" />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <AlarmCard {...commonProps} initialState="disarmed" />
+          </div>
+        );
       case 'cover':
         return (
-          <CoverCard 
-            {...commonProps}
-            initialPosition={entity?.attributes?.current_position || 50}
-          />
+          <div className={cardClassName} style={cardStyle}>
+            <CoverCard 
+              {...commonProps}
+              initialPosition={entity?.attributes?.current_position || 50}
+            />
+          </div>
         );
       case 'vacuum':
-        return <VacuumCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <VacuumCard {...commonProps} />
+          </div>
+        );
       case 'weather':
-        return <WeatherCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <WeatherCard {...commonProps} />
+          </div>
+        );
       default:
-        return <LightCard {...commonProps} />;
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <LightCard {...commonProps} />
+          </div>
+        );
     }
   };
 
@@ -98,32 +158,16 @@ export function EditableCard({
         {/* Edit overlay */}
         <div className="absolute inset-0 bg-black/10 backdrop-blur-sm rounded-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity">
           <div className="absolute top-2 right-2 flex items-center gap-1">
-            {onReorder && (
-              <div className="flex flex-col">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0 bg-background/80 hover:bg-background"
-                  onClick={() => onReorder(config.id, 'up')}
-                >
-                  <GripVertical className="h-3 w-3" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0 bg-background/80 hover:bg-background"
-                  onClick={() => onReorder(config.id, 'down')}
-                >
-                  <GripVertical className="h-3 w-3 rotate-180" />
-                </Button>
-              </div>
-            )}
-            <CardEditor
+            {/* Drag handle indicator */}
+            <div className="absolute -top-1 -left-1 text-xs text-muted-foreground/50 pointer-events-none">
+              <GripVertical className="h-3 w-3" />
+            </div>
+            
+            <CardTitleEditor
               cardId={config.id}
-              sectionId={sectionId}
-              entityId={config.entityId}
-              currentCardType={config.cardType}
               currentTitle={config.customTitle}
+              currentCardType={config.cardType}
+              entityId={config.entityId}
               onSave={onUpdate}
               onDelete={onDelete}
               triggerButton={
