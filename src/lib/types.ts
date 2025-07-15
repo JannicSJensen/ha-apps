@@ -120,3 +120,20 @@ export interface RoomGroup {
   name: string;
   entities: string[];
 }
+
+// Card configuration types
+export interface CardConfig {
+  id: string;
+  entityId: string;
+  cardType: 'light' | 'climate' | 'security' | 'sensor' | 'media' | 'camera' | 'alarm' | 'cover' | 'vacuum' | 'weather';
+  position: number;
+  customTitle?: string;
+  customProps?: Record<string, any>;
+}
+
+export interface DashboardConfig {
+  [sectionId: string]: {
+    cards: CardConfig[];
+    layout: DashboardLayoutSettings;
+  };
+}

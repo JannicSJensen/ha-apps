@@ -1,0 +1,259 @@
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CardGrid } from "./cards/CardGrid";
+import { Pencil, Trash2, Save, X } from "@phosphor-icons/react";
+import { useKV } from '@github/spark/hooks';
+import { CardConfig } from "@/lib/types";
+import { useHAEntities } from "@/lib/ha-service";
+import { toast } from "sonner";
+
+// Import all card templates
+import { LightCard } from "./cards/LightCard";
+import { ClimateCard } from "./cards/ClimateCard";
+import { SecurityCard } from "./cards/SecurityCard";
+import {
+  AlarmCard,
+  CameraCard,
+  ClimateCard as ClimateTemplateCard,
+  CoverCard,
+  MediaPlayerCard,
+  SensorCard,
+  VacuumCard,
+  WeatherCard
+} from "./templates";
+
+interface CardEditorProps {
+  cardId: string;
+  sectionId: string;
+  entityId: string;
+  currentCardType?: string;
+  currentTitle?: string;
+  onSave: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
+  onDelete: (cardId: string) => void;
+  triggerButton?: React.ReactNode;
+}
+
+const cardTypes = [
+  { id: 'light', name: 'Light Card', category: 'lighting' },
+  { id: 'climate', name: 'Climate Card', category: 'climate' },
+  { id: 'security', name: 'Security Card', category: 'security' },
+  { id: 'sensor', name: 'Sensor Card', category: 'sensors' },
+  { id: 'media', name: 'Media Player Card', category: 'media' },
+  { id: 'camera', name: 'Camera Card', category: 'security' },
+  { id: 'alarm', name: 'Alarm Card', category: 'security' },
+  { id: 'cover', name: 'Cover Card', category: 'others' },
+  { id: 'vacuum', name: 'Vacuum Card', category: 'others' },
+  { id: 'weather', name: 'Weather Card', category: 'others' }
+];
+
+const categories = [
+  { id: 'all', name: 'All' },
+  { id: 'lighting', name: 'Lighting' },
+  { id: 'climate', name: 'Climate' },
+  { id: 'security', name: 'Security' },
+  { id: 'sensors', name: 'Sensors' },
+  { id: 'media', name: 'Media' },
+  { id: 'others', name: 'Others' }
+];
+
+export function CardEditor({ 
+  cardId, 
+  sectionId, 
+  entityId, 
+  currentCardType = 'light',
+  currentTitle,
+  onSave, 
+  onDelete,
+  triggerButton 
+}: CardEditorProps) {
+  const [open, setOpen] = useState(false);
+  const [selectedCardType, setSelectedCardType] = useState(currentCardType);
+  const [customTitle, setCustomTitle] = useState(currentTitle || '');
+  const [activeTab, setActiveTab] = useState('all');
+  const { entities } = useHAEntities();
+  
+  // Get entity information
+  const entity = entities?.[entityId];
+  const entityName = entity?.attributes?.friendly_name || entityId;
+  
+  useEffect(() => {
+    if (open) {
+      setSelectedCardType(currentCardType);
+      setCustomTitle(currentTitle || '');
+    }
+  }, [open, currentCardType, currentTitle]);
+
+  const handleSave = () => {
+    onSave(cardId, selectedCardType, customTitle.trim() || undefined);
+    setOpen(false);
+    toast.success('Card updated successfully');
+  };
+
+  const handleDelete = () => {
+    onDelete(cardId);
+    setOpen(false);
+    toast.success('Card deleted successfully');
+  };
+
+  const renderPreviewCard = (cardType: string) => {
+    const displayName = customTitle || entityName;
+    
+    switch (cardType) {
+      case 'light':
+        return <LightCard name={displayName} entityId={entityId} />;
+      case 'climate':
+        return <ClimateTemplateCard name={displayName} entityId={entityId} currentTemp={21} />;
+      case 'security':
+        return <SecurityCard name={displayName} entityId={entityId} />;
+      case 'sensor':
+        return <SensorCard name={displayName} icon="temperature" initialValue={24.5} unit="°C" />;
+      case 'media':
+        return <MediaPlayerCard name={displayName} />;
+      case 'camera':
+        return <CameraCard name={displayName} showControls={true} />;
+      case 'alarm':
+        return <AlarmCard name={displayName} initialState="disarmed" />;
+      case 'cover':
+        return <CoverCard name={displayName} initialPosition={50} />;
+      case 'vacuum':
+        return <VacuumCard name={displayName} />;
+      case 'weather':
+        return <WeatherCard name={displayName} />;
+      default:
+        return <LightCard name={displayName} entityId={entityId} />;
+    }
+  };
+
+  const getFilteredCardTypes = () => {
+    if (activeTab === 'all') return cardTypes;
+    return cardTypes.filter(card => card.category === activeTab);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {triggerButton || (
+          <Button variant="ghost" size="sm">
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit Card: {entityName}</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-6">
+          {/* Card Configuration */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="title">Custom Title (optional)</Label>
+                <Input
+                  id="title"
+                  placeholder={entityName}
+                  value={customTitle}
+                  onChange={(e) => setCustomTitle(e.target.value)}
+                />
+              </div>
+              
+              <div>
+                <Label>Current Card Type</Label>
+                <Select value={selectedCardType} onValueChange={setSelectedCardType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {cardTypes.map(cardType => (
+                      <SelectItem key={cardType.id} value={cardType.id}>
+                        {cardType.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            {/* Live Preview */}
+            <div>
+              <Label>Live Preview</Label>
+              <div className="mt-2 p-4 border rounded-lg bg-muted/20">
+                <div className="max-w-sm">
+                  {renderPreviewCard(selectedCardType)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Card Type Selection */}
+          <div>
+            <Label>Choose Card Template</Label>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-2">
+              <TabsList className="grid w-full grid-cols-7">
+                {categories.map(category => (
+                  <TabsTrigger key={category.id} value={category.id} className="text-xs">
+                    {category.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              
+              <TabsContent value={activeTab} className="mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {getFilteredCardTypes().map(cardType => (
+                    <Card 
+                      key={cardType.id} 
+                      className={`cursor-pointer transition-all hover:shadow-md ${
+                        selectedCardType === cardType.id 
+                          ? 'ring-2 ring-primary bg-primary/5' 
+                          : 'hover:bg-muted/30'
+                      }`}
+                      onClick={() => setSelectedCardType(cardType.id)}
+                    >
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">{cardType.name}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="scale-75 origin-top">
+                          {renderPreviewCard(cardType.id)}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          {/* Actions */}
+          <div className="flex justify-between items-center pt-4 border-t">
+            <Button 
+              variant="destructive" 
+              onClick={handleDelete}
+              className="flex items-center gap-2"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete Card
+            </Button>
+            
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                <X className="h-4 w-4 mr-2" />
+                Cancel
+              </Button>
+              <Button onClick={handleSave}>
+                <Save className="h-4 w-4 mr-2" />
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -16,7 +16,9 @@ import { Templates } from "./Templates";
 import { useKV } from '@github/spark/hooks';
 import { NavItem } from "./Sidebar";
 import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
-import { defaultLayoutSettings } from "@/lib/types";
+import { defaultLayoutSettings, CardConfig, DashboardConfig } from "@/lib/types";
+import { EditableCard } from "./EditableCard";
+import { DashboardEditorControls } from "./DashboardEditorControls";
 
 interface DashboardProps {
   activeSection: string;
@@ -36,13 +38,153 @@ export function Dashboard({ activeSection }: DashboardProps) {
   // Get the layout settings from the active menu item or use default
   const layoutSettings = activeMenuItem?.layoutSettings || defaultLayoutSettings;
   
-  // Store entity configurations for each section
+  // Store entity configurations for each section (legacy support)
   const [sectionEntities, setSectionEntities] = useKV("section-entities", {
     overview: [],
     lights: [],
     climate: [],
     security: []
   });
+  
+  // New card configuration system
+  const [dashboardConfig, setDashboardConfig] = useKV<DashboardConfig>("dashboard-config", {});
+  
+  // Dashboard editor state
+  const [isEditing, setIsEditing] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [editingConfig, setEditingConfig] = useState<DashboardConfig>({});
+  
+  // Initialize editing config when entering edit mode
+  useEffect(() => {
+    if (isEditing) {
+      setEditingConfig(dashboardConfig);
+      setHasUnsavedChanges(false);
+    }
+  }, [isEditing, dashboardConfig]);
+  
+  const handleEditModeChange = (editing: boolean) => {
+    if (!editing && hasUnsavedChanges) {
+      // Show confirmation dialog or auto-save
+      setHasUnsavedChanges(false);
+    }
+    setIsEditing(editing);
+  };
+  
+  const handleSaveDashboard = () => {
+    setDashboardConfig(editingConfig);
+    setIsEditing(false);
+    setHasUnsavedChanges(false);
+  };
+  
+  const handleCancelEdit = () => {
+    setEditingConfig(dashboardConfig);
+    setIsEditing(false);
+    setHasUnsavedChanges(false);
+  };
+  
+  const handleCardUpdate = (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => {
+    setEditingConfig(current => {
+      const section = current[activeSection] || { cards: [], layout: layoutSettings };
+      const cardIndex = section.cards.findIndex(card => card.id === cardId);
+      
+      if (cardIndex >= 0) {
+        const updatedCards = [...section.cards];
+        updatedCards[cardIndex] = {
+          ...updatedCards[cardIndex],
+          cardType: cardType as any,
+          customTitle,
+          customProps
+        };
+        
+        return {
+          ...current,
+          [activeSection]: {
+            ...section,
+            cards: updatedCards
+          }
+        };
+      }
+      
+      return current;
+    });
+    setHasUnsavedChanges(true);
+  };
+  
+  const handleCardDelete = (cardId: string) => {
+    setEditingConfig(current => {
+      const section = current[activeSection] || { cards: [], layout: layoutSettings };
+      const updatedCards = section.cards.filter(card => card.id !== cardId);
+      
+      return {
+        ...current,
+        [activeSection]: {
+          ...section,
+          cards: updatedCards
+        }
+      };
+    });
+    setHasUnsavedChanges(true);
+  };
+  
+  const handleCardReorder = (cardId: string, direction: 'up' | 'down') => {
+    setEditingConfig(current => {
+      const section = current[activeSection] || { cards: [], layout: layoutSettings };
+      const cardIndex = section.cards.findIndex(card => card.id === cardId);
+      
+      if (cardIndex >= 0) {
+        const updatedCards = [...section.cards];
+        const newIndex = direction === 'up' ? cardIndex - 1 : cardIndex + 1;
+        
+        if (newIndex >= 0 && newIndex < updatedCards.length) {
+          [updatedCards[cardIndex], updatedCards[newIndex]] = [updatedCards[newIndex], updatedCards[cardIndex]];
+          
+          // Update positions
+          updatedCards.forEach((card, index) => {
+            card.position = index;
+          });
+          
+          return {
+            ...current,
+            [activeSection]: {
+              ...section,
+              cards: updatedCards
+            }
+          };
+        }
+      }
+      
+      return current;
+    });
+    setHasUnsavedChanges(true);
+  };
+  
+  // Get current section config
+  const currentSectionConfig = (isEditing ? editingConfig : dashboardConfig)[activeSection];
+  const currentCards = currentSectionConfig?.cards || [];
+  
+  // Helper to convert entity list to card configs (for legacy support)
+  const legacyEntitiesToCards = (entityIds: string[]): CardConfig[] => {
+    return entityIds.map((entityId, index) => ({
+      id: `${entityId}-${index}`,
+      entityId,
+      cardType: getDefaultCardType(entityId),
+      position: index
+    }));
+  };
+  
+  const getDefaultCardType = (entityId: string): CardConfig['cardType'] => {
+    if (entityId.startsWith('light.')) return 'light';
+    if (entityId.startsWith('climate.')) return 'climate';
+    if (entityId.startsWith('lock.')) return 'security';
+    if (entityId.startsWith('sensor.')) return 'sensor';
+    if (entityId.startsWith('media_player.')) return 'media';
+    if (entityId.startsWith('camera.')) return 'camera';
+    if (entityId.startsWith('alarm_control_panel.')) return 'alarm';
+    if (entityId.startsWith('cover.')) return 'cover';
+    if (entityId.startsWith('vacuum.')) return 'vacuum';
+    if (entityId.startsWith('weather.')) return 'weather';
+    return 'light';
+  };
   
   // Trigger device selector dialog from other components
   const openDeviceSelector = () => {
@@ -126,6 +268,28 @@ export function Dashboard({ activeSection }: DashboardProps) {
       
       return updated;
     });
+    
+    // Also add to new card config system
+    const cardId = `${entityId}-${Date.now()}`;
+    const cardType = getDefaultCardType(entityId);
+    
+    setDashboardConfig(current => {
+      const sectionConfig = current[section] || { cards: [], layout: layoutSettings };
+      const newCard: CardConfig = {
+        id: cardId,
+        entityId,
+        cardType,
+        position: sectionConfig.cards.length
+      };
+      
+      return {
+        ...current,
+        [section]: {
+          ...sectionConfig,
+          cards: [...sectionConfig.cards, newCard]
+        }
+      };
+    });
   };
 
   // Special cases for built-in sections or specific dashboard types
@@ -159,14 +323,34 @@ export function Dashboard({ activeSection }: DashboardProps) {
                     }
                   />
                   <DeviceManagement />
-                  {/* Default sections can still have layout settings modified */}
                   <DashboardLayoutEditor section={activeSection} />
                 </div>
               </div>
             )}
+            
+            <DashboardEditorControls
+              isEditing={isEditing}
+              onEditModeChange={handleEditModeChange}
+              onSave={handleSaveDashboard}
+              onCancel={handleCancelEdit}
+              hasChanges={hasUnsavedChanges}
+            />
+            
             <CardGrid layout={layoutSettings}>
-              {/* If we have real entities, display them */}
-              {connectionState.connected && sectionEntities.overview && sectionEntities.overview.length > 0 ? (
+              {connectionState.connected && currentCards.length > 0 ? (
+                currentCards.map(cardConfig => (
+                  <EditableCard
+                    key={cardConfig.id}
+                    config={cardConfig}
+                    sectionId={activeSection}
+                    isEditing={isEditing}
+                    onUpdate={handleCardUpdate}
+                    onDelete={handleCardDelete}
+                    onReorder={handleCardReorder}
+                  />
+                ))
+              ) : connectionState.connected && sectionEntities.overview && sectionEntities.overview.length > 0 ? (
+                // Legacy support - show old entity cards
                 sectionEntities.overview.map(entityId => {
                   if (!entities) return null;
                   const entity = entities[entityId];
@@ -229,8 +413,30 @@ export function Dashboard({ activeSection }: DashboardProps) {
                 </div>
               </div>
             )}
+            
+            <DashboardEditorControls
+              isEditing={isEditing}
+              onEditModeChange={handleEditModeChange}
+              onSave={handleSaveDashboard}
+              onCancel={handleCancelEdit}
+              hasChanges={hasUnsavedChanges}
+            />
+            
             <CardGrid layout={layoutSettings}>
-              {connectionState.connected && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
+              {connectionState.connected && currentCards.length > 0 ? (
+                currentCards.map(cardConfig => (
+                  <EditableCard
+                    key={cardConfig.id}
+                    config={cardConfig}
+                    sectionId={activeSection}
+                    isEditing={isEditing}
+                    onUpdate={handleCardUpdate}
+                    onDelete={handleCardDelete}
+                    onReorder={handleCardReorder}
+                  />
+                ))
+              ) : connectionState.connected && sectionEntities.lights && sectionEntities.lights.length > 0 ? (
+                // Legacy support - show old entity cards
                 sectionEntities.lights.map(entityId => {
                   if (!entities) return null;
                   const entity = entities[entityId];
@@ -290,8 +496,30 @@ export function Dashboard({ activeSection }: DashboardProps) {
                 </div>
               </div>
             )}
+            
+            <DashboardEditorControls
+              isEditing={isEditing}
+              onEditModeChange={handleEditModeChange}
+              onSave={handleSaveDashboard}
+              onCancel={handleCancelEdit}
+              hasChanges={hasUnsavedChanges}
+            />
+            
             <CardGrid layout={layoutSettings}>
-              {connectionState.connected && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
+              {connectionState.connected && currentCards.length > 0 ? (
+                currentCards.map(cardConfig => (
+                  <EditableCard
+                    key={cardConfig.id}
+                    config={cardConfig}
+                    sectionId={activeSection}
+                    isEditing={isEditing}
+                    onUpdate={handleCardUpdate}
+                    onDelete={handleCardDelete}
+                    onReorder={handleCardReorder}
+                  />
+                ))
+              ) : connectionState.connected && sectionEntities.climate && sectionEntities.climate.length > 0 ? (
+                // Legacy support - show old entity cards
                 sectionEntities.climate.map(entityId => {
                   if (!entities) return null;
                   const entity = entities[entityId];
@@ -350,8 +578,30 @@ export function Dashboard({ activeSection }: DashboardProps) {
                 </div>
               </div>
             )}
+            
+            <DashboardEditorControls
+              isEditing={isEditing}
+              onEditModeChange={handleEditModeChange}
+              onSave={handleSaveDashboard}
+              onCancel={handleCancelEdit}
+              hasChanges={hasUnsavedChanges}
+            />
+            
             <CardGrid layout={layoutSettings}>
-              {connectionState.connected && sectionEntities.security && sectionEntities.security.length > 0 ? (
+              {connectionState.connected && currentCards.length > 0 ? (
+                currentCards.map(cardConfig => (
+                  <EditableCard
+                    key={cardConfig.id}
+                    config={cardConfig}
+                    sectionId={activeSection}
+                    isEditing={isEditing}
+                    onUpdate={handleCardUpdate}
+                    onDelete={handleCardDelete}
+                    onReorder={handleCardReorder}
+                  />
+                ))
+              ) : connectionState.connected && sectionEntities.security && sectionEntities.security.length > 0 ? (
+                // Legacy support - show old entity cards
                 sectionEntities.security.map(entityId => {
                   if (!entities) return null;
                   const entity = entities[entityId];
@@ -426,8 +676,29 @@ export function Dashboard({ activeSection }: DashboardProps) {
           </div>
         )}
         
+        <DashboardEditorControls
+          isEditing={isEditing}
+          onEditModeChange={handleEditModeChange}
+          onSave={handleSaveDashboard}
+          onCancel={handleCancelEdit}
+          hasChanges={hasUnsavedChanges}
+        />
+        
         <CardGrid layout={layoutSettings}>
-          {hasCustomEntities ? (
+          {currentCards.length > 0 ? (
+            currentCards.map(cardConfig => (
+              <EditableCard
+                key={cardConfig.id}
+                config={cardConfig}
+                sectionId={activeSection}
+                isEditing={isEditing}
+                onUpdate={handleCardUpdate}
+                onDelete={handleCardDelete}
+                onReorder={handleCardReorder}
+              />
+            ))
+          ) : hasCustomEntities ? (
+            // Legacy support - show old entity cards
             customEntities.map(entityId => {
               if (!entities) return null;
               const entity = entities[entityId];

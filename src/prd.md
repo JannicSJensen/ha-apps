@@ -59,13 +59,26 @@
    - Layout Presets: Save favorite layout configurations and apply them to any dashboard
    - Quick Access: Apply layout presets from a dropdown in each dashboard
 
-6. **Device Management**
+6. **Card Editing System**
+   - Functionality: Edit and customize dashboard cards, including changing card templates
+   - Purpose: Allow users to personalize their dashboard cards and switch between different card types
+   - Success criteria: Users can change card templates, customize titles, and reorder cards
+   - Card template selection: Choose from 10+ different card templates (lights, climate, security, sensors, media, etc.)
+   - Live preview: See changes in real-time while editing
+   - Custom titles: Override default entity names with custom titles
+   - Card reordering: Drag cards up/down to change their position
+   - Card deletion: Remove cards from the dashboard
+   - Edit mode toggle: Switch between view and edit modes with clear visual indicators
+   - Unsaved changes tracking: Visual feedback when changes haven't been saved
+   - Card persistence: All customizations saved and restored between sessions
+
+7. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
    - Purpose: Customize the dashboard to show only relevant devices
    - Success criteria: Users can easily select which devices to display and manage them
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
-7. **Area/Room-Based Smart Groups**
+8. **Area/Room-Based Smart Groups**
    - Functionality: Group devices by room or area from Home Assistant with comprehensive device type support
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
@@ -74,14 +87,14 @@
    - Device type tabs: Each room card shows organized tabs for lights, climate, switches, fans, covers, sensors, media players, and security
    - Smart controls: Fans show speed percentage, covers show position, sensors display appropriate icons and values
 
-8. **Theme Customization**
+9. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes
    - Purpose: Enhance user experience with personalization options
    - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes
    - Integration: Themes sync with Home Assistant's own theme system when selected
    - Theme presets: Save and quickly access favorite theme configurations
 
-9. **Component Templates**
+10. **Component Templates**
    - Functionality: Standardized templates for all Home Assistant entity types
    - Purpose: Provide consistent, well-designed interfaces for any HA component
    - Success criteria: Templates handle both connected and demo modes gracefully
