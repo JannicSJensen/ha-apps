@@ -41,6 +41,8 @@
    - Success criteria: Users can create custom navigation items and remove unwanted ones
    - Menu editor: Visual interface for adding new menu items with custom icons
    - Persistence: Custom menu structure saved between sessions
+   - Drag-and-drop reordering: Intuitive drag interface for reordering menu items
+   - Visual feedback: Clear visual indicators when dragging and dropping menu items
 
 5. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
@@ -107,6 +109,8 @@
 - **Purposeful Meaning**: Subtle animations indicate loading states and transitions
 - **Hierarchy of Movement**: Loading spinners and button state changes have priority
 - **Contextual Appropriateness**: Animations are brief and functional, not distracting
+- **Drag Interaction Feedback**: Visual feedback during drag operations enhances usability
+- **Transition Animations**: Smooth transitions between UI states to maintain context
 
 ### UI Elements & Component Selection
 - **Component Usage**: Cards for devices, buttons for actions, switches for toggles, dialogs for device selection
@@ -118,6 +122,8 @@
 - **Mobile Adaptation**: Stack cards vertically on smaller screens
 - **Component Templates**: Standard templates for all Home Assistant entity types, following design system guidelines
 - **Template Flexibility**: Templates support both connected (real HA entities) and demo (static props) modes
+- **Drag and Drop Interactions**: Intuitive drag handles, animated transitions, and clear drop indicators
+- **Edit Mode Indicators**: Clear visual differentiation between view mode and edit mode
 
 ### Visual Consistency Framework
 - **Design System Approach**: Component-based design with reusable card templates

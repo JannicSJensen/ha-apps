@@ -136,3 +136,36 @@ body {
 .sidebar-menu::-webkit-scrollbar-thumb:hover {
   @apply bg-primary;
 }
+
+/* Drag and drop styles */
+.draggable-item {
+  transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+}
+
+.draggable-item:hover {
+  @apply bg-secondary/30;
+}
+
+.draggable-item.dragging {
+  @apply bg-secondary/50 shadow-md;
+  transform: scale(1.02);
+  z-index: 10;
+}
+
+.drag-handle {
+  @apply cursor-grab opacity-60 hover:opacity-100 transition-opacity;
+}
+
+.drag-handle:active {
+  @apply cursor-grabbing;
+}
+
+/* Menu reorder drop indicator */
+.menu-drop-indicator {
+  @apply h-0.5 w-full bg-primary/50 rounded-full my-1 transition-all;
+  transform: scaleX(0);
+}
+
+.menu-drop-active .menu-drop-indicator {
+  transform: scaleX(1);
+}

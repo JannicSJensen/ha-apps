@@ -4,9 +4,15 @@ import { ConnectionStatus } from "./ConnectionStatus";
 import { ThemePresetsQuickAccess } from "./ThemePresetsQuickAccess";
 import { MenuEditor } from "./MenuEditor";
 import { Button } from "@/components/ui/button";
-import { PencilSimple, FloppyDiskBack } from "@phosphor-icons/react";
+import { PencilSimple, FloppyDiskBack, Info } from "@phosphor-icons/react";
 import { Sidebar } from "./Sidebar";
 import { toast } from "sonner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface LayoutProps {
   sidebar: ReactNode;
@@ -24,7 +30,7 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
       toast.success("Menu changes saved");
     } else {
       // Entering edit mode
-      toast.info("Edit mode enabled. Click save when finished.");
+      toast.info("Edit mode enabled. Drag items to reorder them. Click save when finished.");
     }
     setIsEditingMenu(!isEditingMenu);
   };
@@ -45,7 +51,25 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
         <div className={`px-3 py-2 flex justify-between items-center ${isEditingMenu ? 'bg-muted' : ''}`}>
           <h3 className="text-sm font-medium">Navigation</h3>
           <div className="flex items-center gap-2">
-            {isEditingMenu && <MenuEditor />}
+            {isEditingMenu && (
+              <>
+                <MenuEditor />
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7">
+                        <Info className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p className="text-xs max-w-[220px]">
+                        Drag menu items to reorder them. Only custom items can be removed or reordered.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </>
+            )}
             <Button 
               variant="ghost" 
               size="icon" 

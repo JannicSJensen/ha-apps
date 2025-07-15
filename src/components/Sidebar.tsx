@@ -16,8 +16,11 @@ import {
   HouseLine,
   SquaresFour,
   PencilSimple,
-  Trash
+  Trash,
+  DotsThreeVertical
 } from "@phosphor-icons/react";
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
+import { toast } from "sonner";
 
 export type NavItem = {
   title: string;
@@ -143,13 +146,38 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
 
   const handleRemoveItem = (id: string) => {
     setNavItems(current => current.filter(item => item.id !== id));
+    toast.success(`Removed ${id} from menu`);
+  };
+
+  const handleDragEnd = (result: DropResult) => {
+    const { destination, source, draggableId } = result;
+    
+    // If there's no destination or the item was dropped back in the same spot, do nothing
+    if (!destination || (destination.droppableId === source.droppableId && destination.index === source.index)) {
+      return;
+    }
+
+    // Find the item that was dragged
+    const draggedItem = navItems.find(item => item.id === draggableId);
+    if (!draggedItem) return;
+
+    setNavItems(current => {
+      const newItems = Array.from(current);
+      // Remove the dragged item
+      const [removed] = newItems.splice(source.index, 1);
+      // Insert at the new position
+      newItems.splice(destination.index, 0, removed);
+      return newItems;
+    });
+
+    toast.success(`Moved ${draggedItem.title} to position ${destination.index + 1}`);
   };
 
   const getEditButtons = (item: NavItem) => {
     if (!isEditMode || !item.editable) return null;
     
     return (
-      <div className="ml-auto flex gap-1">
+      <div className="ml-auto flex gap-1 items-center">
         <Button 
           variant="ghost" 
           size="icon" 
@@ -167,26 +195,77 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
 
   return (
     <nav className="flex flex-col gap-1 p-2">
-      {navItems.map((item) => (
-        <Button
-          key={item.id}
-          variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
-          className={cn(
-            "flex justify-start gap-3 px-3 py-2 h-10 w-full",
-            activeItem === item.id && !isEditMode
-              ? "bg-secondary text-secondary-foreground font-medium" 
-              : "hover:bg-secondary/50",
-            isEditMode && item.editable && "border border-dashed border-muted-foreground/50"
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <Droppable droppableId="menu-items">
+          {(provided, snapshot) => (
+            <div 
+              className={cn(
+                "flex flex-col gap-1 w-full",
+                snapshot.isDraggingOver && "bg-secondary/20 rounded-md p-1 -m-1"
+              )}
+              ref={provided.innerRef}
+              {...provided.droppableProps}
+            >
+              {navItems.map((item, index) => (
+                <Draggable 
+                  key={item.id} 
+                  draggableId={item.id} 
+                  index={index}
+                  isDragDisabled={!isEditMode || !item.editable}
+                >
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.draggableProps}
+                      className={cn(
+                        "draggable-item transition-all duration-200",
+                        snapshot.isDragging && "dragging",
+                        isEditMode && item.editable && "menu-drop-active"
+                      )}
+                    >
+                      <div className={cn(
+                        isEditMode && item.editable && "menu-drop-indicator"
+                      )} />
+                      
+                      <Button
+                        variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
+                        className={cn(
+                          "flex justify-start gap-3 px-3 py-2 h-10 w-full",
+                          activeItem === item.id && !isEditMode
+                            ? "bg-secondary text-secondary-foreground font-medium" 
+                            : "hover:bg-secondary/50",
+                          isEditMode && item.editable && "border border-dashed border-muted-foreground/50",
+                          isEditMode && item.editable && "hover:border-primary/50 transition-colors"
+                        )}
+                        onClick={() => handleNavigation(item.id)}
+                      >
+                        <span className="text-xl">
+                          {iconMap[item.iconName] || <SquaresFour weight="fill" />}
+                        </span>
+                        <span>{item.title}</span>
+                        {getEditButtons(item)}
+                        {isEditMode && item.editable && (
+                          <div 
+                            {...provided.dragHandleProps} 
+                            className="ml-auto drag-handle"
+                          >
+                            <DotsThreeVertical className="h-4 w-4" />
+                          </div>
+                        )}
+                      </Button>
+                      
+                      <div className={cn(
+                        isEditMode && item.editable && "menu-drop-indicator"
+                      )} />
+                    </div>
+                  )}
+                </Draggable>
+              ))}
+              {provided.placeholder}
+            </div>
           )}
-          onClick={() => handleNavigation(item.id)}
-        >
-          <span className="text-xl">
-            {iconMap[item.iconName] || <SquaresFour weight="fill" />}
-          </span>
-          <span>{item.title}</span>
-          {getEditButtons(item)}
-        </Button>
-      ))}
+        </Droppable>
+      </DragDropContext>
     </nav>
   );
 }
