@@ -10,69 +10,91 @@
 /* Light theme colors (default) */
 :root {
   /* Base colors that define the core visual identity */
-  --background: oklch(0.98 0.005 247);  /* light gray-blue #f8fafc */
-  --foreground: oklch(0.25 0.025 247);  /* dark blue-gray #1e293b */
+  --background: #fdf6e3;  /* light gray-blue #f8fafc */
+  --foreground: #073642;  /* dark blue-gray #1e293b */
 
-  --card: oklch(1 0 0);  /* white #ffffff */
-  --card-foreground: oklch(0.2 0.02 247);  /* darker blue-gray #0f172a */
+  --card: #eee8d5;  /* white #ffffff */
+  --card-foreground: #073642;  /* darker blue-gray #0f172a */
   
-  --popover: oklch(1 0 0);  /* white #ffffff */
-  --popover-foreground: oklch(0.2 0.02 247);  /* darker blue-gray #0f172a */
+  --popover: #eee8d5;  /* white #ffffff */
+  --popover-foreground: #073642;  /* darker blue-gray #0f172a */
 
   /* Action colors that represent interactive elements */
-  --primary: oklch(0.3 0.06 247);  /* deep blue #1a365d */
-  --primary-foreground: oklch(0.98 0.005 247);  /* light gray-blue #f8fafc */
+  --primary: #d33682;  /* deep blue #1a365d */
+  --primary-foreground: #ffffff;  /* light gray-blue #f8fafc */
   
-  --secondary: oklch(0.9 0.02 247);  /* light blue-gray #e2e8f0 */
-  --secondary-foreground: oklch(0.25 0.025 247);  /* dark blue-gray #1e293b */
+  --secondary: #2aa198;  /* light blue-gray #e2e8f0 */
+  --secondary-foreground: #ffffff;  /* dark blue-gray #1e293b */
   
-  --accent: oklch(0.6 0.15 180);  /* teal #0d9488 */
-  --accent-foreground: oklch(0.98 0.005 247);  /* light gray-blue #f8fafc */
+  --accent: #cb4b16;  /* teal #0d9488 */
+  --accent-foreground: #ffffff;  /* light gray-blue #f8fafc */
   
-  --destructive: oklch(0.6 0.2 25);  /* red #ef4444 */
-  --destructive-foreground: oklch(0.98 0.005 247);  /* light gray-blue #f8fafc */
+  --destructive: #dc322f;  /* red #ef4444 */
+  --destructive-foreground: #ffffff;  /* light gray-blue #f8fafc */
 
   /* Supporting UI colors for various states and elements */
-  --muted: oklch(0.95 0.02 247);  /* very light blue-gray #f1f5f9 */
-  --muted-foreground: oklch(0.5 0.03 247);  /* medium blue-gray #64748b */
+  --muted: #93a1a1;  /* very light blue-gray #f1f5f9 */
+  --muted-foreground: #073642;  /* medium blue-gray #64748b */
   
-  --border: oklch(0.85 0.02 247);  /* light blue-gray border #cbd5e1 */
-  --input: oklch(0.85 0.02 247);  /* light blue-gray border #cbd5e1 */
-  --ring: oklch(0.3 0.06 247);  /* deep blue #1a365d */
+  --border: #839496;  /* light blue-gray border #cbd5e1 */
+  --input: #839496;  /* light blue-gray border #cbd5e1 */
+  --ring: #d33682;  /* deep blue #1a365d */
 
   /* Border radius for consistent shape language */
-  --radius: 0.5rem;
+  --radius: 0.25rem;
+  --chart-1: #268bd2;
+  --chart-2: #2aa198;
+  --chart-3: #d33682;
+  --chart-4: #cb4b16;
+  --chart-5: #dc322f;
+  --sidebar: #fdf6e3;
+  --sidebar-foreground: #073642;
+  --sidebar-primary: #d33682;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2aa198;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #839496;
+  --sidebar-ring: #d33682;
+  --shadow-color: hsl(196 83% 10%);
+  --shadow-opacity: 0.15;
+  --shadow-blur: 4px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 2px;
+  --shadow-offset-y: 2px;
+  --font-sans: Outfit;
+  --font-serif: Lora;
+  --font-mono: Space Mono;
 }
 
 /* Dark theme colors */
 .dark {
-  --background: oklch(0.2 0.02 247);  /* dark blue-gray #0f172a */
-  --foreground: oklch(0.95 0.02 247);  /* very light gray #f1f5f9 */
+  --background: #fdf6e3;  /* dark blue-gray #0f172a */
+  --foreground: #073642;  /* very light gray #f1f5f9 */
 
-  --card: oklch(0.25 0.025 247);  /* darker blue-gray #1e293b */
-  --card-foreground: oklch(0.95 0.02 247);  /* very light gray #f1f5f9 */
+  --card: #eee8d5;  /* darker blue-gray #1e293b */
+  --card-foreground: #073642;  /* very light gray #f1f5f9 */
   
-  --popover: oklch(0.25 0.025 247);  /* darker blue-gray #1e293b */
-  --popover-foreground: oklch(0.95 0.02 247);  /* very light gray #f1f5f9 */
+  --popover: #eee8d5;  /* darker blue-gray #1e293b */
+  --popover-foreground: #073642;  /* very light gray #f1f5f9 */
   
-  --primary: oklch(0.7 0.1 220);  /* blue #3b82f6 */
-  --primary-foreground: oklch(0.98 0.005 247);  /* very light gray #f1f5f9 */
+  --primary: #d33682;  /* blue #3b82f6 */
+  --primary-foreground: #ffffff;  /* very light gray #f1f5f9 */
   
-  --secondary: oklch(0.3 0.03 247);  /* dark gray-blue #334155 */
-  --secondary-foreground: oklch(0.95 0.02 247);  /* very light gray #f1f5f9 */
+  --secondary: #2aa198;  /* dark gray-blue #334155 */
+  --secondary-foreground: #ffffff;  /* very light gray #f1f5f9 */
   
-  --accent: oklch(0.6 0.15 180);  /* teal #0d9488 */
-  --accent-foreground: oklch(0.98 0.005 247);  /* light gray-blue #f8fafc */
+  --accent: #cb4b16;  /* teal #0d9488 */
+  --accent-foreground: #ffffff;  /* light gray-blue #f8fafc */
   
-  --destructive: oklch(0.7 0.2 25);  /* brighter red #f87171 */
-  --destructive-foreground: oklch(0.98 0.005 247);  /* very light gray #f1f5f9 */
+  --destructive: #dc322f;  /* brighter red #f87171 */
+  --destructive-foreground: #ffffff;  /* very light gray #f1f5f9 */
   
-  --muted: oklch(0.3 0.03 247);  /* dark gray-blue #334155 */
-  --muted-foreground: oklch(0.7 0.03 247);  /* lighter gray-blue #94a3b8 */
+  --muted: #93a1a1;  /* dark gray-blue #334155 */
+  --muted-foreground: #073642;  /* lighter gray-blue #94a3b8 */
   
-  --border: oklch(0.35 0.03 247);  /* dark border #475569 */
-  --input: oklch(0.35 0.03 247);  /* dark border #475569 */
-  --ring: oklch(0.7 0.1 220);  /* blue #3b82f6 */
+  --border: #839496;  /* dark border #475569 */
+  --input: #839496;  /* dark border #475569 */
+  --ring: #d33682;  /* blue #3b82f6 */
 }
 
 /* Map the CSS variables to Tailwind's theme system */
@@ -112,7 +134,7 @@
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 /* Custom styles for Home Assistant components */
