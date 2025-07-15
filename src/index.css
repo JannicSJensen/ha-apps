@@ -5,56 +5,65 @@
   * {
     @apply border-border
   }
+  
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  }
+  
+  #root {
+    @apply min-h-screen bg-background text-foreground;
+  }
 }
 
 /* Light theme colors (default) */
 :root {
   /* Base colors that define the core visual identity */
-  --background: #fdf6e3;  /* light gray-blue #f8fafc */
-  --foreground: #073642;  /* dark blue-gray #1e293b */
+  --background: oklch(0.99 0.01 106);  /* very light cream */
+  --foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
 
-  --card: #eee8d5;  /* white #ffffff */
-  --card-foreground: #073642;  /* darker blue-gray #0f172a */
+  --card: oklch(0.95 0.02 106);  /* light cream */
+  --card-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
   
-  --popover: #eee8d5;  /* white #ffffff */
-  --popover-foreground: #073642;  /* darker blue-gray #0f172a */
+  --popover: oklch(0.95 0.02 106);  /* light cream */
+  --popover-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
 
   /* Action colors that represent interactive elements */
-  --primary: #d33682;  /* deep blue #1a365d */
-  --primary-foreground: #ffffff;  /* light gray-blue #f8fafc */
+  --primary: oklch(0.55 0.15 320);  /* magenta */
+  --primary-foreground: oklch(0.99 0.01 106);  /* very light cream */
   
-  --secondary: #2aa198;  /* light blue-gray #e2e8f0 */
-  --secondary-foreground: #ffffff;  /* dark blue-gray #1e293b */
+  --secondary: oklch(0.60 0.12 180);  /* teal */
+  --secondary-foreground: oklch(0.99 0.01 106);  /* very light cream */
   
-  --accent: #cb4b16;  /* teal #0d9488 */
-  --accent-foreground: #ffffff;  /* light gray-blue #f8fafc */
+  --accent: oklch(0.60 0.15 45);  /* orange */
+  --accent-foreground: oklch(0.99 0.01 106);  /* very light cream */
   
-  --destructive: #dc322f;  /* red #ef4444 */
-  --destructive-foreground: #ffffff;  /* light gray-blue #f8fafc */
+  --destructive: oklch(0.58 0.15 15);  /* red */
+  --destructive-foreground: oklch(0.99 0.01 106);  /* very light cream */
 
   /* Supporting UI colors for various states and elements */
-  --muted: #93a1a1;  /* very light blue-gray #f1f5f9 */
-  --muted-foreground: #073642;  /* medium blue-gray #64748b */
+  --muted: oklch(0.70 0.06 218);  /* medium blue-gray */
+  --muted-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
   
-  --border: #839496;  /* light blue-gray border #cbd5e1 */
-  --input: #839496;  /* light blue-gray border #cbd5e1 */
-  --ring: #d33682;  /* deep blue #1a365d */
+  --border: oklch(0.80 0.04 218);  /* light blue-gray */
+  --input: oklch(0.80 0.04 218);  /* light blue-gray */
+  --ring: oklch(0.55 0.15 320);  /* magenta */
 
   /* Border radius for consistent shape language */
   --radius: 0.25rem;
-  --chart-1: #268bd2;
-  --chart-2: #2aa198;
-  --chart-3: #d33682;
-  --chart-4: #cb4b16;
-  --chart-5: #dc322f;
-  --sidebar: #fdf6e3;
-  --sidebar-foreground: #073642;
-  --sidebar-primary: #d33682;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2aa198;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #839496;
-  --sidebar-ring: #d33682;
+  --chart-1: oklch(0.60 0.10 250);
+  --chart-2: oklch(0.60 0.12 180);
+  --chart-3: oklch(0.55 0.15 320);
+  --chart-4: oklch(0.60 0.15 45);
+  --chart-5: oklch(0.58 0.15 15);
+  --sidebar: oklch(0.99 0.01 106);
+  --sidebar-foreground: oklch(0.22 0.04 218);
+  --sidebar-primary: oklch(0.55 0.15 320);
+  --sidebar-primary-foreground: oklch(0.99 0.01 106);
+  --sidebar-accent: oklch(0.60 0.12 180);
+  --sidebar-accent-foreground: oklch(0.99 0.01 106);
+  --sidebar-border: oklch(0.80 0.04 218);
+  --sidebar-ring: oklch(0.55 0.15 320);
   --shadow-color: hsl(196 83% 10%);
   --shadow-opacity: 0.15;
   --shadow-blur: 4px;
@@ -68,33 +77,33 @@
 
 /* Dark theme colors */
 .dark {
-  --background: #fdf6e3;  /* dark blue-gray #0f172a */
-  --foreground: #073642;  /* very light gray #f1f5f9 */
+  --background: oklch(0.15 0.02 218);  /* dark blue-gray */
+  --foreground: oklch(0.95 0.01 106);  /* very light cream */
 
-  --card: #eee8d5;  /* darker blue-gray #1e293b */
-  --card-foreground: #073642;  /* very light gray #f1f5f9 */
+  --card: oklch(0.20 0.02 218);  /* darker blue-gray */
+  --card-foreground: oklch(0.95 0.01 106);  /* very light cream */
   
-  --popover: #eee8d5;  /* darker blue-gray #1e293b */
-  --popover-foreground: #073642;  /* very light gray #f1f5f9 */
+  --popover: oklch(0.20 0.02 218);  /* darker blue-gray */
+  --popover-foreground: oklch(0.95 0.01 106);  /* very light cream */
   
-  --primary: #d33682;  /* blue #3b82f6 */
-  --primary-foreground: #ffffff;  /* very light gray #f1f5f9 */
+  --primary: oklch(0.65 0.15 320);  /* brighter magenta */
+  --primary-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
   
-  --secondary: #2aa198;  /* dark gray-blue #334155 */
-  --secondary-foreground: #ffffff;  /* very light gray #f1f5f9 */
+  --secondary: oklch(0.70 0.12 180);  /* brighter teal */
+  --secondary-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
   
-  --accent: #cb4b16;  /* teal #0d9488 */
-  --accent-foreground: #ffffff;  /* light gray-blue #f8fafc */
+  --accent: oklch(0.70 0.15 45);  /* brighter orange */
+  --accent-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
   
-  --destructive: #dc322f;  /* brighter red #f87171 */
-  --destructive-foreground: #ffffff;  /* very light gray #f1f5f9 */
+  --destructive: oklch(0.68 0.15 15);  /* brighter red */
+  --destructive-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
   
-  --muted: #93a1a1;  /* dark gray-blue #334155 */
-  --muted-foreground: #073642;  /* lighter gray-blue #94a3b8 */
+  --muted: oklch(0.35 0.04 218);  /* medium blue-gray */
+  --muted-foreground: oklch(0.75 0.02 218);  /* lighter blue-gray */
   
-  --border: #839496;  /* dark border #475569 */
-  --input: #839496;  /* dark border #475569 */
-  --ring: #d33682;  /* blue #3b82f6 */
+  --border: oklch(0.35 0.04 218);  /* medium blue-gray */
+  --input: oklch(0.35 0.04 218);  /* medium blue-gray */
+  --ring: oklch(0.65 0.15 320);  /* brighter magenta */
 }
 
 /* Map the CSS variables to Tailwind's theme system */

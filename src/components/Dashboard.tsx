@@ -27,8 +27,31 @@ interface DashboardProps {
 
 export function Dashboard({ activeSection }: DashboardProps) {
   const [loading, setLoading] = useState(true);
-  const { connectionState, hasCredentials } = useHAConnection();
-  const { entities } = useHAEntities();
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
+  
+  // Safe initialization of HA connection
+  let connectionState, hasCredentials;
+  try {
+    const haConnection = useHAConnection();
+    connectionState = haConnection.connectionState;
+    hasCredentials = haConnection.hasCredentials;
+  } catch (error) {
+    console.error('Failed to initialize HA connection in Dashboard:', error);
+    setDashboardError('Failed to initialize Home Assistant connection');
+    connectionState = { connected: false, reconnecting: false, error: null };
+    hasCredentials = false;
+  }
+  
+  // Safe initialization of HA entities
+  let entities;
+  try {
+    const haEntities = useHAEntities();
+    entities = haEntities.entities;
+  } catch (error) {
+    console.error('Failed to initialize HA entities in Dashboard:', error);
+    entities = null;
+  }
+  
   const addDeviceRef = useRef<HTMLButtonElement>(null);
   
   // Load menu items for section validation
@@ -246,6 +269,24 @@ export function Dashboard({ activeSection }: DashboardProps) {
     
     return () => clearTimeout(timer);
   }, [activeSection]);
+
+  // If dashboard error, show error message
+  if (dashboardError) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <div className="text-center p-6 bg-destructive/10 border border-destructive/20 rounded-lg">
+          <h2 className="text-lg font-semibold text-destructive mb-2">Dashboard Error</h2>
+          <p className="text-sm text-muted-foreground mb-4">{dashboardError}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+          >
+            Reload Page
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // If not connected, show connection setup
   if (!connectionState.connected && !connectionState.reconnecting) {

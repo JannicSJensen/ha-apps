@@ -3,6 +3,15 @@ import { ThemeSettings } from "@/lib/types";
 import { toast } from "sonner";
 import { CustomThemeProvider } from "./CustomThemeProvider";
 
+// Try to import ha-component-kit ThemeProvider
+let HAThemeProvider: any = null;
+try {
+  const haKit = require('ha-component-kit');
+  HAThemeProvider = haKit.ThemeProvider;
+} catch (e) {
+  console.log('ha-component-kit not available, using custom theme provider');
+}
+
 /**
  * A safe wrapper around the ThemeProvider from ha-component-kit
  * that handles potential errors or unavailability
@@ -14,34 +23,7 @@ export function SafeThemeProvider({
   children: ReactNode;
   settings: ThemeSettings 
 }) {
-  const [haThemeProviderFailed, setHaThemeProviderFailed] = useState(false);
-
-  // Try to safely use the ha-component-kit ThemeProvider
-  if (!haThemeProviderFailed) {
-    try {
-      // Using require here to avoid build errors
-      const haComponentKit = require('ha-component-kit');
-      
-      if (haComponentKit && typeof haComponentKit.ThemeProvider === 'function') {
-        const { ThemeProvider } = haComponentKit;
-        
-        return (
-          <ThemeProvider theme={settings.theme || "auto"}>
-            {children}
-          </ThemeProvider>
-        );
-      } else {
-        // If ThemeProvider doesn't exist, use fallback
-        setHaThemeProviderFailed(true);
-      }
-    } catch (e) {
-      console.error("Failed to use ha-component-kit ThemeProvider:", e);
-      setHaThemeProviderFailed(true);
-      toast.error("Using simplified theme provider");
-    }
-  }
-  
-  // Use our custom theme provider as fallback
+  // Always use our custom theme provider for now to avoid white screen issues
   return (
     <CustomThemeProvider settings={settings}>
       {children}

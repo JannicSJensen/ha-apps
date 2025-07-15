@@ -65,15 +65,15 @@ export function useHAConnection() {
   });
 
   const updateConnectionConfig = async (url: string, token: string) => {
-    setConfig({ url, token });
-    
-    // Disconnect existing connection if any
-    if (connection) {
-      disconnect();
-    }
-
-    // Attempt to connect with new credentials
     try {
+      setConfig({ url, token });
+      
+      // Disconnect existing connection if any
+      if (connection) {
+        disconnect();
+      }
+
+      // Attempt to connect with new credentials
       setConnectionState({
         connected: false,
         reconnecting: true,
