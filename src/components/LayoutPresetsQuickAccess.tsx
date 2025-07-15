@@ -12,6 +12,48 @@ import {
 import { toast } from "sonner";
 import { NavItem } from "./Sidebar";
 
+// Mini preview component for dropdown
+function MiniLayoutPreview({ preset }: { preset: LayoutPreset }) {
+  const { settings } = preset;
+  
+  const getGridClass = () => {
+    switch (settings.gridCols.md) {
+      case 1: return 'grid-cols-1';
+      case 2: return 'grid-cols-2';
+      case 3: return 'grid-cols-3';
+      case 4: return 'grid-cols-4';
+      default: return 'grid-cols-2';
+    }
+  };
+
+  const getGapClass = () => {
+    switch (settings.gapSize) {
+      case 'small': return 'gap-0.5';
+      case 'large': return 'gap-1';
+      default: return 'gap-0.5';
+    }
+  };
+
+  const cardHeight = settings.cardSize === 'compact' ? 'h-2' : 
+                    settings.cardSize === 'large' ? 'h-3' : 'h-2.5';
+
+  return (
+    <div className="w-12 h-8 bg-muted/30 rounded-sm p-1 mr-2">
+      {settings.showTitle && (
+        <div className="h-0.5 w-6 bg-muted-foreground/40 rounded-full mb-1" />
+      )}
+      <div className={`grid ${getGridClass()} ${getGapClass()}`}>
+        {Array.from({ length: Math.min(settings.gridCols.md * 2, 4) }).map((_, i) => (
+          <div
+            key={i}
+            className={`bg-muted-foreground/30 rounded-sm ${cardHeight}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * A small dropdown component for quick access to layout presets
  * Intended to be used in the application header
@@ -57,15 +99,19 @@ export function LayoutPresetsQuickAccess() {
           <span className="sr-only">Layout presets</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-48">
         {layoutPresets.map(preset => (
           <DropdownMenuItem 
             key={preset.id}
             onClick={() => applyPreset(preset)}
+            className="flex items-center p-3"
           >
-            <div className="flex items-center">
-              <LayoutIcon className="mr-2 h-4 w-4" />
-              <span>{preset.name}</span>
+            <MiniLayoutPreview preset={preset} />
+            <div className="flex-1 min-w-0">
+              <div className="font-medium text-sm truncate">{preset.name}</div>
+              {preset.description && (
+                <div className="text-xs text-muted-foreground truncate">{preset.description}</div>
+              )}
             </div>
           </DropdownMenuItem>
         ))}

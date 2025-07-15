@@ -50,6 +50,65 @@ export const defaultLayoutSettings: DashboardLayoutSettings = {
   showTitle: true,
 };
 
+// Default layout presets
+export const defaultLayoutPresets: LayoutPreset[] = [
+  {
+    id: 'compact-dense',
+    name: 'Compact & Dense',
+    description: 'Maximizes information density with compact cards and small gaps',
+    settings: {
+      gridCols: { sm: 1, md: 3, lg: 4, xl: 6 },
+      gapSize: 'small',
+      cardSize: 'compact',
+      showTitle: false,
+    }
+  },
+  {
+    id: 'comfortable',
+    name: 'Comfortable',
+    description: 'Balanced layout with good spacing and normal card size',
+    settings: {
+      gridCols: { sm: 1, md: 2, lg: 3, xl: 4 },
+      gapSize: 'medium',
+      cardSize: 'normal',
+      showTitle: true,
+    }
+  },
+  {
+    id: 'spacious',
+    name: 'Spacious',
+    description: 'Generous spacing with large cards for easier reading',
+    settings: {
+      gridCols: { sm: 1, md: 2, lg: 2, xl: 3 },
+      gapSize: 'large',
+      cardSize: 'large',
+      showTitle: true,
+    }
+  },
+  {
+    id: 'mobile-first',
+    name: 'Mobile First',
+    description: 'Optimized for mobile devices with simple single-column layout',
+    settings: {
+      gridCols: { sm: 1, md: 1, lg: 2, xl: 3 },
+      gapSize: 'medium',
+      cardSize: 'normal',
+      showTitle: true,
+    }
+  },
+  {
+    id: 'desktop-power',
+    name: 'Desktop Power',
+    description: 'High-density layout designed for wide desktop screens',
+    settings: {
+      gridCols: { sm: 1, md: 2, lg: 4, xl: 6 },
+      gapSize: 'small',
+      cardSize: 'compact',
+      showTitle: false,
+    }
+  }
+];
+
 // Area and Room types
 export interface Area {
   id: string;
