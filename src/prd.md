@@ -43,6 +43,8 @@
    - Persistence: Custom menu structure saved between sessions
    - Drag-and-drop reordering: Intuitive drag interface for reordering menu items
    - Visual feedback: Clear visual indicators when dragging and dropping menu items
+   - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
+   - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
 
 5. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard

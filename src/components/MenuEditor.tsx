@@ -41,6 +41,7 @@ const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
   iconName: z.string().min(1, "Icon is required"),
   id: z.string().min(1, "ID is required").regex(/^[a-z0-9-]+$/, "ID must contain only lowercase letters, numbers, and hyphens"),
+  dashboardType: z.enum(["default", "rooms", "custom"]),
 });
 
 export function MenuEditor() {
@@ -53,6 +54,7 @@ export function MenuEditor() {
       title: "",
       iconName: "House",
       id: "",
+      dashboardType: "custom",
     },
   });
 
@@ -162,6 +164,32 @@ export function MenuEditor() {
                       {...field} 
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dashboardType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Dashboard Type</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange} 
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select dashboard type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="custom">Custom Dashboard</SelectItem>
+                      <SelectItem value="rooms">Rooms Dashboard</SelectItem>
+                      <SelectItem value="default">Default Dashboard</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

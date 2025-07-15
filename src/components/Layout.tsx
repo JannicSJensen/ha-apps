@@ -30,7 +30,7 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
       toast.success("Menu changes saved");
     } else {
       // Entering edit mode
-      toast.info("Edit mode enabled. Drag items to reorder them. Click save when finished.");
+      toast.info("Edit mode enabled. Create custom dashboards, delete menu items, and reorder by dragging.");
     }
     setIsEditingMenu(!isEditingMenu);
   };
@@ -62,8 +62,8 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                      <p className="text-xs max-w-[220px]">
-                        Drag menu items to reorder them. Only custom items can be removed or reordered.
+                      <p className="text-xs max-w-[280px]">
+                        Drag menu items to reorder them. Click the trash icon to delete items (including built-in ones except Overview and Settings). Custom dashboards can use any Home Assistant entities.
                       </p>
                     </TooltipContent>
                   </Tooltip>

@@ -27,6 +27,7 @@ export type NavItem = {
   iconName: string;
   id: string;
   editable?: boolean;
+  dashboardType?: 'default' | 'rooms' | 'custom';
 };
 
 // Map of available icons to use
@@ -52,79 +53,92 @@ const defaultNavItems: NavItem[] = [
     title: "Overview",
     iconName: "House",
     id: "overview",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Rooms",
     iconName: "HouseLine",
     id: "rooms",
-    editable: false
+    editable: false,
+    dashboardType: 'rooms'
   },
   {
     title: "Lights",
     iconName: "LightbulbFilament",
     id: "lights",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Climate",
     iconName: "Thermometer",
     id: "climate",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Security",
     iconName: "Lock",
     id: "security",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Templates",
     iconName: "SquaresFour",
     id: "templates",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
   {
     title: "Fans",
     iconName: "Fan",
     id: "fans",
-    editable: true
+    editable: true,
+    dashboardType: 'custom'
   },
   {
     title: "Energy",
     iconName: "PresentationChart",
     id: "energy",
-    editable: true
+    editable: true,
+    dashboardType: 'custom'
   },
   {
     title: "Switches",
     iconName: "Plugs",
     id: "switches",
-    editable: true
+    editable: true,
+    dashboardType: 'custom'
   },
   {
     title: "Water",
     iconName: "Drop",
     id: "water",
-    editable: true
+    editable: true,
+    dashboardType: 'custom'
   },
   {
     title: "Bedroom",
     iconName: "Bed",
     id: "bedroom",
-    editable: true
+    editable: true,
+    dashboardType: 'rooms'
   },
   {
     title: "Garden",
     iconName: "FlowerLotus",
     id: "garden",
-    editable: true
+    editable: true,
+    dashboardType: 'custom'
   },
   {
     title: "Settings",
     iconName: "Gear",
     id: "settings",
-    editable: false
+    editable: false,
+    dashboardType: 'default'
   },
 ];
 
@@ -174,9 +188,13 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
   };
 
   const getEditButtons = (item: NavItem) => {
-    if (!isEditMode || !item.editable) return null;
+    if (!isEditMode) return null;
     
-    return (
+    // Core sections that should never be deleted
+    const coreSections = ['overview', 'settings'];
+    const allowDeletion = !coreSections.includes(item.id);
+    
+    return allowDeletion ? (
       <div className="ml-auto flex gap-1 items-center">
         <Button 
           variant="ghost" 
@@ -190,7 +208,7 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
           <Trash className="h-3 w-3" />
         </Button>
       </div>
-    );
+    ) : null;
   };
 
   return (
@@ -211,7 +229,7 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
                   key={item.id} 
                   draggableId={item.id} 
                   index={index}
-                  isDragDisabled={!isEditMode || !item.editable}
+                  isDragDisabled={!isEditMode || item.id === 'overview' || item.id === 'settings'}
                 >
                   {(provided, snapshot) => (
                     <div
@@ -220,11 +238,11 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
                       className={cn(
                         "draggable-item transition-all duration-200",
                         snapshot.isDragging && "dragging",
-                        isEditMode && item.editable && "menu-drop-active"
+                        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-active"
                       )}
                     >
                       <div className={cn(
-                        isEditMode && item.editable && "menu-drop-indicator"
+                        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-indicator"
                       )} />
                       
                       <Button
@@ -234,8 +252,8 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
                           activeItem === item.id && !isEditMode
                             ? "bg-secondary text-secondary-foreground font-medium" 
                             : "hover:bg-secondary/50",
-                          isEditMode && item.editable && "border border-dashed border-muted-foreground/50",
-                          isEditMode && item.editable && "hover:border-primary/50 transition-colors"
+                          isEditMode && item.id !== 'overview' && item.id !== 'settings' && "border border-dashed border-muted-foreground/50",
+                          isEditMode && item.id !== 'overview' && item.id !== 'settings' && "hover:border-primary/50 transition-colors"
                         )}
                         onClick={() => handleNavigation(item.id)}
                       >
@@ -244,7 +262,7 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
                         </span>
                         <span>{item.title}</span>
                         {getEditButtons(item)}
-                        {isEditMode && item.editable && (
+                        {isEditMode && item.id !== 'overview' && item.id !== 'settings' && (
                           <div 
                             {...provided.dragHandleProps} 
                             className="ml-auto drag-handle"
@@ -255,7 +273,7 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
                       </Button>
                       
                       <div className={cn(
-                        isEditMode && item.editable && "menu-drop-indicator"
+                        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-indicator"
                       )} />
                     </div>
                   )}
