@@ -24,7 +24,25 @@ export function RoomGroupsView() {
     Object.entries(configuredRoomGroups).forEach(([areaId, config]) => {
       // Get all entities that belong to this area
       const areaEntities = Object.entries(entities)
-        .filter(([_, entity]) => entity.attributes.area_id === areaId)
+        .filter(([entityId, entity]) => {
+          // Filter by area_id
+          if (entity.attributes.area_id !== areaId) return false;
+          
+          // Exclude certain entity types that aren't useful for room control
+          const excludedDomains = ['sun', 'weather', 'zone', 'person', 'device_tracker', 'update'];
+          const domain = entityId.split('.')[0];
+          
+          // Skip excluded domains
+          if (excludedDomains.includes(domain)) return false;
+          
+          // Skip disabled entities
+          if (entity.attributes.disabled === true) return false;
+          
+          // Skip entities without a friendly name (usually system entities)
+          if (!entity.attributes.friendly_name && !entityId.includes('_')) return false;
+          
+          return true;
+        })
         .map(([entityId]) => entityId);
       
       updated[areaId] = areaEntities;

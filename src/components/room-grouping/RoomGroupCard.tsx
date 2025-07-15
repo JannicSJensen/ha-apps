@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useHAEntities, callHAService } from "@/lib/ha-service";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LightbulbFilament, Lightbulb, CaretDown, Thermometer, LockKey, Power } from "@phosphor-icons/react";
+import { LightbulbFilament, Lightbulb, CaretDown, Thermometer, LockKey, Power, SpeakerHigh, VideoCamera, ShieldCheck, Fan, Plug, Gauge } from "@phosphor-icons/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Slider } from "@/components/ui/slider";
@@ -21,13 +21,19 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
   const [isExpanded, setIsExpanded] = useState(initialExpanded);
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({});
   const [brightnessValue, setBrightnessValue] = useState<number>(100);
-  const [activeTab, setActiveTab] = useState<'lights' | 'climate' | 'switches'>('lights');
+  const [activeTab, setActiveTab] = useState<'lights' | 'climate' | 'switches' | 'media' | 'sensors' | 'security'>('lights');
 
   // Filter entities by type (domain)
   const lights = entityIds.filter(id => id.startsWith('light.'));
   const switches = entityIds.filter(id => id.startsWith('switch.'));
   const climateDevices = entityIds.filter(id => id.startsWith('climate.'));
   const locks = entityIds.filter(id => id.startsWith('lock.'));
+  const fans = entityIds.filter(id => id.startsWith('fan.'));
+  const covers = entityIds.filter(id => id.startsWith('cover.'));
+  const mediaPlayers = entityIds.filter(id => id.startsWith('media_player.'));
+  const cameras = entityIds.filter(id => id.startsWith('camera.'));
+  const sensors = entityIds.filter(id => id.startsWith('sensor.') || id.startsWith('binary_sensor.'));
+  const alarms = entityIds.filter(id => id.startsWith('alarm_control_panel.'));
   
   // Check if any lights are on
   const anyLightOn = entities && lights.some(lightId => 
@@ -39,8 +45,33 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
     lights: lights.length,
     switches: switches.length,
     climate: climateDevices.length,
-    locks: locks.length
+    locks: locks.length,
+    fans: fans.length,
+    covers: covers.length,
+    media: mediaPlayers.length,
+    cameras: cameras.length,
+    sensors: sensors.length,
+    security: alarms.length
   };
+
+  // Calculate total controllable devices
+  const totalControllable = entityCounts.lights + entityCounts.switches + entityCounts.fans + entityCounts.covers;
+  
+  // Determine first available tab
+  const getFirstAvailableTab = () => {
+    if (entityCounts.lights > 0) return 'lights';
+    if (entityCounts.climate > 0) return 'climate';
+    if (entityCounts.switches > 0) return 'switches';
+    if (entityCounts.media > 0) return 'media';
+    if (entityCounts.sensors > 0) return 'sensors';
+    if (entityCounts.security > 0) return 'security';
+    return 'lights';
+  };
+
+  // Initialize active tab to first available tab
+  useEffect(() => {
+    setActiveTab(getFirstAvailableTab());
+  }, [entityIds]);
 
   // Toggle all lights in the room
   const toggleAllLights = async () => {
@@ -63,18 +94,49 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
     }
   };
 
-  // Toggle a specific light
-  const toggleLight = async (entityId: string) => {
+  // Toggle a generic device (switch, fan, cover, etc.)
+  const toggleDevice = async (entityId: string) => {
     if (!entities) return;
     
     setIsLoading(prev => ({ ...prev, [entityId]: true }));
     
     try {
-      const isOn = entities[entityId]?.state === 'on';
-      const service = isOn ? "turn_off" : "turn_on";
+      const entity = entities[entityId];
       const domain = entityId.split('.')[0];
+      let service = "";
+      let serviceData = {};
       
-      await callHAService(domain, service, {}, {
+      // Determine the appropriate service based on domain and current state
+      switch (domain) {
+        case 'light':
+        case 'switch':
+        case 'fan':
+          service = entity.state === 'on' ? 'turn_off' : 'turn_on';
+          break;
+        case 'cover':
+          service = entity.state === 'open' ? 'close_cover' : 'open_cover';
+          break;
+        case 'lock':
+          service = entity.state === 'locked' ? 'unlock' : 'lock';
+          break;
+        case 'media_player':
+          service = entity.state === 'playing' ? 'media_pause' : 'media_play';
+          break;
+        case 'climate':
+          // For climate, just toggle between off and auto modes
+          const currentMode = entity.attributes.hvac_mode;
+          if (currentMode === 'off') {
+            service = 'set_hvac_mode';
+            serviceData = { hvac_mode: 'auto' };
+          } else {
+            service = 'turn_off';
+          }
+          break;
+        default:
+          service = entity.state === 'on' ? 'turn_off' : 'turn_on';
+      }
+      
+      await callHAService(domain, service, serviceData, {
         entity_id: entityId
       });
     } catch (error) {
@@ -82,6 +144,11 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
     } finally {
       setIsLoading(prev => ({ ...prev, [entityId]: false }));
     }
+  };
+
+  // Toggle a specific light
+  const toggleLight = async (entityId: string) => {
+    return toggleDevice(entityId);
   };
 
   // Set brightness for all lights in room
@@ -122,6 +189,12 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
             {entityCounts.switches > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.switches} switches</Badge>}
             {entityCounts.climate > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.climate} climate</Badge>}
             {entityCounts.locks > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.locks} locks</Badge>}
+            {entityCounts.fans > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.fans} fans</Badge>}
+            {entityCounts.covers > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.covers} covers</Badge>}
+            {entityCounts.media > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.media} media</Badge>}
+            {entityCounts.cameras > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.cameras} cameras</Badge>}
+            {entityCounts.sensors > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.sensors} sensors</Badge>}
+            {entityCounts.security > 0 && <Badge variant="secondary" className="text-xs">{entityCounts.security} security</Badge>}
           </div>
         </CardHeader>
         
@@ -131,26 +204,37 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
               className="flex-1"
               variant={anyLightOn ? "default" : "outline"}
               onClick={toggleAllLights}
-              disabled={isLoading.allLights || lights.length === 0}
+              disabled={isLoading.allLights || totalControllable === 0}
             >
               {anyLightOn ? (
                 <LightbulbFilament className="mr-2 h-4 w-4" />
               ) : (
                 <Lightbulb className="mr-2 h-4 w-4" />
               )}
-              {anyLightOn ? 'All Lights On' : 'All Lights Off'}
+              {lights.length > 0 ? (anyLightOn ? 'Lights On' : 'Lights Off') : 'No Lights'}
             </Button>
+            
+            {totalControllable > lights.length && (
+              <Button 
+                variant="outline" 
+                className="flex-1"
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                <Power className="mr-2 h-4 w-4" />
+                {totalControllable - lights.length} More
+              </Button>
+            )}
           </div>
           
           <CollapsibleContent>
-            {(lights.length > 0 || switches.length > 0 || climateDevices.length > 0) && (
+            {totalControllable > 0 && (
               <div className="mt-4 space-y-4">
                 {/* Tab navigation */}
-                {(entityCounts.lights + entityCounts.climate + entityCounts.switches) > 1 && (
+                {Object.values(entityCounts).filter(count => count > 0).length > 1 && (
                   <div className="flex border-b">
                     {entityCounts.lights > 0 && (
                       <button
-                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'lights' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'lights' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
                         onClick={() => setActiveTab('lights')}
                       >
                         <LightbulbFilament className="h-4 w-4" /> 
@@ -159,7 +243,7 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                     )}
                     {entityCounts.climate > 0 && (
                       <button
-                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'climate' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'climate' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
                         onClick={() => setActiveTab('climate')}
                       >
                         <Thermometer className="h-4 w-4" /> 
@@ -168,11 +252,38 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                     )}
                     {entityCounts.switches > 0 && (
                       <button
-                        className={`px-4 py-2 flex items-center gap-1 text-sm ${activeTab === 'switches' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'switches' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
                         onClick={() => setActiveTab('switches')}
                       >
                         <Power className="h-4 w-4" /> 
                         Switches
+                      </button>
+                    )}
+                    {entityCounts.media > 0 && (
+                      <button
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'media' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('media')}
+                      >
+                        <SpeakerHigh className="h-4 w-4" /> 
+                        Media
+                      </button>
+                    )}
+                    {entityCounts.sensors > 0 && (
+                      <button
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'sensors' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('sensors')}
+                      >
+                        <Gauge className="h-4 w-4" /> 
+                        Sensors
+                      </button>
+                    )}
+                    {entityCounts.security > 0 && (
+                      <button
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'security' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('security')}
+                      >
+                        <ShieldCheck className="h-4 w-4" /> 
+                        Security
                       </button>
                     )}
                   </div>
@@ -263,11 +374,12 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                               </div>
                               <Button
                                 size="sm"
-                                variant="outline"
-                                className="w-24"
-                                onClick={() => {}}
+                                variant={entity.state !== 'off' ? "default" : "outline"}
+                                className="w-20"
+                                onClick={() => toggleDevice(entityId)}
+                                disabled={isLoading[entityId]}
                               >
-                                Details
+                                {entity.state !== 'off' ? 'On' : 'Off'}
                               </Button>
                             </div>
                           );
@@ -298,10 +410,158 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                                 size="sm"
                                 variant={isOn ? "default" : "outline"}
                                 className="w-16"
-                                onClick={() => toggleLight(entityId)}
+                                onClick={() => toggleDevice(entityId)}
                                 disabled={isLoading[entityId]}
                               >
                                 {isOn ? 'On' : 'Off'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
+                {/* Media Tab */}
+                {activeTab === 'media' && mediaPlayers.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Media Players</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {mediaPlayers.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          const isPlaying = state === 'playing';
+                          const media = entity.attributes.media_title || entity.attributes.media_artist;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div className="flex-1">
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                                {media && (
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {media}
+                                  </div>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                variant={isPlaying ? "default" : "outline"}
+                                className="w-20"
+                                onClick={() => toggleDevice(entityId)}
+                                disabled={isLoading[entityId]}
+                              >
+                                {isPlaying ? 'Playing' : 'Paused'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
+                {/* Sensors Tab */}
+                {activeTab === 'sensors' && sensors.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Sensors</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {sensors.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          const unit = entity.attributes.unit_of_measurement;
+                          const deviceClass = entity.attributes.device_class;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              <div className="text-sm text-muted-foreground">
+                                {state}{unit && ` ${unit}`}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
+                {/* Security Tab */}
+                {activeTab === 'security' && (alarms.length > 0 || cameras.length > 0 || locks.length > 0) && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Security Devices</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {alarms.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              <Badge variant={state === 'armed_home' || state === 'armed_away' ? "destructive" : "secondary"}>
+                                {state}
+                              </Badge>
+                            </div>
+                          );
+                        })}
+                        {cameras.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div className="flex items-center gap-2">
+                                <VideoCamera className="h-4 w-4" />
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              </div>
+                              <Badge variant={state === 'recording' ? "default" : "secondary"}>
+                                {state}
+                              </Badge>
+                            </div>
+                          );
+                        })}
+                        {locks.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          const isLocked = state === 'locked';
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div className="flex items-center gap-2">
+                                <LockKey className="h-4 w-4" />
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant={isLocked ? "default" : "outline"}
+                                className="w-20"
+                                onClick={() => toggleDevice(entityId)}
+                                disabled={isLoading[entityId]}
+                              >
+                                {isLocked ? 'Locked' : 'Unlocked'}
                               </Button>
                             </div>
                           );
