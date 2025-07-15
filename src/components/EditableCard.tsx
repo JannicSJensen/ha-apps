@@ -43,8 +43,17 @@ export function EditableCard({
   isDragging = false,
   dragHandleProps
 }: EditableCardProps) {
-  const { entities } = useHAEntities();
-  const entity = entities?.[config.entityId];
+  let entities = null;
+  let entity = null;
+  
+  try {
+    const { entities: haEntities } = useHAEntities();
+    entities = haEntities;
+    entity = entities?.[config.entityId];
+  } catch (error) {
+    console.error('Error getting entities in EditableCard:', error);
+  }
+  
   const displayName = config.customTitle || entity?.attributes?.friendly_name || config.entityId;
 
   const renderCard = () => {

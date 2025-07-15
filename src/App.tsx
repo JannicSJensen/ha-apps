@@ -47,27 +47,20 @@ function App() {
     );
   }
 
-  // Create the app content
-  const appContent = (
-    <Layout 
-      sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
-      onNavigate={handleNavigation}
-      activeItem={activeSection}
-    >
-      <Dashboard activeSection={activeSection} />
-    </Layout>
-  );
-
-  // Use ErrorBoundary to catch any theme provider errors
+  // Create the app content without complex error boundaries initially
   return (
-    <>
-      <ErrorBoundary fallback={appContent}>
-        <SafeThemeProvider settings={themeSettings}>
-          {appContent}
-        </SafeThemeProvider>
-      </ErrorBoundary>
+    <SafeThemeProvider settings={themeSettings}>
+      <Layout 
+        sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
+        onNavigate={handleNavigation}
+        activeItem={activeSection}
+      >
+        <ErrorBoundary>
+          <Dashboard activeSection={activeSection} />
+        </ErrorBoundary>
+      </Layout>
       <Toaster position="bottom-right" />
-    </>
+    </SafeThemeProvider>
   );
 }
 export default App;

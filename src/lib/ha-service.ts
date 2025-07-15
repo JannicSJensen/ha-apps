@@ -165,27 +165,10 @@ export function useHAEntities() {
       setLoading(false);
     });
 
-    // If we don't have a connection yet, subscribe when it's ready
-    const handleConnectionReady = () => {
-      if (connection) {
-        const unsubscribe = subscribeEntities(connection, (entities) => {
-          setEntities(entities);
-          setLoading(false);
-        });
-        return unsubscribe;
-      }
-    };
-
-    // If no connection exists yet, subscribe to be notified when it's ready
-    if (!connection) {
-      connectionSubscribers.add(handleConnectionReady);
-    }
-
     return () => {
       unsubscribe();
-      connectionSubscribers.delete(handleConnectionReady);
     };
-  }, []);
+  }, [connection]);
 
   return { entities, loading };
 }
@@ -263,7 +246,7 @@ export function useHAAreas() {
 
   useEffect(() => {
     if (!connection) {
-      setLoading(true);
+      setLoading(false);
       return;
     }
 
@@ -300,37 +283,8 @@ export function useHAAreas() {
 
     fetchAreas();
 
-    // Subscribe to area registry updates if connection supports it
-    let unsubscribe = () => {};
-    
-    try {
-      const sub = connection.subscribeMessage(
-        (message) => {
-          // Re-fetch areas when area registry updates
-          fetchAreas();
-        },
-        { type: 'subscribe_events', event_type: 'area_registry_updated' }
-      );
-      unsubscribe = sub;
-    } catch (error) {
-      console.warn('Failed to subscribe to area registry updates:', error);
-    }
-
-    // If we don't have a connection yet, subscribe when it's ready
-    const handleConnectionReady = () => {
-      if (connection) {
-        fetchAreas();
-      }
-    };
-
-    // If no connection exists yet, subscribe to be notified when it's ready
-    if (!connection) {
-      connectionSubscribers.add(handleConnectionReady);
-    }
-
     return () => {
-      unsubscribe();
-      connectionSubscribers.delete(handleConnectionReady);
+      // Cleanup function
     };
   }, [connection]);
 
