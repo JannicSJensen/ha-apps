@@ -22,25 +22,8 @@ import {
   Brain,
   MagicWand
 } from "@phosphor-icons/react";
-import { 
-  DndContext, 
-  DragEndEvent, 
-  DragOverlay, 
-  DragStartEvent, 
-  PointerSensor, 
-  useSensor, 
-  useSensors,
-  closestCenter
-} from '@dnd-kit/core';
-import { 
-  SortableContext, 
-  useSortable, 
-  verticalListSortingStrategy,
-  arrayMove
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, DragEvent } from "react";
 
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 
@@ -196,33 +179,60 @@ interface SidebarProps {
   setEditMode?: (isEditing: boolean) => void;
 }
 
-interface SortableItemProps {
+interface DraggableItemProps {
   item: NavItem;
   index: number;
   activeItem: string;
   isEditMode: boolean;
   onNavigate: (id: string) => void;
   onRemove: (id: string) => void;
+  onDragStart: (index: number) => void;
+  onDragEnd: () => void;
+  onDragOver: (index: number) => void;
+  draggedIndex: number | null;
 }
 
-function SortableItem({ item, index, activeItem, isEditMode, onNavigate, onRemove }: SortableItemProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ 
-    id: item.id,
-    disabled: !isEditMode || item.id === 'overview' || item.id === 'settings'
-  });
+function DraggableItem({ 
+  item, 
+  index, 
+  activeItem, 
+  isEditMode, 
+  onNavigate, 
+  onRemove,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  draggedIndex
+}: DraggableItemProps) {
+  const isDragging = draggedIndex === index;
+  const isDragTarget = draggedIndex !== null && draggedIndex !== index;
+  const canDrag = isEditMode && item.id !== 'overview' && item.id !== 'settings';
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 1000 : 'auto',
-    opacity: isDragging ? 0.5 : 1,
+  const handleDragStart = (e: DragEvent) => {
+    if (!canDrag) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index.toString());
+    onDragStart(index);
+  };
+
+  const handleDragOver = (e: DragEvent) => {
+    if (!canDrag) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    onDragOver(index);
+  };
+
+  const handleDragEnd = () => {
+    onDragEnd();
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    if (!canDrag) return;
+    e.preventDefault();
+    onDragEnd();
   };
 
   const handleNavigation = (id: string) => {
@@ -257,16 +267,20 @@ function SortableItem({ item, index, activeItem, isEditMode, onNavigate, onRemov
 
   return (
     <div
-      ref={setNodeRef}
-      style={style}
+      draggable={canDrag}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDrop={handleDrop}
       className={cn(
         "draggable-item transition-all duration-200",
-        isDragging && "dragging",
-        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-active"
+        isDragging && "dragging opacity-50",
+        isDragTarget && "border-2 border-dashed border-primary/50",
+        canDrag && "menu-drop-active"
       )}
     >
       <div className={cn(
-        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-indicator"
+        canDrag && "menu-drop-indicator"
       )} />
       
       <Button
@@ -276,8 +290,8 @@ function SortableItem({ item, index, activeItem, isEditMode, onNavigate, onRemov
           activeItem === item.id && !isEditMode
             ? "bg-secondary text-secondary-foreground font-medium" 
             : "hover:bg-secondary/50",
-          isEditMode && item.id !== 'overview' && item.id !== 'settings' && "border border-dashed border-muted-foreground/50",
-          isEditMode && item.id !== 'overview' && item.id !== 'settings' && "hover:border-primary/50 transition-colors"
+          canDrag && "border border-dashed border-muted-foreground/50",
+          canDrag && "hover:border-primary/50 transition-colors"
         )}
         onClick={() => handleNavigation(item.id)}
       >
@@ -286,19 +300,15 @@ function SortableItem({ item, index, activeItem, isEditMode, onNavigate, onRemov
         </span>
         <span>{item.title}</span>
         {getEditButtons(item)}
-        {isEditMode && item.id !== 'overview' && item.id !== 'settings' && (
-          <div 
-            {...listeners}
-            {...attributes}
-            className="ml-auto drag-handle"
-          >
+        {canDrag && (
+          <div className="ml-auto drag-handle cursor-grab active:cursor-grabbing">
             <DotsThreeVertical className="h-4 w-4" />
           </div>
         )}
       </Button>
       
       <div className={cn(
-        isEditMode && item.id !== 'overview' && item.id !== 'settings' && "menu-drop-indicator"
+        canDrag && "menu-drop-indicator"
       )} />
     </div>
   );
@@ -306,93 +316,60 @@ function SortableItem({ item, index, activeItem, isEditMode, onNavigate, onRemov
 
 export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = false, setEditMode }: SidebarProps) {
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
-  const [activeId, setActiveId] = useState<string | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const handleRemoveItem = (id: string) => {
     setNavItems(current => current.filter(item => item.id !== id));
     toast.success(`Removed ${id} from menu`);
   };
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const { active } = event;
-    setActiveId(active.id as string);
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    
-    if (!over) return;
-    
-    if (active.id !== over.id) {
-      setNavItems((items) => {
-        const oldIndex = items.findIndex(item => item.id === active.id);
-        const newIndex = items.findIndex(item => item.id === over.id);
-        
-        const newItems = arrayMove(items, oldIndex, newIndex);
-        
-        const draggedItem = items.find(item => item.id === active.id);
-        if (draggedItem) {
-          toast.success(`Moved ${draggedItem.title} to position ${newIndex + 1}`);
-        }
-        
-        return newItems;
-      });
+  const handleDragOver = (index: number) => {
+    setDragOverIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
+      const newItems = [...navItems];
+      const draggedItem = newItems[draggedIndex];
+      
+      // Remove dragged item from its current position
+      newItems.splice(draggedIndex, 1);
+      
+      // Insert it at the new position
+      newItems.splice(dragOverIndex, 0, draggedItem);
+      
+      setNavItems(newItems);
+      toast.success(`Moved ${draggedItem.title} to position ${dragOverIndex + 1}`);
     }
     
-    setActiveId(null);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
-
-  const sortableItems = navItems.map(item => item.id);
-  const draggedItem = activeId ? navItems.find(item => item.id === activeId) : null;
 
   return (
     <nav className="flex flex-col gap-1 p-2">
-      <DndContext 
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext items={sortableItems} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-1 w-full">
-            {navItems.map((item, index) => (
-              <SortableItem
-                key={item.id}
-                item={item}
-                index={index}
-                activeItem={activeItem}
-                isEditMode={isEditMode}
-                onNavigate={onNavigate}
-                onRemove={handleRemoveItem}
-              />
-            ))}
-          </div>
-        </SortableContext>
-        
-        <DragOverlay>
-          {draggedItem && (
-            <div className="draggable-item dragging">
-              <Button
-                variant="secondary"
-                className="flex justify-start gap-3 px-3 py-2 h-10 w-full shadow-lg"
-              >
-                <span className="text-xl">
-                  {iconMap[draggedItem.iconName] || <SquaresFour weight="fill" />}
-                </span>
-                <span>{draggedItem.title}</span>
-              </Button>
-            </div>
-          )}
-        </DragOverlay>
-      </DndContext>
+      <div className="flex flex-col gap-1 w-full">
+        {navItems.map((item, index) => (
+          <DraggableItem
+            key={item.id}
+            item={item}
+            index={index}
+            activeItem={activeItem}
+            isEditMode={isEditMode}
+            onNavigate={onNavigate}
+            onRemove={handleRemoveItem}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragOver={handleDragOver}
+            draggedIndex={draggedIndex}
+          />
+        ))}
+      </div>
     </nav>
   );
 }

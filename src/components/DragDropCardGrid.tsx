@@ -1,21 +1,4 @@
-import { ReactNode, useState } from "react";
-import { 
-  DndContext, 
-  DragEndEvent, 
-  DragOverlay, 
-  DragStartEvent, 
-  PointerSensor, 
-  useSensor, 
-  useSensors,
-  closestCenter
-} from '@dnd-kit/core';
-import { 
-  SortableContext, 
-  useSortable, 
-  rectSortingStrategy,
-  arrayMove
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { ReactNode, useState, useRef, DragEvent } from "react";
 import { CardConfig, LayoutSettings } from "@/lib/types";
 import { EditableCard } from "./EditableCard";
 
@@ -30,44 +13,76 @@ interface DragDropCardGridProps {
   children?: ReactNode;
 }
 
-interface SortableCardProps {
+interface DraggableCardProps {
   config: CardConfig;
+  index: number;
   sectionId: string;
   isEditing: boolean;
   onCardUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onCardDelete: (cardId: string) => void;
   layout: LayoutSettings;
+  onDragStart: (index: number) => void;
+  onDragEnd: () => void;
+  onDragOver: (index: number) => void;
+  draggedIndex: number | null;
 }
 
-function SortableCard({ config, sectionId, isEditing, onCardUpdate, onCardDelete, layout }: SortableCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ 
-    id: config.id,
-    disabled: !isEditing
-  });
+function DraggableCard({ 
+  config, 
+  index, 
+  sectionId, 
+  isEditing, 
+  onCardUpdate, 
+  onCardDelete, 
+  layout,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  draggedIndex
+}: DraggableCardProps) {
+  const isDragging = draggedIndex === index;
+  const isDragTarget = draggedIndex !== null && draggedIndex !== index;
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 1000 : 'auto',
-    opacity: isDragging ? 0.5 : 1,
-    ...(layout.gridType === 'masonry' && {
-      breakInside: 'avoid',
-      marginBottom: '1.5rem'
-    })
+  const handleDragStart = (e: DragEvent) => {
+    if (!isEditing) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index.toString());
+    onDragStart(index);
+  };
+
+  const handleDragOver = (e: DragEvent) => {
+    if (!isEditing) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    onDragOver(index);
+  };
+
+  const handleDragEnd = () => {
+    onDragEnd();
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    if (!isEditing) return;
+    e.preventDefault();
+    onDragEnd();
   };
 
   return (
     <div
-      ref={setNodeRef}
-      style={style}
-      className={`${isDragging ? 'rotate-2 scale-105 shadow-lg z-50' : ''} transition-all duration-200`}
+      draggable={isEditing}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDrop={handleDrop}
+      className={`
+        ${isDragging ? 'opacity-50 scale-95' : ''}
+        ${isDragTarget ? 'border-2 border-dashed border-primary/50' : ''}
+        transition-all duration-200
+        ${layout.gridType === 'masonry' ? 'break-inside-avoid mb-6' : ''}
+      `}
     >
       <EditableCard
         config={config}
@@ -76,7 +91,7 @@ function SortableCard({ config, sectionId, isEditing, onCardUpdate, onCardDelete
         onUpdate={onCardUpdate}
         onDelete={onCardDelete}
         isDragging={isDragging}
-        dragHandleProps={isEditing ? { ...listeners, ...attributes } : undefined}
+        dragHandleProps={isEditing ? { className: "cursor-grab active:cursor-grabbing" } : undefined}
       />
     </div>
   );
@@ -92,42 +107,47 @@ export function DragDropCardGrid({
   onCardReorder,
   children
 }: DragDropCardGridProps) {
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
-
-  const handleDragStart = (event: DragStartEvent) => {
-    const { active } = event;
-    setActiveId(active.id as string);
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    
-    if (!over) return;
-    
-    if (active.id !== over.id) {
-      const oldIndex = cards.findIndex(card => card.id === active.id);
-      const newIndex = cards.findIndex(card => card.id === over.id);
+  const handleDragOver = (index: number) => {
+    setDragOverIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
+      const newCards = [...cards];
+      const draggedCard = newCards[draggedIndex];
       
-      const reorderedCards = arrayMove(cards, oldIndex, newIndex);
+      // Remove dragged card from its current position
+      newCards.splice(draggedIndex, 1);
+      
+      // Insert it at the new position
+      newCards.splice(dragOverIndex, 0, draggedCard);
       
       // Update positions
-      const cardsWithUpdatedPositions = reorderedCards.map((card, index) => ({
+      const reorderedCards = newCards.map((card, index) => ({
         ...card,
         position: index
       }));
       
-      onCardReorder(cardsWithUpdatedPositions);
+      onCardReorder(reorderedCards);
     }
     
-    setActiveId(null);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  // Helper function to move array items
+  const arrayMove = <T,>(array: T[], from: number, to: number): T[] => {
+    const result = [...array];
+    const item = result.splice(from, 1)[0];
+    result.splice(to, 0, item);
+    return result;
   };
 
   // Get grid classes based on layout settings
@@ -159,51 +179,29 @@ export function DragDropCardGrid({
     );
   }
 
-  const sortableItems = cards.map(card => card.id);
-  const draggedCard = activeId ? cards.find(card => card.id === activeId) : null;
-
   return (
-    <DndContext 
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <SortableContext items={sortableItems} strategy={rectSortingStrategy}>
-        <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'} transition-colors`}>
-          {cards.map((card) => (
-            <SortableCard
-              key={card.id}
-              config={card}
-              sectionId={sectionId}
-              isEditing={isEditing}
-              onCardUpdate={onCardUpdate}
-              onCardDelete={onCardDelete}
-              layout={layout}
-            />
-          ))}
-          {children && (
-            <div className="contents">
-              {children}
-            </div>
-          )}
+    <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'} transition-colors`}>
+      {cards.map((card, index) => (
+        <DraggableCard
+          key={card.id}
+          config={card}
+          index={index}
+          sectionId={sectionId}
+          isEditing={isEditing}
+          onCardUpdate={onCardUpdate}
+          onCardDelete={onCardDelete}
+          layout={layout}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragOver={handleDragOver}
+          draggedIndex={draggedIndex}
+        />
+      ))}
+      {children && (
+        <div className="contents">
+          {children}
         </div>
-      </SortableContext>
-      
-      <DragOverlay>
-        {draggedCard && (
-          <div className="rotate-2 scale-105 shadow-lg z-50">
-            <EditableCard
-              config={draggedCard}
-              sectionId={sectionId}
-              isEditing={isEditing}
-              onUpdate={onCardUpdate}
-              onDelete={onCardDelete}
-              isDragging={true}
-            />
-          </div>
-        )}
-      </DragOverlay>
-    </DndContext>
+      )}
+    </div>
   );
 }
