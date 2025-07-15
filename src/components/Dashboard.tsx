@@ -14,6 +14,7 @@ import { RoomGroupsView } from "./room-grouping/RoomGroupsView";
 import { Settings } from "./Settings";
 import { Templates } from "./Templates";
 import { useKV } from '@github/spark/hooks';
+import { NavItem } from "./Sidebar";
 
 interface DashboardProps {
   activeSection: string;
@@ -24,6 +25,9 @@ export function Dashboard({ activeSection }: DashboardProps) {
   const { connectionState, hasCredentials } = useHAConnection();
   const { entities } = useHAEntities();
   const addDeviceRef = useRef<HTMLButtonElement>(null);
+  
+  // Load menu items for section validation
+  const [navItems] = useKV<NavItem[]>("menu-items", []);
   
   // Store entity configurations for each section
   const [sectionEntities, setSectionEntities] = useKV("section-entities", {
@@ -117,7 +121,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
     });
   };
 
-  // Render different content based on active section
+  // Special cases for built-in sections
   switch (activeSection) {
     case "overview":
       return (
@@ -361,11 +365,63 @@ export function Dashboard({ activeSection }: DashboardProps) {
       return <Templates />;
       
     default:
-      // For sections without specific content yet
+      // For custom or other sections without specific content yet
+      const sectionTitle = activeSection.charAt(0).toUpperCase() + activeSection.slice(1);
+      const sectionId = activeSection;
+      
+      // Check if we have entities for this section
+      const hasCustomEntities = sectionEntities[sectionId] && sectionEntities[sectionId].length > 0;
+      const customEntities = sectionEntities[sectionId] || [];
+      
       return (
         <div className="space-y-6">
-          <h1 className="text-2xl font-heading font-bold">{activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}</h1>
-          <p className="text-muted-foreground">This section is under development.</p>
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-heading font-bold">{sectionTitle}</h1>
+            <div className="flex items-center gap-2">
+              <HADeviceSelector
+                section={sectionId}
+                onSelect={(entityId) => addEntity(sectionId, entityId)}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex items-center gap-1"
+                    ref={activeSection === sectionId ? addDeviceRef : undefined}
+                  >
+                    <PlusCircle className="h-4 w-4" /> Add Device
+                  </Button>
+                }
+              />
+              <DeviceManagement />
+            </div>
+          </div>
+          
+          {hasCustomEntities ? (
+            <CardGrid>
+              {customEntities.map(entityId => {
+                if (!entities) return null;
+                const entity = entities[entityId];
+                if (!entity) return null;
+                
+                // Render different card types based on entity domain
+                if (entityId.startsWith('light.')) {
+                  return <LightCard key={entityId} name={entity.attributes.friendly_name || entityId} entityId={entityId} />;
+                } else if (entityId.startsWith('climate.')) {
+                  return <ClimateCard key={entityId} name={entity.attributes.friendly_name || entityId} entityId={entityId} currentTemp={entity.attributes.current_temperature || 21} />;
+                } else if (entityId.startsWith('lock.')) {
+                  return <SecurityCard key={entityId} name={entity.attributes.friendly_name || entityId} entityId={entityId} />;
+                }
+                
+                return null;
+              })}
+            </CardGrid>
+          ) : (
+            <EmptyStateDeviceList 
+              section={sectionId}
+              entityIds={[]}
+              onAddDevice={openDeviceSelector}
+            />
+          )}
         </div>
       );
   }

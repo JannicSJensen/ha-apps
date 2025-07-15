@@ -1,14 +1,34 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { ThemePresetsQuickAccess } from "./ThemePresetsQuickAccess";
+import { MenuEditor } from "./MenuEditor";
+import { Button } from "@/components/ui/button";
+import { PencilSimple, FloppyDiskBack } from "@phosphor-icons/react";
+import { Sidebar } from "./Sidebar";
+import { toast } from "sonner";
 
 interface LayoutProps {
   sidebar: ReactNode;
   children: ReactNode;
+  onNavigate?: (section: string) => void;
+  activeItem?: string;
 }
 
-export function Layout({ sidebar, children }: LayoutProps) {
+export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProps) {
+  const [isEditingMenu, setIsEditingMenu] = useState(false);
+  
+  const handleEditToggle = () => {
+    if (isEditingMenu) {
+      // Exiting edit mode
+      toast.success("Menu changes saved");
+    } else {
+      // Entering edit mode
+      toast.info("Edit mode enabled. Click save when finished.");
+    }
+    setIsEditingMenu(!isEditingMenu);
+  };
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       {/* Sidebar - 20% of the screen */}
@@ -20,8 +40,38 @@ export function Layout({ sidebar, children }: LayoutProps) {
             <ConnectionStatus />
           </div>
         </div>
-        <ScrollArea className="h-[calc(100vh-3.5rem)] sidebar-menu">
-          {sidebar}
+        
+        {/* Menu edit controls */}
+        <div className={`px-3 py-2 flex justify-between items-center ${isEditingMenu ? 'bg-muted' : ''}`}>
+          <h3 className="text-sm font-medium">Navigation</h3>
+          <div className="flex items-center gap-2">
+            {isEditingMenu && <MenuEditor />}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8"
+              onClick={handleEditToggle}
+            >
+              {isEditingMenu ? (
+                <FloppyDiskBack className="h-4 w-4" />
+              ) : (
+                <PencilSimple className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
+        
+        <ScrollArea className="h-[calc(100vh-7rem)] sidebar-menu">
+          {isEditingMenu && onNavigate && activeItem ? (
+            <Sidebar 
+              onNavigate={onNavigate} 
+              activeItem={activeItem}
+              isEditMode={true}
+              setEditMode={setIsEditingMenu}
+            />
+          ) : (
+            sidebar
+          )}
         </ScrollArea>
       </aside>
       

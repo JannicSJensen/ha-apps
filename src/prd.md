@@ -35,27 +35,33 @@
    - Purpose: Organize devices into logical categories
    - Success criteria: Users can quickly find the devices they want to control
 
-4. **Device Management**
+4. **Menu Customization**
+   - Functionality: Add, remove, and edit navigation menu items
+   - Purpose: Allow users to customize dashboard sections based on their needs
+   - Success criteria: Users can create custom navigation items and remove unwanted ones
+   - Menu editor: Visual interface for adding new menu items with custom icons
+   - Persistence: Custom menu structure saved between sessions
+
+5. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
    - Purpose: Customize the dashboard to show only relevant devices
    - Success criteria: Users can easily select which devices to display and manage them
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
-5. **Area/Room-Based Smart Groups**
+6. **Area/Room-Based Smart Groups**
    - Functionality: Group devices by room or area from Home Assistant
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
    - Area integration: Automatically discovers and uses Home Assistant areas for intuitive room organization
    - Dynamic updates: Room contents automatically update when devices are added to areas in Home Assistant
 
-6. **Theme Customization**
+7. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes
    - Purpose: Enhance user experience with personalization options
    - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes
    - Integration: Themes sync with Home Assistant's own theme system when selected
    - Theme presets: Save and quickly access favorite theme configurations
-
-7. **Component Templates**
+8. **Component Templates**
    - Functionality: Standardized templates for all Home Assistant entity types
    - Purpose: Provide consistent, well-designed interfaces for any HA component
    - Success criteria: Templates handle both connected and demo modes gracefully

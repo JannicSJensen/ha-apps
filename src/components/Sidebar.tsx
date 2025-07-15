@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useKV } from '@github/spark/hooks';
 import {
   House,
   LightbulbFilament,
@@ -13,91 +14,155 @@ import {
   FlowerLotus,
   Gear,
   HouseLine,
-  SquaresFour
+  SquaresFour,
+  PencilSimple,
+  Trash
 } from "@phosphor-icons/react";
 
-type NavItem = {
+export type NavItem = {
   title: string;
-  icon: JSX.Element;
+  iconName: string;
   id: string;
+  editable?: boolean;
 };
 
-const navItems: NavItem[] = [
+// Map of available icons to use
+export const iconMap: Record<string, JSX.Element> = {
+  "House": <House weight="fill" />,
+  "HouseLine": <HouseLine weight="fill" />,
+  "LightbulbFilament": <LightbulbFilament weight="fill" />,
+  "Thermometer": <Thermometer weight="fill" />,
+  "Lock": <Lock weight="fill" />,
+  "Fan": <Fan weight="fill" />,
+  "PresentationChart": <PresentationChart weight="fill" />,
+  "Plugs": <Plugs weight="fill" />,
+  "Drop": <Drop weight="fill" />,
+  "Bed": <Bed weight="fill" />,
+  "FlowerLotus": <FlowerLotus weight="fill" />,
+  "Gear": <Gear weight="fill" />,
+  "SquaresFour": <SquaresFour weight="fill" />
+};
+
+// Default navigation items that will be used if no custom menu exists
+const defaultNavItems: NavItem[] = [
   {
     title: "Overview",
-    icon: <House weight="fill" />,
+    iconName: "House",
     id: "overview",
+    editable: false
   },
   {
     title: "Rooms",
-    icon: <HouseLine weight="fill" />,
+    iconName: "HouseLine",
     id: "rooms",
+    editable: false
   },
   {
     title: "Lights",
-    icon: <LightbulbFilament weight="fill" />,
+    iconName: "LightbulbFilament",
     id: "lights",
+    editable: false
   },
   {
     title: "Climate",
-    icon: <Thermometer weight="fill" />,
+    iconName: "Thermometer",
     id: "climate",
+    editable: false
   },
   {
     title: "Security",
-    icon: <Lock weight="fill" />,
+    iconName: "Lock",
     id: "security",
+    editable: false
   },
   {
     title: "Templates",
-    icon: <SquaresFour weight="fill" />,
+    iconName: "SquaresFour",
     id: "templates",
+    editable: false
   },
   {
     title: "Fans",
-    icon: <Fan weight="fill" />,
+    iconName: "Fan",
     id: "fans",
+    editable: true
   },
   {
     title: "Energy",
-    icon: <PresentationChart weight="fill" />,
+    iconName: "PresentationChart",
     id: "energy",
+    editable: true
   },
   {
     title: "Switches",
-    icon: <Plugs weight="fill" />,
+    iconName: "Plugs",
     id: "switches",
+    editable: true
   },
   {
     title: "Water",
-    icon: <Drop weight="fill" />,
+    iconName: "Drop",
     id: "water",
+    editable: true
   },
   {
     title: "Bedroom",
-    icon: <Bed weight="fill" />,
+    iconName: "Bed",
     id: "bedroom",
+    editable: true
   },
   {
     title: "Garden",
-    icon: <FlowerLotus weight="fill" />,
+    iconName: "FlowerLotus",
     id: "garden",
+    editable: true
   },
   {
     title: "Settings",
-    icon: <Gear weight="fill" />,
+    iconName: "Gear",
     id: "settings",
+    editable: false
   },
 ];
 
 interface SidebarProps {
   onNavigate: (id: string) => void;
   activeItem?: string;
+  isEditMode?: boolean;
+  setEditMode?: (isEditing: boolean) => void;
 }
 
-export function Sidebar({ onNavigate, activeItem = "overview" }: SidebarProps) {
+export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = false, setEditMode }: SidebarProps) {
+  const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
+  
   const handleNavigation = (id: string) => {
-    onNavigate(id);
+    if (!isEditMode) {
+      onNavigate(id);
+    }
+  };
+
+  const handleRemoveItem = (id: string) => {
+    setNavItems(current => current.filter(item => item.id !== id));
+  };
+
+  const getEditButtons = (item: NavItem) => {
+    if (!isEditMode || !item.editable) return null;
+    
+    return (
+      <div className="ml-auto flex gap-1">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-6 w-6 text-muted-foreground hover:text-destructive"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleRemoveItem(item.id);
+          }}
+        >
+          <Trash className="h-3 w-3" />
+        </Button>
+      </div>
+    );
   };
 
   return (
@@ -105,19 +170,21 @@ export function Sidebar({ onNavigate, activeItem = "overview" }: SidebarProps) {
       {navItems.map((item) => (
         <Button
           key={item.id}
-          variant={activeItem === item.id ? "secondary" : "ghost"}
+          variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
           className={cn(
             "flex justify-start gap-3 px-3 py-2 h-10 w-full",
-            activeItem === item.id 
+            activeItem === item.id && !isEditMode
               ? "bg-secondary text-secondary-foreground font-medium" 
-              : "hover:bg-secondary/50"
+              : "hover:bg-secondary/50",
+            isEditMode && item.editable && "border border-dashed border-muted-foreground/50"
           )}
           onClick={() => handleNavigation(item.id)}
         >
           <span className="text-xl">
-            {item.icon}
+            {iconMap[item.iconName] || <SquaresFour weight="fill" />}
           </span>
           <span>{item.title}</span>
+          {getEditButtons(item)}
         </Button>
       ))}
     </nav>

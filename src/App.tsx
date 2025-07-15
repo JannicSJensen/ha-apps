@@ -49,6 +49,8 @@ function App() {
   const appContent = (
     <Layout 
       sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
+      onNavigate={handleNavigation}
+      activeItem={activeSection}
     >
       <Dashboard activeSection={activeSection} />
     </Layout>
