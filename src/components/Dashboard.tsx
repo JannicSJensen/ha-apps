@@ -174,6 +174,31 @@ export function Dashboard({ activeSection }: DashboardProps) {
     setHasUnsavedChanges(true);
   };
   
+  // Helper to determine default card type based on entity domain
+  const getDefaultCardType = useCallback((entityId: string): CardConfig['cardType'] => {
+    if (entityId.startsWith('light.')) return 'light';
+    if (entityId.startsWith('climate.')) return 'climate';
+    if (entityId.startsWith('lock.')) return 'security';
+    if (entityId.startsWith('sensor.')) return 'sensor';
+    if (entityId.startsWith('media_player.')) return 'media';
+    if (entityId.startsWith('camera.')) return 'camera';
+    if (entityId.startsWith('alarm_control_panel.')) return 'alarm';
+    if (entityId.startsWith('cover.')) return 'cover';
+    if (entityId.startsWith('vacuum.')) return 'vacuum';
+    if (entityId.startsWith('weather.')) return 'weather';
+    return 'light';
+  }, []);
+
+  // Helper to convert entity list to card configs (for legacy support)
+  const legacyEntitiesToCards = useCallback((entityIds: string[]): CardConfig[] => {
+    return entityIds.map((entityId, index) => ({
+      id: `${entityId}-${index}`,
+      entityId,
+      cardType: getDefaultCardType(entityId),
+      position: index
+    }));
+  }, [getDefaultCardType]);
+
   // Get current section config
   const currentSectionConfig = (isEditing ? editingConfig : dashboardConfig)[activeSection];
   const currentCards = currentSectionConfig?.cards || [];
@@ -198,30 +223,6 @@ export function Dashboard({ activeSection }: DashboardProps) {
       }
     }
   }, [activeSection, displayCards.length, sectionEntities, layoutSettings, legacyEntitiesToCards]);
-
-  // Helper to convert entity list to card configs (for legacy support)
-  const legacyEntitiesToCards = useCallback((entityIds: string[]): CardConfig[] => {
-    return entityIds.map((entityId, index) => ({
-      id: `${entityId}-${index}`,
-      entityId,
-      cardType: getDefaultCardType(entityId),
-      position: index
-    }));
-  }, []);
-
-  const getDefaultCardType = useCallback((entityId: string): CardConfig['cardType'] => {
-    if (entityId.startsWith('light.')) return 'light';
-    if (entityId.startsWith('climate.')) return 'climate';
-    if (entityId.startsWith('lock.')) return 'security';
-    if (entityId.startsWith('sensor.')) return 'sensor';
-    if (entityId.startsWith('media_player.')) return 'media';
-    if (entityId.startsWith('camera.')) return 'camera';
-    if (entityId.startsWith('alarm_control_panel.')) return 'alarm';
-    if (entityId.startsWith('cover.')) return 'cover';
-    if (entityId.startsWith('vacuum.')) return 'vacuum';
-    if (entityId.startsWith('weather.')) return 'weather';
-    return 'light';
-  }, []);
   
   // Trigger device selector dialog from other components
   const openDeviceSelector = () => {
