@@ -171,16 +171,24 @@ body {
 /* Drag and drop styles */
 .draggable-item {
   transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+  border-radius: 0.5rem;
+  position: relative;
 }
 
 .draggable-item:hover {
-  @apply bg-secondary/30;
+  @apply bg-secondary/20;
 }
 
 .draggable-item.dragging {
-  @apply bg-secondary/50 shadow-md;
-  transform: scale(1.02);
-  z-index: 10;
+  @apply bg-secondary/50 shadow-lg;
+  transform: scale(1.05);
+  z-index: 1000;
+  border: 2px dashed var(--primary);
+}
+
+.draggable-item.drag-over {
+  @apply bg-primary/10 border-primary/50;
+  border: 2px dashed var(--primary);
 }
 
 .drag-handle {
@@ -189,6 +197,29 @@ body {
 
 .drag-handle:active {
   @apply cursor-grabbing;
+}
+
+/* Card drag styles */
+.card-drag-handle {
+  @apply opacity-0 group-hover:opacity-100 transition-opacity cursor-grab;
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 10;
+}
+
+.card-drag-handle:active {
+  @apply cursor-grabbing;
+}
+
+.card-being-dragged {
+  @apply opacity-50 scale-95 shadow-lg;
+  transform: rotate(2deg);
+  z-index: 1000;
+}
+
+.card-drag-preview {
+  @apply shadow-2xl ring-2 ring-primary/30 rotate-1 scale-105;
 }
 
 /* Card customization styles */
@@ -341,12 +372,19 @@ body {
 
 /* Menu reorder drop indicator */
 .menu-drop-indicator {
-  @apply h-0.5 w-full bg-primary/50 rounded-full my-1 transition-all;
+  @apply h-0.5 w-full bg-primary/50 rounded-full my-1 transition-all duration-300;
   transform: scaleX(0);
+  opacity: 0;
 }
 
-.menu-drop-active .menu-drop-indicator {
+.menu-drop-active.drag-over .menu-drop-indicator {
   transform: scaleX(1);
+  opacity: 1;
+}
+
+.menu-drop-active:hover .menu-drop-indicator {
+  transform: scaleX(0.5);
+  opacity: 0.5;
 }
 
 /* Card size styles */

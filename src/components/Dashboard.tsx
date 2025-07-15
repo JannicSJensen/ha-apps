@@ -24,6 +24,8 @@ import { AutomatedDeviceDiscovery } from "./AutomatedDeviceDiscovery";
 import { IntelligentGrouping } from "./IntelligentGrouping";
 import { DeviceAnalytics } from "./DeviceAnalytics";
 import { DeviceDiscoverySummary } from "./DeviceDiscoverySummary";
+import { DragDropTest } from "./DragDropTest";
+import { DragDropTestSimple } from "./DragDropTestSimple";
 
 interface DashboardProps {
   activeSection: string;
@@ -388,6 +390,10 @@ export function Dashboard({ activeSection }: DashboardProps) {
     return <IntelligentGrouping />;
   } else if (activeSection === "device-analytics") {
     return <DeviceAnalytics />;
+  } else if (activeSection === "drag-drop-test") {
+    return <DragDropTestSimple />;
+  } else if (activeSection === "drag-drop-test-full") {
+    return <DragDropTest />;
   } else if (dashboardType === "rooms" || activeSection === "rooms") {
     return <RoomGroupsView />;
   } else if (dashboardType === "default") {

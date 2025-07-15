@@ -1,6 +1,8 @@
 import { ReactNode, useState, useRef, DragEvent } from "react";
 import { CardConfig, LayoutSettings } from "@/lib/types";
 import { EditableCard } from "./EditableCard";
+import { Button } from "@/components/ui/button";
+import { DotsThreeVertical } from "@phosphor-icons/react";
 
 interface DragDropCardGridProps {
   cards: CardConfig[];
@@ -78,10 +80,12 @@ function DraggableCard({
       onDragEnd={handleDragEnd}
       onDrop={handleDrop}
       className={`
-        ${isDragging ? 'opacity-50 scale-95' : ''}
-        ${isDragTarget ? 'border-2 border-dashed border-primary/50' : ''}
+        group relative
+        ${isDragging ? 'card-being-dragged' : ''}
+        ${isDragTarget ? 'border-2 border-dashed border-primary/50 bg-primary/5' : ''}
         transition-all duration-200
         ${layout.gridType === 'masonry' ? 'break-inside-avoid mb-6' : ''}
+        ${isEditing ? 'hover:ring-2 hover:ring-primary/20' : ''}
       `}
     >
       <EditableCard
@@ -91,8 +95,23 @@ function DraggableCard({
         onUpdate={onCardUpdate}
         onDelete={onCardDelete}
         isDragging={isDragging}
-        dragHandleProps={isEditing ? { className: "cursor-grab active:cursor-grabbing" } : undefined}
+        dragHandleProps={isEditing ? { 
+          className: "card-drag-handle",
+          title: "Drag to reorder"
+        } : undefined}
       />
+      {isEditing && (
+        <div className="card-drag-handle">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 bg-background/80 hover:bg-background border"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <DotsThreeVertical className="h-3 w-3" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

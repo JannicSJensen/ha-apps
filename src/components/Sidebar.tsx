@@ -164,6 +164,20 @@ const defaultNavItems: NavItem[] = [
     dashboardType: 'custom'
   },
   {
+    title: "Drag & Drop Test",
+    iconName: "MagicWand",
+    id: "drag-drop-test",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
+    title: "Full Drag Test",
+    iconName: "MagicWand",
+    id: "drag-drop-test-full",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
     title: "Settings",
     iconName: "Gear",
     id: "settings",
@@ -273,9 +287,9 @@ function DraggableItem({
       onDragEnd={handleDragEnd}
       onDrop={handleDrop}
       className={cn(
-        "draggable-item transition-all duration-200",
-        isDragging && "dragging opacity-50",
-        isDragTarget && "border-2 border-dashed border-primary/50",
+        "draggable-item transition-all duration-200 rounded-lg",
+        isDragging && "dragging",
+        isDragTarget && "drag-over",
         canDrag && "menu-drop-active"
       )}
     >
@@ -286,7 +300,7 @@ function DraggableItem({
       <Button
         variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
         className={cn(
-          "flex justify-start gap-3 px-3 py-2 h-10 w-full",
+          "flex justify-start gap-3 px-3 py-2 h-10 w-full relative",
           activeItem === item.id && !isEditMode
             ? "bg-secondary text-secondary-foreground font-medium" 
             : "hover:bg-secondary/50",
@@ -298,10 +312,10 @@ function DraggableItem({
         <span className="text-xl">
           {iconMap[item.iconName] || <SquaresFour weight="fill" />}
         </span>
-        <span>{item.title}</span>
+        <span className="flex-1 text-left">{item.title}</span>
         {getEditButtons(item)}
         {canDrag && (
-          <div className="ml-auto drag-handle cursor-grab active:cursor-grabbing">
+          <div className="drag-handle">
             <DotsThreeVertical className="h-4 w-4" />
           </div>
         )}
