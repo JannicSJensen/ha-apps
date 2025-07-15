@@ -243,6 +243,87 @@ export function useHAConfig() {
   return { config, loading };
 }
 
+// React hook for Home Assistant areas
+export function useHAAreas() {
+  const [areas, setAreas] = useState<Record<string, { name: string; area_id: string; aliases?: string[] }> | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!connection) {
+      setLoading(true);
+      return;
+    }
+
+    setLoading(true);
+
+    // Fetch areas using the WebSocket API
+    const fetchAreas = async () => {
+      try {
+        const result = await connection.sendMessagePromise({
+          type: 'config/area_registry/list'
+        });
+        
+        // Convert array to record for easier access
+        const areasRecord: Record<string, { name: string; area_id: string; aliases?: string[] }> = {};
+        
+        if (Array.isArray(result)) {
+          result.forEach((area: any) => {
+            areasRecord[area.area_id] = {
+              name: area.name,
+              area_id: area.area_id,
+              aliases: area.aliases || []
+            };
+          });
+        }
+        
+        setAreas(areasRecord);
+        setLoading(false);
+      } catch (error) {
+        console.error('Failed to fetch areas:', error);
+        setAreas({});
+        setLoading(false);
+      }
+    };
+
+    fetchAreas();
+
+    // Subscribe to area registry updates if connection supports it
+    let unsubscribe = () => {};
+    
+    try {
+      const sub = connection.subscribeMessage(
+        (message) => {
+          // Re-fetch areas when area registry updates
+          fetchAreas();
+        },
+        { type: 'subscribe_events', event_type: 'area_registry_updated' }
+      );
+      unsubscribe = sub;
+    } catch (error) {
+      console.warn('Failed to subscribe to area registry updates:', error);
+    }
+
+    // If we don't have a connection yet, subscribe when it's ready
+    const handleConnectionReady = () => {
+      if (connection) {
+        fetchAreas();
+      }
+    };
+
+    // If no connection exists yet, subscribe to be notified when it's ready
+    if (!connection) {
+      connectionSubscribers.add(handleConnectionReady);
+    }
+
+    return () => {
+      unsubscribe();
+      connectionSubscribers.delete(handleConnectionReady);
+    };
+  }, [connection]);
+
+  return { areas, loading };
+}
+
 // Function to call a Home Assistant service
 export async function callHAService(
   domain: string,

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useHAConfig, useHAEntities } from "@/lib/ha-service";
+import { useHAAreas, useHAEntities } from "@/lib/ha-service";
 import { Input } from "@/components/ui/input";
 import { HouseLine, MagnifyingGlass, PlusCircle } from "@phosphor-icons/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Area, RoomGroup } from "@/lib/types";
 
 export function RoomGroupsManager() {
-  const { config, loading: configLoading } = useHAConfig();
+  const { areas: haAreas, loading: areasLoading } = useHAAreas();
   const { entities, loading: entitiesLoading } = useHAEntities();
   const [areas, setAreas] = useState<Area[]>([]);
   const [areaEntityCounts, setAreaEntityCounts] = useState<Record<string, Record<string, number>>>({});
@@ -23,11 +23,11 @@ export function RoomGroupsManager() {
   // Store configured room groups in persisted storage
   const [configuredRoomGroups, setConfiguredRoomGroups] = useKV<Record<string, RoomGroup>>("room-groups", {});
   
-  // Fetch areas from Home Assistant config
+  // Fetch areas from Home Assistant areas registry
   useEffect(() => {
-    if (config && config.areas) {
+    if (haAreas) {
       // Convert areas object to array
-      const areasArray = Object.entries(config.areas).map(([id, area]) => ({
+      const areasArray = Object.entries(haAreas).map(([id, area]) => ({
         id,
         name: area.name || id
       }));
@@ -36,8 +36,11 @@ export function RoomGroupsManager() {
       areasArray.sort((a, b) => a.name.localeCompare(b.name));
       
       setAreas(areasArray);
+    } else if (haAreas === null) {
+      // If areas is explicitly null, clear the areas list
+      setAreas([]);
     }
-  }, [config]);
+  }, [haAreas]);
   
   // Count entities by type in each area
   useEffect(() => {
@@ -136,7 +139,7 @@ export function RoomGroupsManager() {
         <DialogHeader>
           <DialogTitle>Room Groups</DialogTitle>
           <p className="text-sm text-muted-foreground">
-            Create groups based on rooms and areas in your Home Assistant
+            Auto-discover and add rooms from your Home Assistant areas
           </p>
         </DialogHeader>
         
@@ -157,13 +160,14 @@ export function RoomGroupsManager() {
               <MagnifyingGlass className="absolute right-3 top-2.5 h-5 w-5 text-muted-foreground" />
             </div>
             
-            {configLoading || entitiesLoading ? (
+            {areasLoading || entitiesLoading ? (
               <div className="flex justify-center p-4">
                 <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
               </div>
             ) : areas.length === 0 ? (
               <div className="text-center p-4 text-muted-foreground">
                 <p>No areas found in your Home Assistant instance</p>
+                <p className="text-xs mt-1">Areas can be created in Home Assistant Settings → Areas & Zones</p>
               </div>
             ) : filteredAreas.length === 0 ? (
               <div className="text-center p-4 text-muted-foreground">
@@ -231,7 +235,7 @@ export function RoomGroupsManager() {
               <ScrollArea className="h-[350px]">
                 <div className="space-y-2">
                   {Object.entries(configuredRoomGroups).map(([areaId, config]) => {
-                    const area = areas.find(a => a.id === areaId);
+                    const area = haAreas && haAreas[areaId] ? haAreas[areaId] : null;
                     const name = area?.name || config.name;
                     const entityCount = config.entities.length;
                     

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useKV } from '@github/spark/hooks';
-import { useHAEntities, useHAConfig } from "@/lib/ha-service";
+import { useHAEntities, useHAAreas } from "@/lib/ha-service";
 import { RoomGroupCard } from "./RoomGroupCard";
 import { RoomGroupsManager } from "./RoomGroupsManager";
 import { CardGrid } from "../cards/CardGrid";
@@ -11,7 +11,7 @@ import { RoomGroup } from "@/lib/types";
 export function RoomGroupsView() {
   const [configuredRoomGroups, setConfiguredRoomGroups] = useKV<Record<string, RoomGroup>>("room-groups", {});
   const { entities, loading: entitiesLoading } = useHAEntities();
-  const { config, loading: configLoading } = useHAConfig();
+  const { areas, loading: areasLoading } = useHAAreas();
   const [updatedEntities, setUpdatedEntities] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   
@@ -52,7 +52,7 @@ export function RoomGroupsView() {
   
   // Update entity lists for each room whenever entities change
   useEffect(() => {
-    if (entitiesLoading || configLoading) {
+    if (entitiesLoading || areasLoading) {
       setLoading(true);
       return;
     }
@@ -64,7 +64,7 @@ export function RoomGroupsView() {
     }, 300);
     
     return () => clearTimeout(timer);
-  }, [entities, entitiesLoading, configLoading, updateAreaEntities]);
+  }, [entities, entitiesLoading, areasLoading, updateAreaEntities]);
   
   // When new areas are added, automatically update their entities
   useEffect(() => {
@@ -72,7 +72,7 @@ export function RoomGroupsView() {
     updateAreaEntities();
   }, [Object.keys(configuredRoomGroups).length, loading, entities, updateAreaEntities]);
   
-  if (loading || entitiesLoading || configLoading) {
+  if (loading || entitiesLoading || areasLoading) {
     return (
       <div className="flex justify-center items-center h-full">
         <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
@@ -92,10 +92,8 @@ export function RoomGroupsView() {
           {Object.entries(configuredRoomGroups).map(([areaId, config]) => {
             // Use updated entity list if available, otherwise use the stored one
             const entityIds = updatedEntities[areaId] || config.entities;
-            // Get area name from config if available
-            const areaName = config?.name || (
-              config && areaId ? config.name : "Unknown Room"
-            );
+            // Get area name from areas data or fallback to stored config
+            const areaName = areas && areas[areaId] ? areas[areaId].name : (config?.name || "Unknown Room");
             
             return (
               <RoomGroupCard
@@ -112,7 +110,10 @@ export function RoomGroupsView() {
           <HouseLine className="h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-lg font-medium mb-1">No rooms configured</h3>
           <p className="text-muted-foreground mb-4">
-            Add rooms from your Home Assistant to create smart room groups
+            Add rooms from your Home Assistant areas to create smart room groups
+          </p>
+          <p className="text-xs text-muted-foreground mb-4">
+            Create areas in Home Assistant: Settings → Areas & Zones → Add Area
           </p>
           <RoomGroupsManager />
         </div>
