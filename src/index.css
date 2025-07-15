@@ -19,91 +19,91 @@
 /* Light theme colors (default) */
 :root {
   /* Base colors that define the core visual identity */
-  --background: oklch(0.99 0.01 106);  /* very light cream */
-  --foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
+  --background: #F1F0E5;  /* very light cream */
+  --foreground: #56453F;  /* dark blue-gray */
 
-  --card: oklch(0.95 0.02 106);  /* light cream */
-  --card-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
+  --card: #F1F0E5;  /* light cream */
+  --card-foreground: #56453F;  /* dark blue-gray */
   
-  --popover: oklch(0.95 0.02 106);  /* light cream */
-  --popover-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
+  --popover: #FFFFFF;  /* light cream */
+  --popover-foreground: #56453F;  /* dark blue-gray */
 
   /* Action colors that represent interactive elements */
-  --primary: oklch(0.55 0.15 320);  /* magenta */
-  --primary-foreground: oklch(0.99 0.01 106);  /* very light cream */
+  --primary: #A37764;  /* magenta */
+  --primary-foreground: #FFFFFF;  /* very light cream */
   
-  --secondary: oklch(0.60 0.12 180);  /* teal */
-  --secondary-foreground: oklch(0.99 0.01 106);  /* very light cream */
+  --secondary: #BAAB92;  /* teal */
+  --secondary-foreground: #ffffff;  /* very light cream */
   
-  --accent: oklch(0.60 0.15 45);  /* orange */
-  --accent-foreground: oklch(0.99 0.01 106);  /* very light cream */
+  --accent: #E4C7B8;  /* orange */
+  --accent-foreground: #56453F;  /* very light cream */
   
-  --destructive: oklch(0.58 0.15 15);  /* red */
-  --destructive-foreground: oklch(0.99 0.01 106);  /* very light cream */
+  --destructive: #1f1a17;  /* red */
+  --destructive-foreground: #FFFFFF;  /* very light cream */
 
   /* Supporting UI colors for various states and elements */
-  --muted: oklch(0.70 0.06 218);  /* medium blue-gray */
-  --muted-foreground: oklch(0.22 0.04 218);  /* dark blue-gray */
+  --muted: #E4C7B8;  /* medium blue-gray */
+  --muted-foreground: #8A655A;  /* dark blue-gray */
   
-  --border: oklch(0.80 0.04 218);  /* light blue-gray */
-  --input: oklch(0.80 0.04 218);  /* light blue-gray */
-  --ring: oklch(0.55 0.15 320);  /* magenta */
+  --border: #BAAB92;  /* light blue-gray */
+  --input: #BAAB92;  /* light blue-gray */
+  --ring: #A37764;  /* magenta */
 
   /* Border radius for consistent shape language */
-  --radius: 0.25rem;
-  --chart-1: oklch(0.60 0.10 250);
-  --chart-2: oklch(0.60 0.12 180);
-  --chart-3: oklch(0.55 0.15 320);
-  --chart-4: oklch(0.60 0.15 45);
-  --chart-5: oklch(0.58 0.15 15);
-  --sidebar: oklch(0.99 0.01 106);
-  --sidebar-foreground: oklch(0.22 0.04 218);
-  --sidebar-primary: oklch(0.55 0.15 320);
-  --sidebar-primary-foreground: oklch(0.99 0.01 106);
-  --sidebar-accent: oklch(0.60 0.12 180);
-  --sidebar-accent-foreground: oklch(0.99 0.01 106);
-  --sidebar-border: oklch(0.80 0.04 218);
-  --sidebar-ring: oklch(0.55 0.15 320);
-  --shadow-color: hsl(196 83% 10%);
-  --shadow-opacity: 0.15;
-  --shadow-blur: 4px;
+  --radius: 0.5rem;
+  --chart-1: #A37764;
+  --chart-2: #8A655A;
+  --chart-3: #C39E88;
+  --chart-4: #BAAB92;
+  --chart-5: #A28777;
+  --sidebar: #ebd6cb;
+  --sidebar-foreground: #56453F;
+  --sidebar-primary: #A37764;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #C39E88;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #A28777;
+  --sidebar-ring: #A37764;
+  --shadow-color: hsl(20 18% 51% / 0.4);
+  --shadow-opacity: 0.11;
+  --shadow-blur: 0px;
   --shadow-spread: 0px;
   --shadow-offset-x: 2px;
   --shadow-offset-y: 2px;
-  --font-sans: Outfit;
+  --font-sans: DM Sans;
   --font-serif: Lora;
-  --font-mono: Space Mono;
+  --font-mono: Menlo;
 }
 
 /* Dark theme colors */
 .dark {
-  --background: oklch(0.15 0.02 218);  /* dark blue-gray */
-  --foreground: oklch(0.95 0.01 106);  /* very light cream */
+  --background: #F1F0E5;  /* dark blue-gray */
+  --foreground: #56453F;  /* very light cream */
 
-  --card: oklch(0.20 0.02 218);  /* darker blue-gray */
-  --card-foreground: oklch(0.95 0.01 106);  /* very light cream */
+  --card: #F1F0E5;  /* darker blue-gray */
+  --card-foreground: #56453F;  /* very light cream */
   
-  --popover: oklch(0.20 0.02 218);  /* darker blue-gray */
-  --popover-foreground: oklch(0.95 0.01 106);  /* very light cream */
+  --popover: #FFFFFF;  /* darker blue-gray */
+  --popover-foreground: #56453F;  /* very light cream */
   
-  --primary: oklch(0.65 0.15 320);  /* brighter magenta */
-  --primary-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
+  --primary: #A37764;  /* brighter magenta */
+  --primary-foreground: #FFFFFF;  /* dark blue-gray */
   
-  --secondary: oklch(0.70 0.12 180);  /* brighter teal */
-  --secondary-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
+  --secondary: #BAAB92;  /* brighter teal */
+  --secondary-foreground: #ffffff;  /* dark blue-gray */
   
-  --accent: oklch(0.70 0.15 45);  /* brighter orange */
-  --accent-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
+  --accent: #E4C7B8;  /* brighter orange */
+  --accent-foreground: #56453F;  /* dark blue-gray */
   
-  --destructive: oklch(0.68 0.15 15);  /* brighter red */
-  --destructive-foreground: oklch(0.15 0.02 218);  /* dark blue-gray */
+  --destructive: #1f1a17;  /* brighter red */
+  --destructive-foreground: #FFFFFF;  /* dark blue-gray */
   
-  --muted: oklch(0.35 0.04 218);  /* medium blue-gray */
-  --muted-foreground: oklch(0.75 0.02 218);  /* lighter blue-gray */
+  --muted: #E4C7B8;  /* medium blue-gray */
+  --muted-foreground: #8A655A;  /* lighter blue-gray */
   
-  --border: oklch(0.35 0.04 218);  /* medium blue-gray */
-  --input: oklch(0.35 0.04 218);  /* medium blue-gray */
-  --ring: oklch(0.65 0.15 320);  /* brighter magenta */
+  --border: #BAAB92;  /* medium blue-gray */
+  --input: #BAAB92;  /* medium blue-gray */
+  --ring: #A37764;  /* brighter magenta */
 }
 
 /* Map the CSS variables to Tailwind's theme system */
