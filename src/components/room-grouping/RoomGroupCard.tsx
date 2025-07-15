@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useHAEntities, callHAService } from "@/lib/ha-service";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LightbulbFilament, Lightbulb, CaretDown, Thermometer, LockKey, Power, SpeakerHigh, VideoCamera, ShieldCheck, Fan, Plug, Gauge } from "@phosphor-icons/react";
+import { LightbulbFilament, Lightbulb, CaretDown, Thermometer, LockKey, Power, SpeakerHigh, VideoCamera, ShieldCheck, Fan, Plug, Gauge, WindowHorizontal, Wind } from "@phosphor-icons/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Slider } from "@/components/ui/slider";
@@ -21,7 +21,7 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
   const [isExpanded, setIsExpanded] = useState(initialExpanded);
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({});
   const [brightnessValue, setBrightnessValue] = useState<number>(100);
-  const [activeTab, setActiveTab] = useState<'lights' | 'climate' | 'switches' | 'media' | 'sensors' | 'security'>('lights');
+  const [activeTab, setActiveTab] = useState<'lights' | 'climate' | 'switches' | 'fans' | 'covers' | 'media' | 'sensors' | 'security'>('lights');
 
   // Filter entities by type (domain)
   const lights = entityIds.filter(id => id.startsWith('light.'));
@@ -62,6 +62,8 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
     if (entityCounts.lights > 0) return 'lights';
     if (entityCounts.climate > 0) return 'climate';
     if (entityCounts.switches > 0) return 'switches';
+    if (entityCounts.fans > 0) return 'fans';
+    if (entityCounts.covers > 0) return 'covers';
     if (entityCounts.media > 0) return 'media';
     if (entityCounts.sensors > 0) return 'sensors';
     if (entityCounts.security > 0) return 'security';
@@ -112,9 +114,21 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
         case 'switch':
         case 'fan':
           service = entity.state === 'on' ? 'turn_off' : 'turn_on';
+          // If turning on, set default speed if not already set
+          if (entity.state === 'off') {
+            serviceData = { percentage: 50 }; // Default to 50% speed
+          }
           break;
         case 'cover':
-          service = entity.state === 'open' ? 'close_cover' : 'open_cover';
+          // For covers, check current state and position
+          if (entity.state === 'open' || entity.state === 'opening') {
+            service = 'close_cover';
+          } else if (entity.state === 'closed' || entity.state === 'closing') {
+            service = 'open_cover';
+          } else {
+            // If state is unknown, try to open
+            service = 'open_cover';
+          }
           break;
         case 'lock':
           service = entity.state === 'locked' ? 'unlock' : 'lock';
@@ -257,6 +271,24 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                       >
                         <Power className="h-4 w-4" /> 
                         Switches
+                      </button>
+                    )}
+                    {entityCounts.fans > 0 && (
+                      <button
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'fans' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('fans')}
+                      >
+                        <Fan className="h-4 w-4" /> 
+                        Fans
+                      </button>
+                    )}
+                    {entityCounts.covers > 0 && (
+                      <button
+                        className={`px-3 py-2 flex items-center gap-1 text-sm ${activeTab === 'covers' ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground'}`}
+                        onClick={() => setActiveTab('covers')}
+                      >
+                        <WindowHorizontal className="h-4 w-4" /> 
+                        Covers
                       </button>
                     )}
                     {entityCounts.media > 0 && (
@@ -423,6 +455,93 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                   </div>
                 )}
 
+                {/* Fans Tab */}
+                {activeTab === 'fans' && fans.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Fan Devices</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {fans.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const isOn = entity.state === 'on';
+                          const name = entity.attributes.friendly_name || entityId;
+                          const speed = entity.attributes.percentage || entity.attributes.speed;
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div className="flex-1">
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                                {speed && isOn && (
+                                  <div className="text-xs text-muted-foreground">
+                                    Speed: {speed}%
+                                  </div>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                variant={isOn ? "default" : "outline"}
+                                className="w-16"
+                                onClick={() => toggleDevice(entityId)}
+                                disabled={isLoading[entityId]}
+                              >
+                                {isOn ? 'On' : 'Off'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
+                {/* Covers Tab */}
+                {activeTab === 'covers' && covers.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Cover Devices</h4>
+                    <ScrollArea className="h-[150px]">
+                      <div className="space-y-1">
+                        {covers.map((entityId) => {
+                          if (!entities) return null;
+                          const entity = entities[entityId];
+                          if (!entity) return null;
+                          
+                          const name = entity.attributes.friendly_name || entityId;
+                          const state = entity.state;
+                          const position = entity.attributes.current_position;
+                          const isOpen = state === 'open';
+                          const isOpening = state === 'opening';
+                          const isClosing = state === 'closing';
+                          
+                          return (
+                            <div key={entityId} className="flex justify-between items-center py-1">
+                              <div className="flex-1">
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                                {position !== undefined && (
+                                  <div className="text-xs text-muted-foreground">
+                                    Position: {position}%
+                                  </div>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                variant={isOpen ? "default" : "outline"}
+                                className="w-20"
+                                onClick={() => toggleDevice(entityId)}
+                                disabled={isLoading[entityId] || isOpening || isClosing}
+                              >
+                                {isOpening ? 'Opening' : isClosing ? 'Closing' : isOpen ? 'Open' : 'Closed'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
                 {/* Media Tab */}
                 {activeTab === 'media' && mediaPlayers.length > 0 && (
                   <div>
@@ -482,11 +601,44 @@ export function RoomGroupCard({ title, areaId, entityIds, initialExpanded = fals
                           const unit = entity.attributes.unit_of_measurement;
                           const deviceClass = entity.attributes.device_class;
                           
+                          // Get appropriate icon based on device class
+                          const getIcon = () => {
+                            switch (deviceClass) {
+                              case 'temperature':
+                                return <Thermometer className="h-4 w-4" />;
+                              case 'humidity':
+                                return <Wind className="h-4 w-4" />;
+                              case 'motion':
+                              case 'occupancy':
+                                return <Power className="h-4 w-4" />;
+                              case 'door':
+                              case 'window':
+                              case 'opening':
+                                return <WindowHorizontal className="h-4 w-4" />;
+                              case 'light':
+                              case 'illuminance':
+                                return <Lightbulb className="h-4 w-4" />;
+                              default:
+                                return <Gauge className="h-4 w-4" />;
+                            }
+                          };
+                          
+                          // Format state for better display
+                          const formatState = () => {
+                            if (entityId.startsWith('binary_sensor.')) {
+                              return state === 'on' ? 'Active' : 'Inactive';
+                            }
+                            return state;
+                          };
+                          
                           return (
                             <div key={entityId} className="flex justify-between items-center py-1">
-                              <span className="text-sm truncate max-w-[200px]">{name}</span>
-                              <div className="text-sm text-muted-foreground">
-                                {state}{unit && ` ${unit}`}
+                              <div className="flex items-center gap-2">
+                                {getIcon()}
+                                <span className="text-sm truncate max-w-[200px]">{name}</span>
+                              </div>
+                              <div className="text-sm text-muted-foreground text-right">
+                                {formatState()}{unit && ` ${unit}`}
                               </div>
                             </div>
                           );

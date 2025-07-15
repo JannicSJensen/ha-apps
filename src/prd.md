@@ -26,9 +26,10 @@
    - Success criteria: Devices update within 1 second of state changes
 
 2. **Device Control Cards**
-   - Functionality: Control various device types (lights, climate, security, etc.) from specialized cards
-   - Purpose: Provide intuitive interface for each device type
+   - Functionality: Control various device types (lights, climate, security, fans, covers, sensors, etc.) from specialized cards
+   - Purpose: Provide intuitive interface for each device type with appropriate controls
    - Success criteria: Users can control devices with minimal clicks/taps
+   - Enhanced device support: Includes fans with speed control, covers with position feedback, and comprehensive sensor monitoring
 
 3. **Sidebar Navigation**
    - Functionality: Navigate between different sections of the dashboard
@@ -65,11 +66,13 @@
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
 7. **Area/Room-Based Smart Groups**
-   - Functionality: Group devices by room or area from Home Assistant
+   - Functionality: Group devices by room or area from Home Assistant with comprehensive device type support
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
    - Area integration: Automatically discovers and uses Home Assistant areas for intuitive room organization
    - Dynamic updates: Room contents automatically update when devices are added to areas in Home Assistant
+   - Device type tabs: Each room card shows organized tabs for lights, climate, switches, fans, covers, sensors, media players, and security
+   - Smart controls: Fans show speed percentage, covers show position, sensors display appropriate icons and values
 
 8. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes
