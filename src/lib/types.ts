@@ -121,6 +121,27 @@ export interface RoomGroup {
   entities: string[];
 }
 
+// Smart Groups types
+export interface SmartGroupFilter {
+  areas?: string[];
+  domains?: string[];
+  entityPattern?: string;
+  attributes?: Record<string, any>;
+}
+
+export interface SmartGroup {
+  id: string;
+  name: string;
+  type: 'area' | 'device-type' | 'custom';
+  filters: SmartGroupFilter;
+  entities: string[];
+  color?: string;
+  icon?: string;
+  isVisible: boolean;
+  sortOrder: number;
+  description?: string;
+}
+
 // Card configuration types
 export interface CardConfig {
   id: string;

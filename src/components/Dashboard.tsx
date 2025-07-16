@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { DragDropTestSimple } from "./DragDropTestSimple";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { SmartGroups } from "./SmartGroups";
 
 interface DashboardProps {
   activeSection: string;
@@ -14,6 +15,8 @@ export function Dashboard({ activeSection }: DashboardProps) {
     switch (activeSection) {
       case "settings":
         return <Settings />;
+      case "smart-groups":
+        return <SmartGroups />;
       case "drag-drop-test":
       case "drag-drop-test-full":
         return <DragDropTestSimple />;

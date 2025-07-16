@@ -68,6 +68,13 @@ const defaultNavItems: NavItem[] = [
     dashboardType: 'default'
   },
   {
+    title: "Smart Groups",
+    iconName: "MagicWand",
+    id: "smart-groups",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
     title: "Rooms",
     iconName: "HouseLine",
     id: "rooms",
