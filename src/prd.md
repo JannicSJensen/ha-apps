@@ -51,7 +51,16 @@
    - Purpose: Organize devices into logical categories
    - Success criteria: Users can quickly find the devices they want to control
 
-5. **Menu Customization**
+6. **Room/Area Management**
+   - Functionality: Auto-discover and display areas from Home Assistant, organize devices by room/area
+   - Purpose: Provide spatial organization of devices that matches physical home layout
+   - Success criteria: Users can view devices organized by room, auto-populated from Home Assistant areas
+   - Implementation: Uses Home Assistant's area registry and device/entity registry APIs to automatically group devices by location
+   - Auto-Discovery: Automatically retrieves areas from Home Assistant on connection
+   - Device Association: Maps devices to areas through device registry and entity registry lookups
+   - Visual Organization: Displays devices grouped by room with device type categorization (lights, climate, locks, fans, switches, cameras, sensors)
+
+7. **Menu Customization**
    - Functionality: Add, remove, and edit navigation menu items
    - Purpose: Allow users to customize dashboard sections based on their needs
    - Success criteria: Users can create custom navigation items and remove unwanted ones
@@ -62,7 +71,7 @@
    - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
    - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
 
-6. **Dashboard Layout Settings**
+8. **Dashboard Layout Settings**
    - Functionality: Customize the layout of each dashboard section independently
    - Purpose: Allow users to optimize the layout for different types of devices and screen sizes
    - Success criteria: Users can adjust grid columns, spacing, card sizes, and visibility options
@@ -74,7 +83,7 @@
    - Layout Presets: Save favorite layout configurations and apply them to any dashboard
    - Quick Access: Apply layout presets from a dropdown in each dashboard
 
-6. **Card Editing System**
+9. **Card Editing System**
    - Functionality: Edit and customize dashboard cards, including changing card templates
    - Purpose: Allow users to personalize their dashboard cards and switch between different card types
    - Success criteria: Users can change card templates, customize titles, and reorder cards
@@ -87,13 +96,13 @@
    - Unsaved changes tracking: Visual feedback when changes haven't been saved
    - Card persistence: All customizations saved and restored between sessions
 
-7. **Device Management**
+10. **Device Management**
    - Functionality: Add, remove, and organize devices on the dashboard
    - Purpose: Customize the dashboard to show only relevant devices
    - Success criteria: Users can easily select which devices to display and manage them
    - Auto-categorization: Devices are automatically added to their appropriate category dashboards (e.g., lights to Lights dashboard)
 
-8. **Area/Room-Based Smart Groups**
+11. **Area/Room-Based Smart Groups**
    - Functionality: Group devices by room or area from Home Assistant with comprehensive device type support
    - Purpose: Allow users to control multiple devices in a location with a single interface
    - Success criteria: Users can add rooms from Home Assistant and control all devices in that area
@@ -102,7 +111,7 @@
    - Device type tabs: Each room card shows organized tabs for lights, climate, switches, fans, covers, sensors, media players, and security
    - Smart controls: Fans show speed percentage, covers show position, sensors display appropriate icons and values
 
-9. **Theme Customization**
+12. **Theme Customization**
    - Functionality: Allow users to customize the dashboard appearance with different themes
    - Purpose: Enhance user experience with personalization options
    - Success criteria: Users can switch between light, dark, auto, and Home Assistant themes

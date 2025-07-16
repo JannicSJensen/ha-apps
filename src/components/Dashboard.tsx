@@ -3,6 +3,7 @@ import { DragDropTestSimple } from "./DragDropTestSimple";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { SmartGroups } from "./SmartGroups";
+import { Rooms } from "./Rooms";
 
 interface DashboardProps {
   activeSection: string;
@@ -17,6 +18,8 @@ export function Dashboard({ activeSection }: DashboardProps) {
         return <Settings />;
       case "smart-groups":
         return <SmartGroups />;
+      case "rooms":
+        return <Rooms />;
       case "drag-drop-test":
       case "drag-drop-test-full":
         return <DragDropTestSimple />;

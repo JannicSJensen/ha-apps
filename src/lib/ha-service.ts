@@ -153,22 +153,39 @@ export function useHAEntities() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!connection) {
-      setLoading(false);
-      return;
-    }
+    let unsubscribe: (() => void) | null = null;
 
-    setLoading(true);
+    const subscribeToEntities = () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
 
-    const unsubscribe = subscribeEntities(connection, (entities) => {
-      setEntities(entities);
-      setLoading(false);
-    });
+      setLoading(true);
+
+      unsubscribe = subscribeEntities(connection, (entities) => {
+        setEntities(entities);
+        setLoading(false);
+      });
+    };
+
+    // Subscribe immediately if connected
+    subscribeToEntities();
+
+    // Subscribe to connection events
+    const connectionListener = () => {
+      subscribeToEntities();
+    };
+    
+    connectionSubscribers.add(connectionListener);
 
     return () => {
-      unsubscribe();
+      if (unsubscribe) {
+        unsubscribe();
+      }
+      connectionSubscribers.delete(connectionListener);
     };
-  }, [connection]);
+  }, []);
 
   return { entities, loading };
 }
@@ -193,20 +210,37 @@ export function useHAServices() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!connection) {
-      setLoading(false);
-      return;
-    }
+    let unsubscribe: (() => void) | null = null;
 
-    setLoading(true);
+    const subscribeToServices = () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
 
-    const unsubscribe = subscribeServices(connection, (services) => {
-      setServices(services);
-      setLoading(false);
-    });
+      setLoading(true);
+
+      unsubscribe = subscribeServices(connection, (services) => {
+        setServices(services);
+        setLoading(false);
+      });
+    };
+
+    // Subscribe immediately if connected
+    subscribeToServices();
+
+    // Subscribe to connection events
+    const connectionListener = () => {
+      subscribeToServices();
+    };
+    
+    connectionSubscribers.add(connectionListener);
 
     return () => {
-      unsubscribe();
+      if (unsubscribe) {
+        unsubscribe();
+      }
+      connectionSubscribers.delete(connectionListener);
     };
   }, []);
 
@@ -219,41 +253,57 @@ export function useHAConfig() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!connection) {
-      setLoading(false);
-      return;
-    }
+    let unsubscribe: (() => void) | null = null;
 
-    setLoading(true);
+    const subscribeToConfig = () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
 
-    const unsubscribe = subscribeConfig(connection, (config) => {
-      setConfig(config);
-      setLoading(false);
-    });
+      setLoading(true);
+
+      unsubscribe = subscribeConfig(connection, (config) => {
+        setConfig(config);
+        setLoading(false);
+      });
+    };
+
+    // Subscribe immediately if connected
+    subscribeToConfig();
+
+    // Subscribe to connection events
+    const connectionListener = () => {
+      subscribeToConfig();
+    };
+    
+    connectionSubscribers.add(connectionListener);
 
     return () => {
-      unsubscribe();
+      if (unsubscribe) {
+        unsubscribe();
+      }
+      connectionSubscribers.delete(connectionListener);
     };
   }, []);
 
   return { config, loading };
 }
 
-// React hook for Home Assistant areas
+// React hook for Home Assistant areas with device associations
 export function useHAAreas() {
   const [areas, setAreas] = useState<Record<string, { name: string; area_id: string; aliases?: string[] }> | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!connection) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    // Fetch areas using the WebSocket API
     const fetchAreas = async () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
       try {
         const result = await connection.sendMessagePromise({
           type: 'config/area_registry/list'
@@ -281,14 +331,138 @@ export function useHAAreas() {
       }
     };
 
+    // Fetch immediately if connected
     fetchAreas();
 
-    return () => {
-      // Cleanup function
+    // Subscribe to connection events
+    const connectionListener = () => {
+      fetchAreas();
     };
-  }, [connection]);
+    
+    connectionSubscribers.add(connectionListener);
+
+    return () => {
+      connectionSubscribers.delete(connectionListener);
+    };
+  }, []);
 
   return { areas, loading };
+}
+
+// React hook for device registry to map devices to areas
+export function useHADeviceRegistry() {
+  const [deviceRegistry, setDeviceRegistry] = useState<Record<string, { area_id: string | null; name: string; id: string }> | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchDeviceRegistry = async () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const result = await connection.sendMessagePromise({
+          type: 'config/device_registry/list'
+        });
+        
+        const deviceRecord: Record<string, { area_id: string | null; name: string; id: string }> = {};
+        
+        if (Array.isArray(result)) {
+          result.forEach((device: any) => {
+            deviceRecord[device.id] = {
+              area_id: device.area_id,
+              name: device.name_by_user || device.name,
+              id: device.id
+            };
+          });
+        }
+        
+        setDeviceRegistry(deviceRecord);
+        setLoading(false);
+      } catch (error) {
+        console.error('Failed to fetch device registry:', error);
+        setDeviceRegistry({});
+        setLoading(false);
+      }
+    };
+
+    // Fetch immediately if connected
+    fetchDeviceRegistry();
+
+    // Subscribe to connection events
+    const connectionListener = () => {
+      fetchDeviceRegistry();
+    };
+    
+    connectionSubscribers.add(connectionListener);
+
+    return () => {
+      connectionSubscribers.delete(connectionListener);
+    };
+  }, []);
+
+  return { deviceRegistry, loading };
+}
+
+// React hook for entity registry to map entities to devices
+export function useHAEntityRegistry() {
+  const [entityRegistry, setEntityRegistry] = useState<Record<string, { device_id: string | null; area_id: string | null; entity_id: string }> | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchEntityRegistry = async () => {
+      if (!connection) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const result = await connection.sendMessagePromise({
+          type: 'config/entity_registry/list'
+        });
+        
+        const entityRecord: Record<string, { device_id: string | null; area_id: string | null; entity_id: string }> = {};
+        
+        if (Array.isArray(result)) {
+          result.forEach((entity: any) => {
+            entityRecord[entity.entity_id] = {
+              device_id: entity.device_id,
+              area_id: entity.area_id,
+              entity_id: entity.entity_id
+            };
+          });
+        }
+        
+        setEntityRegistry(entityRecord);
+        setLoading(false);
+      } catch (error) {
+        console.error('Failed to fetch entity registry:', error);
+        setEntityRegistry({});
+        setLoading(false);
+      }
+    };
+
+    // Fetch immediately if connected
+    fetchEntityRegistry();
+
+    // Subscribe to connection events
+    const connectionListener = () => {
+      fetchEntityRegistry();
+    };
+    
+    connectionSubscribers.add(connectionListener);
+
+    return () => {
+      connectionSubscribers.delete(connectionListener);
+    };
+  }, []);
+
+  return { entityRegistry, loading };
 }
 
 // Function to call a Home Assistant service
