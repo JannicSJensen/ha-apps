@@ -168,20 +168,29 @@ body {
   @apply bg-primary;
 }
 
-/* Drag and drop styles */
+/* Drag and drop styles - Enhanced with better error handling */
 .draggable-item {
   transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
   border-radius: 0.5rem;
   position: relative;
+  cursor: default;
 }
 
 .draggable-item:hover {
   @apply bg-secondary/20;
 }
 
+.draggable-item[draggable="true"] {
+  cursor: grab;
+}
+
+.draggable-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
 .draggable-item.dragging {
-  @apply bg-secondary/50 shadow-lg;
-  transform: scale(1.05);
+  @apply bg-secondary/50 shadow-lg opacity-50;
+  transform: scale(0.95);
   z-index: 1000;
   border: 2px dashed var(--primary);
 }
@@ -197,6 +206,25 @@ body {
 
 .drag-handle:active {
   @apply cursor-grabbing;
+}
+
+/* Prevent text selection during drag */
+.draggable-item.dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Better drag feedback */
+.drag-ghost {
+  @apply opacity-30 transform scale-95;
+  pointer-events: none;
+}
+
+.drag-preview {
+  @apply shadow-2xl ring-2 ring-primary/30 rotate-1 scale-105 bg-background;
+  z-index: 1000;
 }
 
 /* Card drag styles */

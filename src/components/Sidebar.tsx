@@ -23,7 +23,9 @@ import {
   MagicWand
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { useState, DragEvent } from "react";
+import { useCallback } from "react";
+import { useDragAndDrop } from "@/hooks/useDragAndDrop";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 
@@ -200,10 +202,7 @@ interface DraggableItemProps {
   isEditMode: boolean;
   onNavigate: (id: string) => void;
   onRemove: (id: string) => void;
-  onDragStart: (index: number) => void;
-  onDragEnd: () => void;
-  onDragOver: (index: number) => void;
-  draggedIndex: number | null;
+  dragProps: any;
 }
 
 function DraggableItem({ 
@@ -213,41 +212,11 @@ function DraggableItem({
   isEditMode, 
   onNavigate, 
   onRemove,
-  onDragStart,
-  onDragEnd,
-  onDragOver,
-  draggedIndex
+  dragProps
 }: DraggableItemProps) {
-  const isDragging = draggedIndex === index;
-  const isDragTarget = draggedIndex !== null && draggedIndex !== index;
+  const isDragging = dragProps['data-dragging'];
+  const isDragTarget = dragProps['data-drag-target'];
   const canDrag = isEditMode && item.id !== 'overview' && item.id !== 'settings';
-
-  const handleDragStart = (e: DragEvent) => {
-    if (!canDrag) {
-      e.preventDefault();
-      return;
-    }
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', index.toString());
-    onDragStart(index);
-  };
-
-  const handleDragOver = (e: DragEvent) => {
-    if (!canDrag) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    onDragOver(index);
-  };
-
-  const handleDragEnd = () => {
-    onDragEnd();
-  };
-
-  const handleDrop = (e: DragEvent) => {
-    if (!canDrag) return;
-    e.preventDefault();
-    onDragEnd();
-  };
 
   const handleNavigation = (id: string) => {
     if (!isEditMode) {
@@ -280,110 +249,111 @@ function DraggableItem({
   };
 
   return (
-    <div
-      draggable={canDrag}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDrop}
-      className={cn(
-        "draggable-item transition-all duration-200 rounded-lg",
-        isDragging && "dragging",
-        isDragTarget && "drag-over",
-        canDrag && "menu-drop-active"
-      )}
-    >
-      <div className={cn(
-        canDrag && "menu-drop-indicator"
-      )} />
-      
-      <Button
-        variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
+    <ErrorBoundary>
+      <div
+        {...dragProps}
         className={cn(
-          "flex justify-start gap-3 px-3 py-2 h-10 w-full relative",
-          activeItem === item.id && !isEditMode
-            ? "bg-secondary text-secondary-foreground font-medium" 
-            : "hover:bg-secondary/50",
-          canDrag && "border border-dashed border-muted-foreground/50",
-          canDrag && "hover:border-primary/50 transition-colors"
+          "draggable-item transition-all duration-200 rounded-lg",
+          dragProps.className,
+          canDrag && "menu-drop-active"
         )}
-        onClick={() => handleNavigation(item.id)}
       >
-        <span className="text-xl">
-          {iconMap[item.iconName] || <SquaresFour weight="fill" />}
-        </span>
-        <span className="flex-1 text-left">{item.title}</span>
-        {getEditButtons(item)}
-        {canDrag && (
-          <div className="drag-handle">
-            <DotsThreeVertical className="h-4 w-4" />
-          </div>
-        )}
-      </Button>
-      
-      <div className={cn(
-        canDrag && "menu-drop-indicator"
-      )} />
-    </div>
+        <div className={cn(
+          canDrag && "menu-drop-indicator"
+        )} />
+        
+        <Button
+          variant={activeItem === item.id && !isEditMode ? "secondary" : "ghost"}
+          className={cn(
+            "flex justify-start gap-3 px-3 py-2 h-10 w-full relative",
+            activeItem === item.id && !isEditMode
+              ? "bg-secondary text-secondary-foreground font-medium" 
+              : "hover:bg-secondary/50",
+            canDrag && "border border-dashed border-muted-foreground/50",
+            canDrag && "hover:border-primary/50 transition-colors"
+          )}
+          onClick={() => handleNavigation(item.id)}
+          disabled={isDragging}
+        >
+          <span className="text-xl">
+            {iconMap[item.iconName] || <SquaresFour weight="fill" />}
+          </span>
+          <span className="flex-1 text-left">{item.title}</span>
+          {getEditButtons(item)}
+          {canDrag && (
+            <div className="drag-handle cursor-grab active:cursor-grabbing">
+              <DotsThreeVertical className="h-4 w-4" />
+            </div>
+          )}
+        </Button>
+        
+        <div className={cn(
+          canDrag && "menu-drop-indicator"
+        )} />
+      </div>
+    </ErrorBoundary>
   );
 }
 
 export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = false, setEditMode }: SidebarProps) {
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const handleRemoveItem = (id: string) => {
-    setNavItems(current => current.filter(item => item.id !== id));
-    toast.success(`Removed ${id} from menu`);
-  };
+  const handleRemoveItem = useCallback((id: string) => {
+    try {
+      setNavItems(current => current.filter(item => item.id !== id));
+      toast.success(`Removed ${id} from menu`);
+    } catch (error) {
+      console.error('Error removing menu item:', error);
+      toast.error('Failed to remove menu item');
+    }
+  }, [setNavItems]);
 
-  const handleDragStart = (index: number) => {
-    setDraggedIndex(index);
-  };
-
-  const handleDragOver = (index: number) => {
-    setDragOverIndex(index);
-  };
-
-  const handleDragEnd = () => {
-    if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
+  const handleReorder = useCallback((fromIndex: number, toIndex: number) => {
+    try {
+      if (fromIndex === toIndex) return;
+      
       const newItems = [...navItems];
-      const draggedItem = newItems[draggedIndex];
-      
-      // Remove dragged item from its current position
-      newItems.splice(draggedIndex, 1);
-      
-      // Insert it at the new position
-      newItems.splice(dragOverIndex, 0, draggedItem);
+      const [movedItem] = newItems.splice(fromIndex, 1);
+      newItems.splice(toIndex, 0, movedItem);
       
       setNavItems(newItems);
-      toast.success(`Moved ${draggedItem.title} to position ${dragOverIndex + 1}`);
+      toast.success(`Moved ${movedItem.title} to position ${toIndex + 1}`);
+    } catch (error) {
+      console.error('Error reordering menu items:', error);
+      toast.error('Failed to reorder menu items');
     }
-    
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  };
+  }, [navItems, setNavItems]);
+
+  const { getDragProps } = useDragAndDrop({
+    onReorder: handleReorder,
+    canDrag: (index) => {
+      const item = navItems[index];
+      return isEditMode && item && item.id !== 'overview' && item.id !== 'settings';
+    },
+    onError: (error) => {
+      console.error('Menu drag and drop error:', error);
+      toast.error('Drag operation failed');
+    }
+  });
 
   return (
-    <nav className="flex flex-col gap-1 p-2">
-      <div className="flex flex-col gap-1 w-full">
-        {navItems.map((item, index) => (
-          <DraggableItem
-            key={item.id}
-            item={item}
-            index={index}
-            activeItem={activeItem}
-            isEditMode={isEditMode}
-            onNavigate={onNavigate}
-            onRemove={handleRemoveItem}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragOver={handleDragOver}
-            draggedIndex={draggedIndex}
-          />
-        ))}
-      </div>
-    </nav>
+    <ErrorBoundary>
+      <nav className="flex flex-col gap-1 p-2">
+        <div className="flex flex-col gap-1 w-full">
+          {navItems.map((item, index) => (
+            <DraggableItem
+              key={item.id}
+              item={item}
+              index={index}
+              activeItem={activeItem}
+              isEditMode={isEditMode}
+              onNavigate={onNavigate}
+              onRemove={handleRemoveItem}
+              dragProps={getDragProps(index)}
+            />
+          ))}
+        </div>
+      </nav>
+    </ErrorBoundary>
   );
 }

@@ -29,7 +29,6 @@ function App() {
   const handleNavigation = (section: string) => {
     try {
       setActiveSection(section);
-      toast.info(`Navigated to ${section}`);
     } catch (error) {
       console.error('Navigation error:', error);
       toast.error('Navigation failed');
@@ -47,21 +46,28 @@ function App() {
     );
   }
 
-  // Create the app content without complex error boundaries initially
   return (
-    <SafeThemeProvider settings={themeSettings}>
-      <Layout 
-        sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
-        onNavigate={handleNavigation}
-        activeItem={activeSection}
-      >
-        <ErrorBoundary>
+    <ErrorBoundary fallback={
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Application Error</h1>
+          <p className="text-muted-foreground">Please refresh the page to retry.</p>
+        </div>
+      </div>
+    }>
+      <SafeThemeProvider settings={themeSettings}>
+        <Layout 
+          sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
+          onNavigate={handleNavigation}
+          activeItem={activeSection}
+        >
           <Dashboard activeSection={activeSection} />
-        </ErrorBoundary>
-      </Layout>
-      <Toaster position="bottom-right" />
-    </SafeThemeProvider>
+        </Layout>
+        <Toaster position="bottom-right" />
+      </SafeThemeProvider>
+    </ErrorBoundary>
   );
 }
+
 export default App;
 

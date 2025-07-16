@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { DragDropTestSimple } from "./DragDropTestSimple";
+import { Settings } from "./Settings";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface DashboardProps {
   activeSection: string;
@@ -7,23 +10,54 @@ interface DashboardProps {
 export function Dashboard({ activeSection }: DashboardProps) {
   const [loading, setLoading] = useState(false);
   
-  // Simple test to see if the dashboard loads
-  if (activeSection === "settings") {
-    return (
-      <div className="p-4">
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p>Settings page content</p>
-      </div>
-    );
-  }
+  const renderSection = () => {
+    switch (activeSection) {
+      case "settings":
+        return <Settings />;
+      case "drag-drop-test":
+      case "drag-drop-test-full":
+        return <DragDropTestSimple />;
+      case "overview":
+        return (
+          <div className="p-4">
+            <h1 className="text-2xl font-bold mb-4">Home Assistant Dashboard</h1>
+            <div className="grid gap-4">
+              <div className="bg-card rounded-lg p-4">
+                <h2 className="text-lg font-semibold mb-2">Welcome</h2>
+                <p className="text-muted-foreground">
+                  This is your Home Assistant dashboard. Use the sidebar to navigate between sections.
+                </p>
+              </div>
+              <div className="bg-card rounded-lg p-4">
+                <h2 className="text-lg font-semibold mb-2">Quick Actions</h2>
+                <p className="text-muted-foreground">
+                  Navigate to different sections using the menu on the left. You can also edit the menu
+                  by enabling edit mode in the settings.
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div className="p-4">
+            <h1 className="text-2xl font-bold mb-4">Dashboard - {activeSection}</h1>
+            <div className="bg-card rounded-lg p-4">
+              <h2 className="text-lg font-semibold mb-2">Section: {activeSection}</h2>
+              <p className="text-muted-foreground">
+                This section is under development. Content will be added here soon.
+              </p>
+            </div>
+          </div>
+        );
+    }
+  };
   
   return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold">Dashboard - {activeSection}</h1>
-      <p>Dashboard content for {activeSection}</p>
-      <div className="mt-4 p-4 bg-muted rounded-lg">
-        <p>This is a simplified dashboard to test loading.</p>
+    <ErrorBoundary>
+      <div className="w-full h-full">
+        {renderSection()}
       </div>
-    </div>
+    </ErrorBoundary>
   );
 }

@@ -1,8 +1,10 @@
-import { ReactNode, useState, useRef, DragEvent } from "react";
+import { ReactNode, useCallback } from "react";
 import { CardConfig, LayoutSettings } from "@/lib/types";
 import { EditableCard } from "./EditableCard";
 import { Button } from "@/components/ui/button";
 import { DotsThreeVertical } from "@phosphor-icons/react";
+import { useDragAndDrop } from "@/hooks/useDragAndDrop";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface DragDropCardGridProps {
   cards: CardConfig[];
@@ -23,10 +25,7 @@ interface DraggableCardProps {
   onCardUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onCardDelete: (cardId: string) => void;
   layout: LayoutSettings;
-  onDragStart: (index: number) => void;
-  onDragEnd: () => void;
-  onDragOver: (index: number) => void;
-  draggedIndex: number | null;
+  dragProps: any;
 }
 
 function DraggableCard({ 
@@ -37,82 +36,48 @@ function DraggableCard({
   onCardUpdate, 
   onCardDelete, 
   layout,
-  onDragStart,
-  onDragEnd,
-  onDragOver,
-  draggedIndex
+  dragProps
 }: DraggableCardProps) {
-  const isDragging = draggedIndex === index;
-  const isDragTarget = draggedIndex !== null && draggedIndex !== index;
-
-  const handleDragStart = (e: DragEvent) => {
-    if (!isEditing) {
-      e.preventDefault();
-      return;
-    }
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', index.toString());
-    onDragStart(index);
-  };
-
-  const handleDragOver = (e: DragEvent) => {
-    if (!isEditing) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    onDragOver(index);
-  };
-
-  const handleDragEnd = () => {
-    onDragEnd();
-  };
-
-  const handleDrop = (e: DragEvent) => {
-    if (!isEditing) return;
-    e.preventDefault();
-    onDragEnd();
-  };
+  const isDragging = dragProps['data-dragging'];
+  const isDragTarget = dragProps['data-drag-target'];
 
   return (
-    <div
-      draggable={isEditing}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDrop}
-      className={`
-        group relative
-        ${isDragging ? 'card-being-dragged' : ''}
-        ${isDragTarget ? 'border-2 border-dashed border-primary/50 bg-primary/5' : ''}
-        transition-all duration-200
-        ${layout.gridType === 'masonry' ? 'break-inside-avoid mb-6' : ''}
-        ${isEditing ? 'hover:ring-2 hover:ring-primary/20' : ''}
-      `}
-    >
-      <EditableCard
-        config={config}
-        sectionId={sectionId}
-        isEditing={isEditing}
-        onUpdate={onCardUpdate}
-        onDelete={onCardDelete}
-        isDragging={isDragging}
-        dragHandleProps={isEditing ? { 
-          className: "card-drag-handle",
-          title: "Drag to reorder"
-        } : undefined}
-      />
-      {isEditing && (
-        <div className="card-drag-handle">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 bg-background/80 hover:bg-background border"
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <DotsThreeVertical className="h-3 w-3" />
-          </Button>
-        </div>
-      )}
-    </div>
+    <ErrorBoundary>
+      <div
+        {...dragProps}
+        className={`
+          group relative
+          ${dragProps.className}
+          ${layout.gridType === 'masonry' ? 'break-inside-avoid mb-6' : ''}
+          ${isEditing ? 'hover:ring-2 hover:ring-primary/20' : ''}
+        `}
+      >
+        <EditableCard
+          config={config}
+          sectionId={sectionId}
+          isEditing={isEditing}
+          onUpdate={onCardUpdate}
+          onDelete={onCardDelete}
+          isDragging={isDragging}
+          dragHandleProps={isEditing ? { 
+            className: "card-drag-handle",
+            title: "Drag to reorder"
+          } : undefined}
+        />
+        {isEditing && (
+          <div className="card-drag-handle absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 bg-background/80 hover:bg-background border cursor-grab"
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <DotsThreeVertical className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </ErrorBoundary>
   );
 }
 
@@ -126,27 +91,14 @@ export function DragDropCardGrid({
   onCardReorder,
   children
 }: DragDropCardGridProps) {
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-
-  const handleDragStart = (index: number) => {
-    setDraggedIndex(index);
-  };
-
-  const handleDragOver = (index: number) => {
-    setDragOverIndex(index);
-  };
-
-  const handleDragEnd = () => {
-    if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
+  // Reorder function for drag and drop
+  const handleReorder = useCallback((fromIndex: number, toIndex: number) => {
+    try {
+      if (fromIndex === toIndex) return;
+      
       const newCards = [...cards];
-      const draggedCard = newCards[draggedIndex];
-      
-      // Remove dragged card from its current position
-      newCards.splice(draggedIndex, 1);
-      
-      // Insert it at the new position
-      newCards.splice(dragOverIndex, 0, draggedCard);
+      const [movedCard] = newCards.splice(fromIndex, 1);
+      newCards.splice(toIndex, 0, movedCard);
       
       // Update positions
       const reorderedCards = newCards.map((card, index) => ({
@@ -155,19 +107,19 @@ export function DragDropCardGrid({
       }));
       
       onCardReorder(reorderedCards);
+    } catch (error) {
+      console.error('Card reorder error:', error);
+      throw error;
     }
-    
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  };
+  }, [cards, onCardReorder]);
 
-  // Helper function to move array items
-  const arrayMove = <T,>(array: T[], from: number, to: number): T[] => {
-    const result = [...array];
-    const item = result.splice(from, 1)[0];
-    result.splice(to, 0, item);
-    return result;
-  };
+  const { getDragProps } = useDragAndDrop({
+    onReorder: handleReorder,
+    canDrag: (index) => isEditing && index < cards.length,
+    onError: (error) => {
+      console.error('Drag and drop error:', error);
+    }
+  });
 
   // Get grid classes based on layout settings
   const getGridClasses = () => {
@@ -192,35 +144,36 @@ export function DragDropCardGrid({
   // If no cards and children provided, render children (for legacy support)
   if (cards.length === 0 && children) {
     return (
-      <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'}`}>
-        {children}
-      </div>
+      <ErrorBoundary>
+        <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'}`}>
+          {children}
+        </div>
+      </ErrorBoundary>
     );
   }
 
   return (
-    <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'} transition-colors`}>
-      {cards.map((card, index) => (
-        <DraggableCard
-          key={card.id}
-          config={card}
-          index={index}
-          sectionId={sectionId}
-          isEditing={isEditing}
-          onCardUpdate={onCardUpdate}
-          onCardDelete={onCardDelete}
-          layout={layout}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          onDragOver={handleDragOver}
-          draggedIndex={draggedIndex}
-        />
-      ))}
-      {children && (
-        <div className="contents">
-          {children}
-        </div>
-      )}
-    </div>
+    <ErrorBoundary>
+      <div className={`${getGridClasses()} ${layout.cardSize || 'card-normal'} transition-colors`}>
+        {cards.map((card, index) => (
+          <DraggableCard
+            key={card.id}
+            config={card}
+            index={index}
+            sectionId={sectionId}
+            isEditing={isEditing}
+            onCardUpdate={onCardUpdate}
+            onCardDelete={onCardDelete}
+            layout={layout}
+            dragProps={getDragProps(index)}
+          />
+        ))}
+        {children && (
+          <div className="contents">
+            {children}
+          </div>
+        )}
+      </div>
+    </ErrorBoundary>
   );
 }
