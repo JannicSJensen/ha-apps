@@ -465,6 +465,25 @@ export function useHAEntityRegistry() {
   return { entityRegistry, loading };
 }
 
+// React hook for calling Home Assistant services
+export function useHAService() {
+  const callService = async (
+    domain: string,
+    service: string,
+    entityId?: string,
+    serviceData?: Record<string, any>
+  ) => {
+    if (!connection) {
+      throw new Error('Not connected to Home Assistant');
+    }
+
+    const target = entityId ? { entity_id: entityId } : undefined;
+    return callHAService(domain, service, serviceData, target);
+  };
+
+  return { callService };
+}
+
 // Function to call a Home Assistant service
 export async function callHAService(
   domain: string,

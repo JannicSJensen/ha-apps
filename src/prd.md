@@ -31,7 +31,68 @@
    - Success criteria: Users can control devices with minimal clicks/taps
    - Enhanced device support: Includes fans with speed control, covers with position feedback, and comprehensive sensor monitoring
 
-3. **Card Customization & Drag-and-Drop**
+3. **Room-Specific Dashboards**
+   - Functionality: Detailed dashboards for each room/area showing all devices and controls
+   - Purpose: Provide comprehensive room-based device management and environmental monitoring
+   - Success criteria: Users can navigate to room dashboards and control all room devices from one interface
+   - Features:
+     - Room header with device count and quick actions
+     - Device overview cards showing all device types in the room
+     - Environmental monitoring (temperature, humidity, air quality, lighting)
+     - Quick action buttons for common room operations (all lights on/off, temperature control, etc.)
+     - Room routines (morning, night, away mode) with customizable actions
+     - Tabbed interface for devices, environment, security, and automation
+     - Real-time activity feed showing recent device changes
+
+4. **Comprehensive Device Controls**
+   - Functionality: Advanced controls for each device type with appropriate interfaces
+   - Purpose: Provide specialized control interfaces optimized for each device type
+   - Success criteria: All device types have appropriate controls with visual feedback
+   - Device Types:
+     - Lights: On/off, brightness, color modes with visual feedback
+     - Climate: Temperature control, mode switching, current vs target display
+     - Switches: Simple on/off with power consumption display
+     - Locks: Lock/unlock with security status and battery level
+     - Fans: Speed control, preset modes, on/off switching
+     - Sensors: Real-time value display with units and device class icons
+     - Cameras: Live stream preview with start/stop controls
+     - Covers: Position control, open/close/stop actions
+
+5. **Room Quick Actions & Routines**
+   - Functionality: Pre-defined and custom actions for entire rooms
+   - Purpose: Enable users to control multiple devices with single actions
+   - Success criteria: Users can execute room-wide actions quickly and reliably
+   - Features:
+     - Quick actions: All lights on/off, comfortable temperature, fan control, security lock
+     - Room routines: Morning (lights + temperature), Night (secure + dim), Away (secure + energy save)
+     - Custom routine creation with device selection and action configuration
+     - Visual feedback during execution with loading states and success/error messages
+
+6. **Room Automation System**
+   - Functionality: Create and manage room-specific automations with triggers and actions
+   - Purpose: Enable users to automate room behaviors based on time, sensors, or device states
+   - Success criteria: Users can create, modify, and manage automations for each room
+   - Features:
+     - Time-based triggers (schedule lights, temperature changes)
+     - Device state triggers (motion sensors, door contacts)
+     - Quick automation templates (morning lights, night security)
+     - Action selection from available room devices
+     - Enable/disable automation management
+     - Automation activity tracking and history
+
+7. **Environmental Monitoring**
+   - Functionality: Display environmental data from sensors in each room
+   - Purpose: Provide comprehensive environmental awareness for each space
+   - Success criteria: Users can monitor temperature, humidity, air quality, and lighting in real-time
+   - Features:
+     - Temperature monitoring with comfort status indicators
+     - Humidity tracking with dry/comfortable/humid feedback
+     - Air quality monitoring with AQI ratings and color coding
+     - Light level measurement with brightness categories
+     - Power consumption tracking for energy awareness
+     - Historical trending for environmental data
+
+8. **Card Customization & Drag-and-Drop**
    - Functionality: Customize card titles, appearance, and reorder cards using drag-and-drop interface
    - Purpose: Allow users to personalize their dashboard layout and card presentation
    - Success criteria: Users can customize card titles, apply styles, and reorder cards intuitively

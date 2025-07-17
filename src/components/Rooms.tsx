@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { HouseLine, Lightbulb, Thermometer, LockKey, Fan, Plug, Camera, Sensor } from "@phosphor-icons/react";
+import { HouseLine, Lightbulb, Thermometer, LockKey, Fan, Plug, Camera, Sensor, ArrowRight } from "@phosphor-icons/react";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { RoomDashboard } from "./RoomDashboard";
 import { cn } from "@/lib/utils";
 
 interface AreaDevices {
@@ -65,11 +66,11 @@ const getDeviceDisplayName = (domain: string) => {
   }
 };
 
-function RoomCard({ area }: { area: AreaDevices }) {
+function RoomCard({ area, onEnterRoom }: { area: AreaDevices; onEnterRoom: (areaId: string) => void }) {
   const totalDevices = Object.values(area.devices).reduce((sum, devices) => sum + devices.length, 0);
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="hover:shadow-md transition-shadow group">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
           <HouseLine className="h-5 w-5 text-primary" />
@@ -80,7 +81,7 @@ function RoomCard({ area }: { area: AreaDevices }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 mb-4">
           {Object.entries(area.devices).map(([domain, devices]) => {
             if (devices.length === 0) return null;
             
@@ -96,10 +97,19 @@ function RoomCard({ area }: { area: AreaDevices }) {
           })}
         </div>
         
-        {totalDevices === 0 && (
+        {totalDevices === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">
             No devices found in this area
           </p>
+        ) : (
+          <Button 
+            onClick={() => onEnterRoom(area.areaId)}
+            className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
+            variant="outline"
+          >
+            Open Room Dashboard
+            <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+          </Button>
         )}
       </CardContent>
     </Card>
@@ -134,6 +144,7 @@ export function Rooms() {
   const { deviceRegistry, loading: deviceRegistryLoading } = useHADeviceRegistry();
   const { entityRegistry, loading: entityRegistryLoading } = useHAEntityRegistry();
   const [areaDevices, setAreaDevices] = useState<AreaDevices[]>([]);
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!areas || !entities || !deviceRegistry || !entityRegistry) return;
@@ -212,6 +223,16 @@ export function Rooms() {
 
   const isLoading = areasLoading || entitiesLoading || deviceRegistryLoading || entityRegistryLoading;
 
+  // If a room is selected, show the room dashboard
+  if (selectedAreaId) {
+    return (
+      <RoomDashboard 
+        areaId={selectedAreaId} 
+        onBack={() => setSelectedAreaId(null)} 
+      />
+    );
+  }
+
   if (!hasCredentials) {
     return (
       <div className="p-6">
@@ -285,7 +306,11 @@ export function Rooms() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {areaDevices.map((area) => (
-            <RoomCard key={area.areaId} area={area} />
+            <RoomCard 
+              key={area.areaId} 
+              area={area} 
+              onEnterRoom={setSelectedAreaId}
+            />
           ))}
         </div>
 
