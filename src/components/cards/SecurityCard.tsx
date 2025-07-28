@@ -6,15 +6,17 @@ import { useState, useEffect } from "react";
 import { useHAEntity, callHAService } from "@/lib/ha-service";
 
 interface SecurityCardProps {
-  name: string;
   entityId?: string;
+  title?: string;
+  name?: string;
   initialStatus?: "locked" | "unlocked";
   lastAction?: string;
 }
 
 export function SecurityCard({
-  name,
   entityId,
+  title,
+  name,
   initialStatus = "locked",
   lastAction = "2 hours ago"
 }: SecurityCardProps) {
@@ -73,7 +75,7 @@ export function SecurityCard({
     <Card className={`ha-card ${status === "unlocked" ? "border-destructive/30" : ""}`}>
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
         <CardTitle className="text-sm font-medium">
-          {name}
+          {title || name || (entityId ? entityId.split('.')[1].replace(/_/g, ' ') : 'Security')}
           {entityId && <span className="text-xs ml-1 opacity-50">{entityId}</span>}
         </CardTitle>
         {loading || entityLoading ? (

@@ -4,6 +4,7 @@ import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { SmartGroups } from "./SmartGroups";
 import { Rooms } from "./Rooms";
+import { EditableDashboard } from "./EditableDashboard";
 
 interface DashboardProps {
   activeSection: string;
@@ -17,17 +18,28 @@ export function Dashboard({ activeSection }: DashboardProps) {
       case "settings":
         return <Settings />;
       case "smart-groups":
-        return <SmartGroups />;
+        return (
+          <EditableDashboard sectionId="smart-groups" title="Smart Groups">
+            <SmartGroups />
+          </EditableDashboard>
+        );
       case "rooms":
-        return <Rooms />;
+        return (
+          <EditableDashboard sectionId="rooms" title="Rooms">
+            <Rooms />
+          </EditableDashboard>
+        );
       case "drag-drop-test":
       case "drag-drop-test-full":
-        return <DragDropTestSimple />;
+        return (
+          <EditableDashboard sectionId="drag-drop-test" title="Drag & Drop Test">
+            <DragDropTestSimple />
+          </EditableDashboard>
+        );
       case "overview":
         return (
-          <div className="p-4">
-            <h1 className="text-2xl font-bold mb-4">Home Assistant Dashboard</h1>
-            <div className="grid gap-4">
+          <EditableDashboard sectionId="overview" title="Home Assistant Dashboard">
+            <div className="grid gap-4 mt-6">
               <div className="bg-card rounded-lg p-4">
                 <h2 className="text-lg font-semibold mb-2">Welcome</h2>
                 <p className="text-muted-foreground">
@@ -38,23 +50,22 @@ export function Dashboard({ activeSection }: DashboardProps) {
                 <h2 className="text-lg font-semibold mb-2">Quick Actions</h2>
                 <p className="text-muted-foreground">
                   Navigate to different sections using the menu on the left. You can also edit the menu
-                  by enabling edit mode in the settings.
+                  by enabling edit mode in the settings. Click "Edit Page" to add cards and customize layouts.
                 </p>
               </div>
             </div>
-          </div>
+          </EditableDashboard>
         );
       default:
         return (
-          <div className="p-4">
-            <h1 className="text-2xl font-bold mb-4">Dashboard - {activeSection}</h1>
-            <div className="bg-card rounded-lg p-4">
-              <h2 className="text-lg font-semibold mb-2">Section: {activeSection}</h2>
+          <EditableDashboard sectionId={activeSection} title={`Dashboard - ${activeSection}`}>
+            <div className="bg-card rounded-lg p-4 mt-6">
+              <h2 className="text-lg font-semibold mb-2">Custom Dashboard</h2>
               <p className="text-muted-foreground">
-                This section is under development. Content will be added here soon.
+                This is a custom dashboard section. Use the "Edit Page" button to add Home Assistant cards and templates.
               </p>
             </div>
-          </div>
+          </EditableDashboard>
         );
     }
   };

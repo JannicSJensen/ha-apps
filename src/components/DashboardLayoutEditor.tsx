@@ -1,363 +1,281 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger,
-  DialogFooter,
-  DialogClose
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormDescription,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator
-} from "@/components/ui/dropdown-menu";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Sliders, LayoutIcon, Lightning } from "@phosphor-icons/react";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { useKV } from '@github/spark/hooks';
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
+import { Settings, Grid, Layout, Eye } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { NavItem } from "./Sidebar";
-import { DashboardLayoutSettings, defaultLayoutSettings, LayoutPreset } from "@/lib/types";
-
-const formSchema = z.object({
-  gridCols: z.object({
-    sm: z.coerce.number().min(1).max(4),
-    md: z.coerce.number().min(1).max(6),
-    lg: z.coerce.number().min(1).max(8),
-    xl: z.coerce.number().min(1).max(12),
-  }),
-  gapSize: z.enum(["small", "medium", "large"]),
-  cardSize: z.enum(["compact", "normal", "large"]),
-  showTitle: z.boolean(),
-});
+import { DashboardLayoutSettings, defaultLayoutSettings } from "../lib/types";
 
 interface DashboardLayoutEditorProps {
-  section: string;
+  sectionId: string;
+  currentLayout: DashboardLayoutSettings;
+  onLayoutUpdate: (layout: DashboardLayoutSettings) => void;
+  children: React.ReactNode;
 }
 
-export function DashboardLayoutEditor({ section }: DashboardLayoutEditorProps) {
+export function DashboardLayoutEditor({ 
+  sectionId, 
+  currentLayout, 
+  onLayoutUpdate, 
+  children 
+}: DashboardLayoutEditorProps) {
   const [open, setOpen] = useState(false);
-  const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", []);
-  const [layoutPresets] = useKV<LayoutPreset[]>("layout-presets", []);
-  
-  // Find the active menu item
-  const activeMenuItem = navItems.find(item => item.id === section);
-  const currentSettings = activeMenuItem?.layoutSettings || defaultLayoutSettings;
+  const [localLayout, setLocalLayout] = useState<DashboardLayoutSettings>(
+    { ...defaultLayoutSettings, ...currentLayout }
+  );
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      gridCols: currentSettings.gridCols,
-      gapSize: currentSettings.gapSize,
-      cardSize: currentSettings.cardSize,
-      showTitle: currentSettings.showTitle,
+  const handleSave = () => {
+    onLayoutUpdate(localLayout);
+    toast.success("Layout settings updated");
+    setOpen(false);
+  };
+
+  const handleReset = () => {
+    setLocalLayout(defaultLayoutSettings);
+    toast.success("Layout reset to defaults");
+  };
+
+  const updateLayout = (updates: Partial<DashboardLayoutSettings>) => {
+    setLocalLayout(prev => ({ ...prev, ...updates }));
+  };
+
+  const presetLayouts = [
+    {
+      name: "Compact Grid",
+      description: "Dense layout with small cards",
+      settings: {
+        ...defaultLayoutSettings,
+        gridCols: { sm: 1, md: 3, lg: 4, xl: 6 },
+        gapSize: 'small' as const,
+        cardSize: 'compact' as const,
+        showTitle: false
+      }
     },
-  });
+    {
+      name: "Comfortable",
+      description: "Balanced spacing and readability", 
+      settings: defaultLayoutSettings
+    },
+    {
+      name: "Spacious",
+      description: "Large cards with generous spacing",
+      settings: {
+        ...defaultLayoutSettings,
+        gridCols: { sm: 1, md: 2, lg: 2, xl: 3 },
+        gapSize: 'large' as const,
+        cardSize: 'large' as const
+      }
+    }
+  ];
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    // Update the menu item with new layout settings
-    setNavItems(current => 
-      current.map(item => 
-        item.id === section 
-          ? { ...item, layoutSettings: values as DashboardLayoutSettings }
-          : item
-      )
-    );
-
-    toast.success(`Updated layout settings for ${activeMenuItem?.title || section}`);
-    setOpen(false);
-  };
-  
-  // Apply a layout preset to the current dashboard
-  const applyPreset = (preset: LayoutPreset) => {
-    // Update form values
-    form.reset({
-      gridCols: preset.settings.gridCols,
-      gapSize: preset.settings.gapSize,
-      cardSize: preset.settings.cardSize,
-      showTitle: preset.settings.showTitle,
-    });
-    
-    // Update the menu item immediately
-    setNavItems(current => 
-      current.map(item => 
-        item.id === section 
-          ? { ...item, layoutSettings: preset.settings }
-          : item
-      )
-    );
-    
-    toast.success(`Applied "${preset.name}" layout to this dashboard`);
-    setOpen(false);
-  };
+  const getGridPreview = (cols: { sm: number; md: number; lg: number; xl: number }) => (
+    <div className="flex gap-1">
+      <div className="text-xs text-muted-foreground">
+        {cols.sm}|{cols.md}|{cols.lg}|{cols.xl}
+      </div>
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon">
-              <Sliders className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setOpen(true)}>
-              <Sliders className="h-4 w-4 mr-2" />
-              Customize Layout
-            </DropdownMenuItem>
-            
-            {layoutPresets.length > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                  Apply Layout Preset
-                </div>
-                {layoutPresets.map(preset => (
-                  <DropdownMenuItem 
-                    key={preset.id}
-                    onClick={() => applyPreset(preset)}
-                  >
-                    <Lightning className="h-4 w-4 mr-2" />
-                    {preset.name}
-                  </DropdownMenuItem>
-                ))}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[550px]">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-auto">
         <DialogHeader>
-          <DialogTitle>Dashboard Layout Settings</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Layout className="w-5 h-5" />
+            Dashboard Layout Settings
+          </DialogTitle>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="cardSize"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Card Size</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="compact">Compact</SelectItem>
-                          <SelectItem value="normal">Normal</SelectItem>
-                          <SelectItem value="large">Large</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="gapSize"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Gap Size</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="small">Small</SelectItem>
-                          <SelectItem value="medium">Medium</SelectItem>
-                          <SelectItem value="large">Large</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={form.control}
-                name="showTitle"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-                    <div className="space-y-0.5">
-                      <FormLabel>Show Dashboard Title</FormLabel>
-                      <FormDescription>
-                        Display the section title at the top of the dashboard
-                      </FormDescription>
+
+        <div className="space-y-6">
+          {/* Quick Presets */}
+          <div className="space-y-3">
+            <Label className="text-base font-semibold">Quick Presets</Label>
+            <div className="grid grid-cols-1 gap-2">
+              {presetLayouts.map((preset) => (
+                <Card
+                  key={preset.name}
+                  className="cursor-pointer hover:bg-secondary/50 transition-colors"
+                  onClick={() => setLocalLayout(preset.settings)}
+                >
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="font-medium text-sm">{preset.name}</div>
+                        <div className="text-xs text-muted-foreground">{preset.description}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {getGridPreview(preset.settings.gridCols)}
+                        <Badge variant="outline" className="text-xs">
+                          {preset.settings.cardSize}
+                        </Badge>
+                      </div>
                     </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              
-              <div className="space-y-2">
-                <FormLabel>Columns per screen size</FormLabel>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <FormField
-                    control={form.control}
-                    name="gridCols.sm"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Small (Mobile)</FormLabel>
-                        <FormControl>
-                          <Select 
-                            onValueChange={field.onChange} 
-                            value={String(field.value)}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {[1, 2].map(num => (
-                                <SelectItem key={num} value={String(num)}>{num}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="gridCols.md"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Medium (Tablet)</FormLabel>
-                        <FormControl>
-                          <Select 
-                            onValueChange={field.onChange} 
-                            value={String(field.value)}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {[1, 2, 3].map(num => (
-                                <SelectItem key={num} value={String(num)}>{num}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="gridCols.lg"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Large (Desktop)</FormLabel>
-                        <FormControl>
-                          <Select 
-                            onValueChange={field.onChange} 
-                            value={String(field.value)}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {[2, 3, 4].map(num => (
-                                <SelectItem key={num} value={String(num)}>{num}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="gridCols.xl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Large (Wide)</FormLabel>
-                        <FormControl>
-                          <Select 
-                            onValueChange={field.onChange} 
-                            value={String(field.value)}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {[2, 3, 4, 5, 6].map(num => (
-                                <SelectItem key={num} value={String(num)}>{num}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Grid Columns */}
+          <div className="space-y-4">
+            <Label className="text-base font-semibold">Grid Columns</Label>
+            <div className="grid grid-cols-2 gap-4">
+              {Object.entries(localLayout.gridCols).map(([breakpoint, cols]) => (
+                <div key={breakpoint} className="space-y-2">
+                  <Label className="text-sm capitalize">
+                    {breakpoint} ({breakpoint === 'sm' ? '640px+' : 
+                       breakpoint === 'md' ? '768px+' : 
+                       breakpoint === 'lg' ? '1024px+' : '1280px+'})
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Slider
+                      value={[cols]}
+                      onValueChange={([value]) => updateLayout({
+                        gridCols: { ...localLayout.gridCols, [breakpoint]: value }
+                      })}
+                      min={1}
+                      max={8}
+                      step={1}
+                      className="flex-1"
+                    />
+                    <span className="text-sm font-mono w-6">{cols}</span>
+                  </div>
                 </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Card Settings */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Card Size</Label>
+              <Select
+                value={localLayout.cardSize}
+                onValueChange={(value: 'compact' | 'normal' | 'large') => 
+                  updateLayout({ cardSize: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact</SelectItem>
+                  <SelectItem value="normal">Normal</SelectItem>
+                  <SelectItem value="large">Large</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Gap Size</Label>
+              <Select
+                value={localLayout.gapSize}
+                onValueChange={(value: 'small' | 'medium' | 'large') => 
+                  updateLayout({ gapSize: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="small">Small</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="large">Large</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Additional Options */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label>Show Card Titles</Label>
+                <div className="text-sm text-muted-foreground">
+                  Display titles on all cards by default
+                </div>
+              </div>
+              <Switch
+                checked={localLayout.showTitle}
+                onCheckedChange={(checked) => updateLayout({ showTitle: checked })}
+              />
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div className="space-y-3">
+            <Label className="text-base font-semibold flex items-center gap-2">
+              <Eye className="w-4 h-4" />
+              Layout Preview
+            </Label>
+            <div className="border rounded-lg p-4 bg-muted/20">
+              <div className={`
+                grid ${localLayout.gapSize === 'small' ? 'gap-2' : localLayout.gapSize === 'large' ? 'gap-6' : 'gap-4'}
+                ${localLayout.gridCols.sm === 1 ? 'grid-cols-1' : localLayout.gridCols.sm === 2 ? 'grid-cols-2' : 'grid-cols-1'}
+                ${localLayout.gridCols.md === 1 ? 'md:grid-cols-1' : 
+                  localLayout.gridCols.md === 2 ? 'md:grid-cols-2' : 
+                  localLayout.gridCols.md === 3 ? 'md:grid-cols-3' : 
+                  localLayout.gridCols.md === 4 ? 'md:grid-cols-4' : 'md:grid-cols-2'}
+                ${localLayout.gridCols.lg === 1 ? 'lg:grid-cols-1' : 
+                  localLayout.gridCols.lg === 2 ? 'lg:grid-cols-2' : 
+                  localLayout.gridCols.lg === 3 ? 'lg:grid-cols-3' : 
+                  localLayout.gridCols.lg === 4 ? 'lg:grid-cols-4' : 
+                  localLayout.gridCols.lg === 5 ? 'lg:grid-cols-5' : 
+                  localLayout.gridCols.lg === 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-3'}
+                ${localLayout.gridCols.xl === 1 ? 'xl:grid-cols-1' : 
+                  localLayout.gridCols.xl === 2 ? 'xl:grid-cols-2' : 
+                  localLayout.gridCols.xl === 3 ? 'xl:grid-cols-3' : 
+                  localLayout.gridCols.xl === 4 ? 'xl:grid-cols-4' : 
+                  localLayout.gridCols.xl === 5 ? 'xl:grid-cols-5' : 
+                  localLayout.gridCols.xl === 6 ? 'xl:grid-cols-6' : 
+                  localLayout.gridCols.xl === 7 ? 'xl:grid-cols-7' : 
+                  localLayout.gridCols.xl === 8 ? 'xl:grid-cols-8' : 'xl:grid-cols-4'}
+              `}>
+                {[1, 2, 3, 4, 5, 6].slice(0, Math.max(...Object.values(localLayout.gridCols))).map((i) => (
+                  <Card 
+                    key={i} 
+                    className={`${localLayout.cardSize === 'compact' ? 'h-16' : 
+                                 localLayout.cardSize === 'large' ? 'h-24' : 'h-20'}`}
+                  >
+                    <CardContent className="p-2 flex items-center justify-center">
+                      <div className="text-center">
+                        {localLayout.showTitle && (
+                          <div className="text-xs font-medium mb-1">Card {i}</div>
+                        )}
+                        <div className="text-xs text-muted-foreground">
+                          {localLayout.cardSize}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
             </div>
-            
-            <DialogFooter className="gap-2 sm:gap-0">
-              {layoutPresets.length > 0 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" className="mr-auto">
-                      <LayoutIcon className="h-4 w-4 mr-2" />
-                      Apply Preset
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {layoutPresets.map(preset => (
-                      <DropdownMenuItem 
-                        key={preset.id}
-                        onClick={() => applyPreset(preset)}
-                      >
-                        {preset.name}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              <DialogClose asChild>
-                <Button type="button" variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button type="submit">Save Layout</Button>
-            </DialogFooter>
-          </form>
-        </Form>
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-between">
+            <Button variant="outline" onClick={handleReset}>
+              Reset to Default
+            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSave}>
+                Apply Layout
+              </Button>
+            </div>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

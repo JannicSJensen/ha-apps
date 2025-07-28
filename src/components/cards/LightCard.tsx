@@ -7,14 +7,15 @@ import { LightbulbFilament, ArrowsClockwise } from "@phosphor-icons/react";
 import { useHAEntity, callHAService } from "@/lib/ha-service";
 
 interface LightCardProps {
-  name: string;
   entityId?: string;
+  title?: string;
+  name?: string;
   icon?: string;
   initialState?: boolean;
   initialBrightness?: number;
 }
 
-export function LightCard({ name, entityId, initialState = false, initialBrightness = 50 }: LightCardProps) {
+export function LightCard({ entityId, title, name, initialState = false, initialBrightness = 50 }: LightCardProps) {
   const { entity, loading: entityLoading } = entityId ? useHAEntity(entityId) : { entity: null, loading: false };
   const [isOn, setIsOn] = useState(initialState);
   const [brightness, setBrightness] = useState(initialBrightness);
@@ -81,7 +82,7 @@ export function LightCard({ name, entityId, initialState = false, initialBrightn
     <Card className={`ha-card ${isOn ? 'border-accent/30' : ''}`}>
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
         <CardTitle className="text-sm font-medium">
-          {name}
+          {title || name || (entityId ? entityId.split('.')[1].replace(/_/g, ' ') : 'Light')}
           {entityId && <span className="text-xs ml-1 opacity-50">{entityId}</span>}
         </CardTitle>
         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" disabled={loading || entityLoading}>

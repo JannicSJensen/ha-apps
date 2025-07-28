@@ -6,18 +6,20 @@ import { Thermometer, Snowflake, Fire, ArrowUp, ArrowDown, ArrowsClockwise } fro
 import { useHAEntity, callHAService } from "@/lib/ha-service";
 
 interface ClimateCardProps {
-  name: string;
   entityId?: string;
-  currentTemp: number;
+  title?: string;
+  name?: string;
+  currentTemp?: number;
   targetTemp?: number;
   unit?: "C" | "F";
   humidity?: number;
 }
 
 export function ClimateCard({
-  name,
   entityId,
-  currentTemp,
+  title,
+  name,
+  currentTemp = 20,
   targetTemp = 21,
   unit = "C",
   humidity = 45
@@ -104,7 +106,7 @@ export function ClimateCard({
     <Card className="ha-card">
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
         <CardTitle className="text-sm font-medium">
-          {name}
+          {title || name || (entityId ? entityId.split('.')[1].replace(/_/g, ' ') : 'Climate')}
           {entityId && <span className="text-xs ml-1 opacity-50">{entityId}</span>}
         </CardTitle>
         {loading || entityLoading ? (
