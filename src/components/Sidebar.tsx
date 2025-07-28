@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { useCallback } from "react";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { MenuItemEditor } from "./MenuItemEditor";
 
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 
@@ -71,63 +72,63 @@ const defaultNavItems: NavItem[] = [
     title: "Smart Groups",
     iconName: "MagicWand",
     id: "smart-groups",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Rooms",
     iconName: "HouseLine",
     id: "rooms",
-    editable: false,
+    editable: true,
     dashboardType: 'rooms'
   },
   {
     title: "Device Discovery",
     iconName: "Sparkle",
     id: "device-discovery",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Smart Grouping",
     iconName: "Brain",
     id: "intelligent-grouping",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Analytics",
     iconName: "PresentationChart",
     id: "device-analytics",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Lights",
     iconName: "LightbulbFilament",
     id: "lights",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Climate",
     iconName: "Thermometer",
     id: "climate",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Security",
     iconName: "Lock",
     id: "security",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Templates",
     iconName: "SquaresFour",
     id: "templates",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
@@ -176,14 +177,14 @@ const defaultNavItems: NavItem[] = [
     title: "Drag & Drop Test",
     iconName: "MagicWand",
     id: "drag-drop-test",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
     title: "Full Drag Test",
     iconName: "MagicWand",
     id: "drag-drop-test-full",
-    editable: false,
+    editable: true,
     dashboardType: 'default'
   },
   {
@@ -237,22 +238,28 @@ function DraggableItem({
     // Core sections that should never be deleted
     const coreSections = ['overview', 'settings'];
     const allowDeletion = !coreSections.includes(item.id);
+    const allowEditing = item.editable !== false; // Allow editing unless explicitly false
     
-    return allowDeletion ? (
+    return (
       <div className="ml-auto flex gap-1 items-center">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="h-6 w-6 text-muted-foreground hover:text-destructive"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove(item.id);
-          }}
-        >
-          <Trash className="h-3 w-3" />
-        </Button>
+        {allowEditing && (
+          <MenuItemEditor item={item} />
+        )}
+        {allowDeletion && (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-6 w-6 text-muted-foreground hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove(item.id);
+            }}
+          >
+            <Trash className="h-3 w-3" />
+          </Button>
+        )}
       </div>
-    ) : null;
+    );
   };
 
   return (

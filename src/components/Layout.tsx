@@ -67,7 +67,7 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
                       <p className="text-xs max-w-[280px]">
-                        Drag menu items to reorder them. Click the trash icon to delete items (including built-in ones except Overview and Settings). Custom dashboards can use any Home Assistant entities.
+                        Drag menu items to reorder them. Click the pencil icon to rename items. Click the trash icon to delete items (including built-in ones except Overview and Settings). Custom dashboards can use any Home Assistant entities.
                       </p>
                     </TooltipContent>
                   </Tooltip>

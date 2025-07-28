@@ -122,15 +122,17 @@
    - Visual Organization: Displays devices grouped by room with device type categorization (lights, climate, locks, fans, switches, cameras, sensors)
 
 7. **Menu Customization**
-   - Functionality: Add, remove, and edit navigation menu items
+   - Functionality: Add, remove, edit, and rename navigation menu items
    - Purpose: Allow users to customize dashboard sections based on their needs
-   - Success criteria: Users can create custom navigation items and remove unwanted ones
+   - Success criteria: Users can create custom navigation items, rename existing ones, and remove unwanted ones
    - Menu editor: Visual interface for adding new menu items with custom icons
-   - Persistence: Custom menu structure saved between sessions
+   - Menu item renaming: Edit existing menu item titles and icons through inline editor
+   - Persistence: Custom menu structure and names saved between sessions
    - Drag-and-drop reordering: Intuitive drag interface for reordering menu items using @dnd-kit
    - Visual feedback: Clear visual indicators when dragging and dropping menu items
    - Dashboard types: Each menu item can have its own dashboard type (default, rooms, or custom)
    - Menu item deletion: Ability to delete any menu item except core system items (Overview, Settings)
+   - Edit mode controls: Pencil icon for renaming, trash icon for deletion, all accessible in edit mode
 
 8. **Dashboard Layout Settings**
    - Functionality: Customize the layout of each dashboard section independently
