@@ -146,7 +146,10 @@ export interface SmartGroup {
 export interface CardConfig {
   id: string;
   entityId: string;
-  cardType: 'light' | 'climate' | 'security' | 'sensor' | 'media' | 'camera' | 'alarm' | 'cover' | 'vacuum' | 'weather';
+  cardType: 'light' | 'climate' | 'security' | 'sensor' | 'media' | 'camera' | 'alarm' | 'cover' | 'vacuum' | 'weather' | 
+            'thermostat' | 'area' | 'battery' | 'button' | 'climate-controls' | 'entity' | 'entry-controls' | 
+            'fan-controls' | 'garbage-collection' | 'grid' | 'lock' | 'person' | 'picture-entity' | 'row' | 'sidebar' | 
+            'switch' | 'trigger' | 'unavailable' | 'weather-forecast' | 'iframe';
   position: number;
   customTitle?: string;
   customProps?: Record<string, any>;
