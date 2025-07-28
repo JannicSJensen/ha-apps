@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardGrid } from "./cards/CardGrid";
-import { Pencil, Trash2, Save, X } from "@phosphor-icons/react";
+import { EntityBrowser } from "./EntityBrowser";
+import { Pencil, Trash2, Save, X, MagnifyingGlass } from "@phosphor-icons/react";
 import { useKV } from '@github/spark/hooks';
 import { CardConfig } from "@/lib/types";
 import { useHAEntities } from "@/lib/ha-service";
@@ -36,6 +37,7 @@ interface CardEditorProps {
   currentTitle?: string;
   onSave: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onDelete: (cardId: string) => void;
+  onEntityChange?: (cardId: string, newEntityId: string) => void;
   triggerButton?: React.ReactNode;
 }
 
@@ -70,27 +72,37 @@ export function CardEditor({
   currentTitle,
   onSave, 
   onDelete,
+  onEntityChange,
   triggerButton 
 }: CardEditorProps) {
   const [open, setOpen] = useState(false);
   const [selectedCardType, setSelectedCardType] = useState(currentCardType);
   const [customTitle, setCustomTitle] = useState(currentTitle || '');
+  const [selectedEntityId, setSelectedEntityId] = useState(entityId);
   const [activeTab, setActiveTab] = useState('all');
   const { entities } = useHAEntities();
   
   // Get entity information
-  const entity = entities?.[entityId];
-  const entityName = entity?.attributes?.friendly_name || entityId;
+  const entity = entities?.[selectedEntityId];
+  const entityName = entity?.attributes?.friendly_name || selectedEntityId;
   
   useEffect(() => {
     if (open) {
       setSelectedCardType(currentCardType);
       setCustomTitle(currentTitle || '');
+      setSelectedEntityId(entityId);
     }
-  }, [open, currentCardType, currentTitle]);
+  }, [open, currentCardType, currentTitle, entityId]);
 
   const handleSave = () => {
-    onSave(cardId, selectedCardType, customTitle.trim() || undefined);
+    // If entity ID has changed, call the onEntityChange callback if provided
+    if (selectedEntityId !== entityId && onEntityChange) {
+      onEntityChange(cardId, selectedEntityId);
+    }
+    
+    onSave(cardId, selectedCardType, customTitle.trim() || undefined, {
+      entityId: selectedEntityId
+    });
     setOpen(false);
     toast.success('Card updated successfully');
   };
@@ -106,11 +118,11 @@ export function CardEditor({
     
     switch (cardType) {
       case 'light':
-        return <LightCard name={displayName} entityId={entityId} />;
+        return <LightCard name={displayName} entityId={selectedEntityId} />;
       case 'climate':
-        return <ClimateTemplateCard name={displayName} entityId={entityId} currentTemp={21} />;
+        return <ClimateTemplateCard name={displayName} entityId={selectedEntityId} currentTemp={21} />;
       case 'security':
-        return <SecurityCard name={displayName} entityId={entityId} />;
+        return <SecurityCard name={displayName} entityId={selectedEntityId} />;
       case 'sensor':
         return <SensorCard name={displayName} icon="temperature" initialValue={24.5} unit="°C" />;
       case 'media':
@@ -126,7 +138,7 @@ export function CardEditor({
       case 'weather':
         return <WeatherCard name={displayName} />;
       default:
-        return <LightCard name={displayName} entityId={entityId} />;
+        return <LightCard name={displayName} entityId={selectedEntityId} />;
     }
   };
 
@@ -161,10 +173,38 @@ export function CardEditor({
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Leave empty to use entity's friendly name
+                </p>
+              </div>
+
+              <div>
+                <Label>Entity ID</Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={selectedEntityId}
+                    onChange={(e) => setSelectedEntityId(e.target.value)}
+                    placeholder="e.g., light.living_room"
+                    className="flex-1"
+                  />
+                  <EntityBrowser
+                    onSelect={setSelectedEntityId}
+                    selectedEntityId={selectedEntityId}
+                    title="Browse Home Assistant Entities"
+                    triggerButton={
+                      <Button variant="outline" size="sm">
+                        <MagnifyingGlass className="h-4 w-4" />
+                      </Button>
+                    }
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Current: {entityName}
+                </p>
               </div>
               
               <div>
-                <Label>Current Card Type</Label>
+                <Label>Card Type</Label>
                 <Select value={selectedCardType} onValueChange={setSelectedCardType}>
                   <SelectTrigger>
                     <SelectValue />
@@ -177,6 +217,9 @@ export function CardEditor({
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Choose the best card template for this entity
+                </p>
               </div>
             </div>
             

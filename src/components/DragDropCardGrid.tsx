@@ -14,6 +14,7 @@ interface DragDropCardGridProps {
   onCardUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onCardDelete: (cardId: string) => void;
   onCardReorder: (cards: CardConfig[]) => void;
+  onEntityChange?: (cardId: string, newEntityId: string) => void;
   children?: ReactNode;
 }
 
@@ -24,6 +25,7 @@ interface DraggableCardProps {
   isEditing: boolean;
   onCardUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onCardDelete: (cardId: string) => void;
+  onEntityChange?: (cardId: string, newEntityId: string) => void;
   layout: LayoutSettings;
   dragProps: any;
 }
@@ -34,7 +36,8 @@ function DraggableCard({
   sectionId, 
   isEditing, 
   onCardUpdate, 
-  onCardDelete, 
+  onCardDelete,
+  onEntityChange, 
   layout,
   dragProps
 }: DraggableCardProps) {
@@ -58,6 +61,7 @@ function DraggableCard({
           isEditing={isEditing}
           onUpdate={onCardUpdate}
           onDelete={onCardDelete}
+          onEntityChange={onEntityChange}
           isDragging={isDragging}
           dragHandleProps={isEditing ? { 
             className: "card-drag-handle",
@@ -89,6 +93,7 @@ export function DragDropCardGrid({
   onCardUpdate,
   onCardDelete,
   onCardReorder,
+  onEntityChange,
   children
 }: DragDropCardGridProps) {
   // Reorder function for drag and drop
@@ -164,6 +169,7 @@ export function DragDropCardGrid({
             isEditing={isEditing}
             onCardUpdate={onCardUpdate}
             onCardDelete={onCardDelete}
+            onEntityChange={onEntityChange}
             layout={layout}
             dragProps={getDragProps(index)}
           />

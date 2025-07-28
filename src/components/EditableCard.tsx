@@ -3,7 +3,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Pencil, GripVertical } from "@phosphor-icons/react";
 import { CardEditor } from "./CardEditor";
-import { CardTitleEditor } from "./CardTitleEditor";
 import { CardConfig } from "@/lib/types";
 import { useHAEntities } from "@/lib/ha-service";
 
@@ -28,6 +27,7 @@ interface EditableCardProps {
   isEditing: boolean;
   onUpdate: (cardId: string, cardType: string, customTitle?: string, customProps?: Record<string, any>) => void;
   onDelete: (cardId: string) => void;
+  onEntityChange?: (cardId: string, newEntityId: string) => void;
   onReorder?: (cardId: string, direction: 'up' | 'down') => void;
   isDragging?: boolean;
   dragHandleProps?: any; // DnD Kit drag handle props
@@ -39,6 +39,7 @@ export function EditableCard({
   isEditing,
   onUpdate,
   onDelete,
+  onEntityChange,
   onReorder,
   isDragging = false,
   dragHandleProps
@@ -181,13 +182,15 @@ export function EditableCard({
         {/* Edit overlay */}
         <div className="absolute inset-0 bg-black/10 backdrop-blur-sm rounded-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity">
           <div className="absolute top-2 right-12 flex items-center gap-1">
-            <CardTitleEditor
+            <CardEditor
               cardId={config.id}
-              currentTitle={config.customTitle}
-              currentCardType={config.cardType}
+              sectionId={sectionId}
               entityId={config.entityId}
+              currentCardType={config.cardType}
+              currentTitle={config.customTitle}
               onSave={onUpdate}
               onDelete={onDelete}
+              onEntityChange={onEntityChange}
               triggerButton={
                 <Button
                   variant="ghost"

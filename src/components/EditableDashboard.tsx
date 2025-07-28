@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { DashboardConfig, CardConfig, DashboardLayoutSettings, defaultLayoutSettings } from "../lib/types";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { CardTemplateManagerDialog } from "./CardTemplateManager";
+import { CardEditor } from "./CardEditor";
 import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
 
 // Import available card templates
@@ -278,6 +279,21 @@ export function EditableDashboard({ sectionId, title, children }: EditableDashbo
     setDashboardConfig(updatedConfig);
   };
 
+  const handleEntityChange = (cardId: string, newEntityId: string) => {
+    const updatedConfig = {
+      ...dashboardConfig,
+      [sectionId]: {
+        ...currentConfig,
+        cards: currentConfig.cards.map(card => 
+          card.id === cardId ? { ...card, entityId: newEntityId } : card
+        )
+      }
+    };
+
+    setDashboardConfig(updatedConfig);
+    toast.success("Card entity updated");
+  };
+
   const handleCardReorder = (dragIndex: number, hoverIndex: number) => {
     const cards = [...currentConfig.cards];
     const draggedCard = cards[dragIndex];
@@ -343,6 +359,31 @@ export function EditableDashboard({ sectionId, title, children }: EditableDashbo
           <>
             <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
               <div className="flex gap-1">
+                <CardEditor
+                  cardId={card.id}
+                  sectionId={sectionId}
+                  entityId={card.entityId}
+                  currentCardType={card.cardType}
+                  currentTitle={card.customTitle}
+                  onSave={(cardId, cardType, customTitle, customProps) => {
+                    handleUpdateCard(cardId, { 
+                      cardType: cardType as any, 
+                      customTitle, 
+                      customProps 
+                    });
+                  }}
+                  onDelete={() => handleRemoveCard(card.id)}
+                  onEntityChange={handleEntityChange}
+                  triggerButton={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-6 w-6 p-0"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                    </Button>
+                  }
+                />
                 <CardTemplateManagerDialog
                   card={card}
                   onUpdate={(updates) => handleUpdateCard(card.id, updates)}
@@ -355,19 +396,6 @@ export function EditableDashboard({ sectionId, title, children }: EditableDashbo
                     <Settings className="w-3 h-3" />
                   </Button>
                 </CardTemplateManagerDialog>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-6 w-6 p-0"
-                  onClick={() => {
-                    const newTitle = prompt("Enter new title:", card.customTitle || "");
-                    if (newTitle !== null) {
-                      handleUpdateCard(card.id, { customTitle: newTitle });
-                    }
-                  }}
-                >
-                  <Edit3 className="w-3 h-3" />
-                </Button>
                 <Button
                   size="sm"
                   variant="outline"
