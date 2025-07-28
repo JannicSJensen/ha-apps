@@ -8,7 +8,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { toast } from "sonner";
 import { 
   MoonStars, Sun, PaintBrush, Check, Plus, Star, 
-  TrashSimple, PencilSimple, BookmarkSimple, LayoutIcon
+  TrashSimple, PencilSimple, BookmarkSimple, LayoutIcon, SquaresFour
 } from "@phosphor-icons/react";
 import { Separator } from "@/components/ui/separator";
 import { useHAConfig } from "@/lib/ha-service";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeSettings, ThemePreset } from "@/lib/types";
 import { LayoutPresets } from "./LayoutPresets";
+import { ThemedMenuSettings } from "./ThemedMenuSettings";
 
 // Theme options based on ha-component-kit ThemeProvider
 const themeOptions = [
@@ -390,6 +391,22 @@ export function Settings() {
       
       {/* Layout Presets */}
       <LayoutPresets />
+
+      {/* Themed Menu Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <SquaresFour className="h-5 w-5" />
+            Themed Menu Settings
+          </CardTitle>
+          <CardDescription>
+            Configure your navigation menu layout and organization
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemedMenuSettings />
+        </CardContent>
+      </Card>
 
       {/* Save Preset Dialog */}
       <Dialog open={showSavePresetDialog} onOpenChange={setShowSavePresetDialog}>

@@ -24,18 +24,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PencilSimple } from "@phosphor-icons/react";
+import { PencilSimple, Sparkle } from "@phosphor-icons/react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useKV } from '@github/spark/hooks';
 import { toast } from "sonner";
 import { NavItem, iconMap } from "./Sidebar";
+import { ThemedNamingSuggestions } from "./ThemedNamingSuggestions";
 
 const editFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
   iconName: z.string().min(1, "Icon is required"),
 });
+
+// Helper function to determine menu item category for themed naming
+function getMenuItemCategory(item: NavItem): 'device' | 'room' | 'feature' | 'system' {
+  const deviceKeywords = ['light', 'energy', 'switch', 'climate', 'fan', 'weather', 'security', 'lock', 'camera', 'water', 'garden', 'plant'];
+  const roomKeywords = ['room', 'bedroom', 'kitchen', 'bathroom', 'office', 'garage', 'living', 'dining'];
+  const featureKeywords = ['smart', 'group', 'discovery', 'analytics', 'automation', 'intelligent'];
+  const systemKeywords = ['overview', 'settings', 'template', 'dashboard', 'config'];
+
+  const titleLower = item.title.toLowerCase();
+  const idLower = item.id.toLowerCase();
+
+  if (deviceKeywords.some(keyword => titleLower.includes(keyword) || idLower.includes(keyword))) {
+    return 'device';
+  }
+  if (roomKeywords.some(keyword => titleLower.includes(keyword) || idLower.includes(keyword))) {
+    return 'room';
+  }
+  if (featureKeywords.some(keyword => titleLower.includes(keyword) || idLower.includes(keyword))) {
+    return 'feature';
+  }
+  if (systemKeywords.some(keyword => titleLower.includes(keyword) || idLower.includes(keyword))) {
+    return 'system';
+  }
+
+  return 'device'; // Default fallback
+}
 
 interface MenuItemEditorProps {
   item: NavItem;
@@ -110,7 +137,22 @@ export function MenuItemEditor({ item, onUpdate }: MenuItemEditorProps) {
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title</FormLabel>
+                  <FormLabel className="flex items-center justify-between">
+                    Title
+                    <ThemedNamingSuggestions
+                      currentName={field.value}
+                      onNameSelect={(name) => {
+                        field.onChange(name);
+                        form.setValue('title', name);
+                      }}
+                      category={getMenuItemCategory(item)}
+                      trigger={
+                        <Button variant="ghost" size="icon" className="h-6 w-6">
+                          <Sparkle className="h-3 w-3" />
+                        </Button>
+                      }
+                    />
+                  </FormLabel>
                   <FormControl>
                     <Input 
                       placeholder="Menu item title" 

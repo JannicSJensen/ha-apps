@@ -1,20 +1,10 @@
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { ThemePresetsQuickAccess } from "./ThemePresetsQuickAccess";
 import { LayoutPresetsQuickAccess } from "./LayoutPresetsQuickAccess";
-import { MenuEditor } from "./MenuEditor";
-import { Button } from "@/components/ui/button";
-import { PencilSimple, FloppyDiskBack, Info } from "@phosphor-icons/react";
-import { Sidebar } from "./Sidebar";
-import { toast } from "sonner";
 import { NotificationCenter } from "./NotificationCenter";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { MenuLayoutSwitcher } from "./MenuLayoutSwitcher";
 
 interface LayoutProps {
   sidebar: ReactNode;
@@ -24,19 +14,6 @@ interface LayoutProps {
 }
 
 export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProps) {
-  const [isEditingMenu, setIsEditingMenu] = useState(false);
-  
-  const handleEditToggle = () => {
-    if (isEditingMenu) {
-      // Exiting edit mode
-      toast.success("Menu changes saved");
-    } else {
-      // Entering edit mode
-      toast.info("Edit mode enabled. Create custom dashboards, delete menu items, and reorder by dragging.");
-    }
-    setIsEditingMenu(!isEditingMenu);
-  };
-
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       {/* Sidebar - 20% of the screen */}
@@ -51,56 +28,18 @@ export function Layout({ sidebar, children, onNavigate, activeItem }: LayoutProp
           </div>
         </div>
         
-        {/* Menu edit controls */}
-        <div className={`px-3 py-2 flex justify-between items-center ${isEditingMenu ? 'bg-muted' : ''}`}>
-          <h3 className="text-sm font-medium">Navigation</h3>
-          <div className="flex items-center gap-2">
-            {isEditingMenu && (
-              <>
-                <MenuEditor />
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-7 w-7">
-                        <Info className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      <p className="text-xs max-w-[280px]">
-                        Drag menu items to reorder them. Click the pencil icon to rename items. Click the trash icon to delete items (including built-in ones except Overview and Settings). Custom dashboards can use any Home Assistant entities.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </>
-            )}
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-8 w-8"
-              onClick={handleEditToggle}
-            >
-              {isEditingMenu ? (
-                <FloppyDiskBack className="h-4 w-4" />
-              ) : (
-                <PencilSimple className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-        </div>
-        
-        <ScrollArea className="h-[calc(100vh-7rem)] sidebar-menu">
-          {isEditingMenu && onNavigate && activeItem ? (
-            <Sidebar 
+        <div className="h-[calc(100vh-3.5rem)]">
+          {onNavigate ? (
+            <MenuLayoutSwitcher 
               onNavigate={onNavigate} 
-              activeItem={activeItem}
-              isEditMode={true}
-              setEditMode={setIsEditingMenu}
+              activeItem={activeItem} 
             />
           ) : (
-            sidebar
+            <ScrollArea className="h-full sidebar-menu">
+              {sidebar}
+            </ScrollArea>
           )}
-        </ScrollArea>
+        </div>
       </aside>
       
       {/* Main content - 80% of the screen */}
