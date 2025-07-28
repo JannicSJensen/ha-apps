@@ -9,13 +9,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useKV } from '@github/spark/hooks';
-import { Plus, Edit3, Save, X, GripVertical, Trash2, Eye, EyeOff, Settings, Layout } from "@phosphor-icons/react";
+import { Plus, Edit3, Save, X, GripVertical, Trash2, Eye, EyeOff, Settings, Layout, MagnifyingGlass } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { DashboardConfig, CardConfig, DashboardLayoutSettings, defaultLayoutSettings } from "../lib/types";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { CardTemplateManagerDialog } from "./CardTemplateManager";
 import { CardEditor } from "./CardEditor";
 import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
+import { EntityBrowser } from "./EntityBrowser";
 
 // Import available card templates
 import { LightCard } from "./cards/LightCard";
@@ -141,13 +142,27 @@ function EntitySelector({ onEntitySelect, onClose }: EntitySelectorProps) {
           {selectedTemplate && (
             <div className="space-y-2">
               <Label>Entity ID (Optional)</Label>
-              <Input
-                placeholder={`${selectedTemplate}.example`}
-                value={customEntityId}
-                onChange={(e) => setCustomEntityId(e.target.value)}
-              />
+              <div className="flex gap-2">
+                <Input
+                  placeholder={`${selectedTemplate}.example`}
+                  value={customEntityId}
+                  onChange={(e) => setCustomEntityId(e.target.value)}
+                  className="flex-1"
+                />
+                <EntityBrowser
+                  onSelect={(entityId) => setCustomEntityId(entityId)}
+                  selectedEntityId={customEntityId}
+                  title="Browse Home Assistant Entities"
+                  cardType={selectedTemplate}
+                  triggerButton={
+                    <Button variant="outline" size="sm">
+                      <MagnifyingGlass className="h-4 w-4" />
+                    </Button>
+                  }
+                />
+              </div>
               <p className="text-xs text-muted-foreground">
-                Leave empty to use a demo entity, or enter your Home Assistant entity ID
+                Leave empty to use a demo entity, or browse/enter your Home Assistant entity ID
               </p>
             </div>
           )}

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import { PlusCircle, Trash, Gear } from "@phosphor-icons/react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { HADeviceSelector } from "./HADeviceSelector";
+import { EntityBrowser } from "./EntityBrowser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import {
@@ -123,9 +123,9 @@ export function DeviceManagement() {
               <TabsContent key={section.id} value={section.id} className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="font-medium">{section.name} Devices</h3>
-                  <HADeviceSelector
-                    domain={section.domain || undefined}
+                  <EntityBrowser
                     onSelect={(entityId) => addEntity(section.id, entityId)}
+                    title={`Add ${section.name} Device`}
                     triggerButton={
                       <Button size="sm" variant="outline" className="flex items-center gap-1">
                         <PlusCircle className="h-4 w-4" /> Add Device

@@ -191,6 +191,7 @@ export function CardEditor({
                     onSelect={setSelectedEntityId}
                     selectedEntityId={selectedEntityId}
                     title="Browse Home Assistant Entities"
+                    cardType={selectedCardType}
                     triggerButton={
                       <Button variant="outline" size="sm">
                         <MagnifyingGlass className="h-4 w-4" />
@@ -199,7 +200,7 @@ export function CardEditor({
                   />
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Current: {entityName}
+                  Current: {entityName} • Click browse button to explore entities with smart recommendations
                 </p>
               </div>
               
