@@ -60,7 +60,7 @@ export const iconMap: Record<string, JSX.Element> = {
 };
 
 // Default navigation items that will be used if no custom menu exists
-const defaultNavItems: NavItem[] = [
+export const defaultNavItems: NavItem[] = [
   {
     title: "Overview",
     iconName: "House",
