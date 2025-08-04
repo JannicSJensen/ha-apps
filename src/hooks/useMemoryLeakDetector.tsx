@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-  unmountTime?: number;
-  memoryUsage?:
-
+interface ComponentLifecycle {
+  name: string;
+  mountTime: number;
   unmountTime?: number;
   renderCount: number;
   memoryUsage?: number;
@@ -14,7 +14,7 @@ const activeComponents = new Map<string, ComponentLifecycle>();
 const componentHistory: ComponentLifecycle[] = [];
 let memoryCheckInterval: NodeJS.Timeout | null = null;
 
-  u
+/**
  * Memory leak detection hook
  */
 export function useMemoryLeakDetector(componentName: string) {
@@ -22,11 +22,12 @@ export function useMemoryLeakDetector(componentName: string) {
   const renderCountRef = useRef(0);
 
   // Track component lifecycle
-      startMemoryMo
+  useEffect(() => {
     const id = componentId.current;
-    console.log(`🟢 Component mounted: ${co
+    
+    const lifecycle: ComponentLifecycle = {
       name: componentName,
-      const component = acti
+      mountTime: Date.now(),
       renderCount: 0
     };
 
@@ -44,57 +45,44 @@ export function useMemoryLeakDetector(componentName: string) {
       if (component) {
         component.unmountTime = Date.now();
         component.renderCount = renderCountRef.current;
-    cons
+        
         // Move to history
-
-    const memoryInfo = getMemoryInfo
-
-      
-      if (report.suspiciousComponents.length 
+        componentHistory.push(component);
+        activeComponents.delete(id);
+        
+        // Keep history manageable
+        if (componentHistory.length > 100) {
+          componentHistory.splice(0, 50);
+        }
+        
+        console.log(`🔴 Component unmounted: ${componentName} (${renderCountRef.current} renders)`);
       }
-  }, 1000
+    };
+  }, [componentName]);
 
-
-export function stopMemoryMonitoring() {
-
-  }
-
- * Get memory information
-functio
-    re
-
-
-  if (!memory) ret
-  return {
-    total: Math.round(memory.totalJ
-  };
-
- * Get memory leak report
-export function getMemoryLeakReport() {
-
-
-  activeComponents.forEach(component => 
-    
-    if (
+  // Track renders
+  useEffect(() => {
+    renderCountRef.current++;
+    const component = activeComponents.get(componentId.current);
+    if (component) {
+      component.renderCount = renderCountRef.current;
     }
-    // Components with excessive renders
-      sus
   });
-  // 
-    i
 
-        su
-    }
-
-    
- 
-
+  return {
+    componentId: componentId.current,
+    renderCount: renderCountRef.current
+  };
 }
-/**
- */
-  activeComponents.clear();
-  console.log('🧹 Memory tracking 
 
+/**
+ * Start memory monitoring
+ */
+function startMemoryMonitoring() {
+  if (memoryCheckInterval) return;
+  
+  console.log('🔍 Starting memory monitoring...');
+  
   memoryCheckInterval = setInterval(() => {
     const memoryInfo = getMemoryInfo();
     
@@ -109,14 +97,15 @@ export function getMemoryLeakReport() {
   }, 10000); // Check every 10 seconds
 }
 
-   
+/**
  * Stop memory monitoring
-   
+ */
 export function stopMemoryMonitoring() {
   if (memoryCheckInterval) {
     clearInterval(memoryCheckInterval);
     memoryCheckInterval = null;
-   
+    console.log('🛑 Memory monitoring stopped');
+  }
 }
 
 /**
@@ -200,7 +189,7 @@ export function MemoryLeakDebugger() {
     return null;
   }
 
-
+  const report = getMemoryLeakReport();
   const memoryInfo = getMemoryInfo();
 
   return (
@@ -208,7 +197,7 @@ export function MemoryLeakDebugger() {
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold">Memory Monitor</h3>
         <button
-
+          onClick={clearMemoryTrackingData}
           className="text-xs text-muted-foreground hover:text-foreground"
         >
           Clear
@@ -228,14 +217,14 @@ export function MemoryLeakDebugger() {
           <span className={report.suspiciousComponents.length > 0 ? 'text-red-500' : 'text-green-500'}>
             {report.suspiciousComponents.length}
           </span>
+        </div>
 
-
-
+        {memoryInfo && (
           <div className="flex justify-between">
             <span>Memory:</span>
             <span>{memoryInfo.used}MB / {memoryInfo.limit}MB</span>
           </div>
-
+        )}
 
         {report.suspiciousComponents.length > 0 && (
           <div className="mt-2 pt-2 border-t">
@@ -248,5 +237,6 @@ export function MemoryLeakDebugger() {
           </div>
         )}
       </div>
-
+    </div>
   );
+}
