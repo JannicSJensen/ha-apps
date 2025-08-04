@@ -1,18 +1,23 @@
-import {
-  type Auth,
-  callService,
-  type Connection,
-  createConnection,
-  createLongLivedTokenAuth,
-  type HassConfig,
-  type HassEntities,
-  type HassEntity,
-  type HassEvents,
-  type HassServices,
-  subscribeConfig,
-  subscribeEntities,
-  subscribeServices
-} from 'home-assistant-js-websocket';
+// Explicit import approach to avoid module resolution issues
+import * as HAWS from 'home-assistant-js-websocket';
+
+// Re-export types and functions for cleaner usage
+export type Auth = HAWS.Auth;
+export type Connection = HAWS.Connection;
+export type HassConfig = HAWS.HassConfig;
+export type HassEntities = HAWS.HassEntities;
+export type HassEntity = HAWS.HassEntity;
+export type HassEvents = HAWS.HassEvents;
+export type HassServices = HAWS.HassServices;
+
+const { 
+  callService, 
+  createConnection, 
+  createLongLivedTokenAuth, 
+  subscribeConfig, 
+  subscribeEntities, 
+  subscribeServices 
+} = HAWS;
 import { useKV } from '@github/spark/hooks';
 import { useState, useEffect } from 'react';
 
