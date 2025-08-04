@@ -51,23 +51,35 @@ export function useMemoryLeakDetector(componentName: string) {
 
         // Keep history manageable
         if (componentHistory.length > 1000) {
-          componentHistory.splice(0, 100);
+          componentHistory.splice(0, 500);
         }
+      }
 
-        console.log(`🔴 Component unmounted: ${componentName} (${id})`, {
-          lifetime: component.unmountTime - component.mountTime + 'ms',
-          renderCount: component.renderCount
-        });
+      console.log(`🔴 Component unmounted: ${componentName} (${id})`);
+
+      // Stop monitoring if no active components
+      if (activeComponents.size === 0 && memoryCheckInterval) {
+        stopMemoryMonitoring();
       }
     };
   }, [componentName]);
 
   // Track renders
   useEffect(() => {
-    renderCountRef.current++;
-    const component = activeComponents.get(componentId.current);
+    const id = componentId.current;
+    const component = activeComponents.get(id);
     if (component) {
-      component.renderCount = renderCountRef.current;
+      component.renderCount++;
+      renderCountRef.current = component.renderCount;
+
+      // Warn if too many renders
+      if (component.renderCount > 100) {
+        console.warn(`⚠️  Component ${componentName} has rendered ${component.renderCount} times`);
+        
+        if (component.renderCount % 50 === 0) {
+          toast.warning(`${componentName} may have a memory leak (${component.renderCount} renders)`);
+        }
+      }
     }
   });
 
@@ -81,13 +93,19 @@ export function useMemoryLeakDetector(componentName: string) {
  * Start memory monitoring
  */
 function startMemoryMonitoring() {
-  if (typeof window === 'undefined' || !('performance' in window)) {
-    return;
-  }
+  if (memoryCheckInterval) return;
 
   memoryCheckInterval = setInterval(() => {
-    checkMemoryUsage();
-    checkForLeaks();
+    const memoryInfo = getMemoryInfo();
+    
+    if (memoryInfo && memoryInfo.used > memoryInfo.limit * 0.8) {
+      console.warn('⚠️  High memory usage detected:', memoryInfo);
+      
+      const report = getMemoryLeakReport();
+      if (report.suspiciousComponents.length > 0) {
+        toast.warning(`Potential memory leak detected in ${report.suspiciousComponents.length} component(s)`);
+      }
+    }
   }, 10000); // Check every 10 seconds
 }
 
@@ -102,84 +120,23 @@ export function stopMemoryMonitoring() {
 }
 
 /**
- * Check current memory usage
+ * Get memory information
  */
-function checkMemoryUsage() {
+function getMemoryInfo() {
   if (typeof window === 'undefined' || !('performance' in window)) {
-    return;
+    return null;
   }
 
-  // @ts-ignore - memory API might not be available in all browsers
-  const memory = (performance as any).memory;
+  // @ts-ignore - performance.memory is not in TypeScript types but exists in Chrome
+  const memory = (window.performance as any).memory;
   
-  if (memory) {
-    const memoryInfo = {
-      used: Math.round(memory.usedJSHeapSize / 1048576), // MB
-      total: Math.round(memory.totalJSHeapSize / 1048576), // MB
-      limit: Math.round(memory.jsHeapSizeLimit / 1048576) // MB
-    };
+  if (!memory) return null;
 
-    // Warn if memory usage is high
-    const usagePercentage = (memoryInfo.used / memoryInfo.limit) * 100;
-    
-    if (usagePercentage > 80) {
-      console.warn('🔥 HIGH MEMORY USAGE:', memoryInfo);
-      toast.warning('High memory usage detected', {
-        description: `${memoryInfo.used}MB used (${usagePercentage.toFixed(1)}%)`,
-        duration: 5000
-      });
-    }
-
-    // Update active components with memory info
-    activeComponents.forEach(component => {
-      component.memoryUsage = memoryInfo.used;
-    });
-
-    if (process.env.NODE_ENV === 'development') {
-      console.log('💾 Memory usage:', memoryInfo);
-    }
-  }
-}
-
-/**
- * Check for potential memory leaks
- */
-function checkForLeaks() {
-  const activeCount = activeComponents.size;
-  const longLivedComponents: ComponentLifecycle[] = [];
-  const now = Date.now();
-
-  // Check for components that have been alive too long
-  activeComponents.forEach(component => {
-    const lifetime = now - component.mountTime;
-    const lifetimeMinutes = lifetime / (1000 * 60);
-    
-    // Flag components alive for more than 30 minutes with high render count
-    if (lifetimeMinutes > 30 && component.renderCount > 1000) {
-      longLivedComponents.push(component);
-    }
-  });
-
-  if (longLivedComponents.length > 0) {
-    console.warn('⚠️ POTENTIAL MEMORY LEAKS detected:', longLivedComponents);
-    toast.warning('Potential memory leaks detected', {
-      description: `${longLivedComponents.length} long-lived components found`,
-      duration: 10000
-    });
-  }
-
-  // Warn if too many components are active
-  if (activeCount > 100) {
-    console.warn(`⚠️ HIGH COMPONENT COUNT: ${activeCount} active components`);
-    toast.warning('High component count', {
-      description: `${activeCount} components currently active`,
-      duration: 5000
-    });
-  }
-
-  if (process.env.NODE_ENV === 'development') {
-    console.log(`📊 Active components: ${activeCount}`);
-  }
+  return {
+    used: Math.round(memory.usedJSHeapSize / 1024 / 1024),
+    total: Math.round(memory.totalJSHeapSize / 1024 / 1024),
+    limit: Math.round(memory.jsHeapSizeLimit / 1024 / 1024)
+  };
 }
 
 /**
@@ -187,56 +144,52 @@ function checkForLeaks() {
  */
 export function getMemoryLeakReport() {
   const now = Date.now();
-  const activeCount = activeComponents.size;
   const suspiciousComponents: ComponentLifecycle[] = [];
+  const longLivedComponents: ComponentLifecycle[] = [];
 
+  // Check active components
   activeComponents.forEach(component => {
-    const lifetime = now - component.mountTime;
-    const lifetimeMinutes = lifetime / (1000 * 60);
+    const lifespan = now - component.mountTime;
     
-    // Consider suspicious if alive > 15 minutes with > 500 renders
-    if (lifetimeMinutes > 15 && component.renderCount > 500) {
+    // Components that have been alive for more than 5 minutes
+    if (lifespan > 5 * 60 * 1000) {
+      longLivedComponents.push(component);
+    }
+    
+    // Components with excessive renders
+    if (component.renderCount > 50) {
       suspiciousComponents.push(component);
     }
   });
 
+  // Check recent history for components that unmounted quickly but rendered a lot
+  componentHistory.forEach(component => {
+    if (component.unmountTime && component.renderCount > 30) {
+      const lifespan = component.unmountTime - component.mountTime;
+      // High render count in short time = suspicious
+      if (lifespan < 60000 && component.renderCount / (lifespan / 1000) > 5) {
+        suspiciousComponents.push(component);
+      }
+    }
+  });
+
   return {
-    activeComponentCount: activeCount,
-    suspiciousComponents,
-    totalComponentHistory: componentHistory.length,
+    activeComponentCount: activeComponents.size,
+    totalHistoryCount: componentHistory.length,
+    suspiciousComponents: suspiciousComponents.slice(0, 10), // Limit to 10
+    longLivedComponents: longLivedComponents.slice(0, 10),
     memoryInfo: getMemoryInfo()
   };
 }
 
 /**
- * Get current memory information
- */
-function getMemoryInfo() {
-  if (typeof window === 'undefined' || !('performance' in window)) {
-    return null;
-  }
-
-  // @ts-ignore
-  const memory = (performance as any).memory;
-  
-  if (memory) {
-    return {
-      used: Math.round(memory.usedJSHeapSize / 1048576), // MB
-      total: Math.round(memory.totalJSHeapSize / 1048576), // MB
-      limit: Math.round(memory.jsHeapSizeLimit / 1048576) // MB
-    };
-  }
-  
-  return null;
-}
-
-/**
- * Clear all tracking data
+ * Clear memory tracking data
  */
 export function clearMemoryTrackingData() {
   activeComponents.clear();
   componentHistory.length = 0;
   console.log('🧹 Memory tracking data cleared');
+  toast.success('Memory tracking data cleared');
 }
 
 /**
