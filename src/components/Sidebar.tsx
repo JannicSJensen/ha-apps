@@ -27,6 +27,11 @@ import { useCallback, memo } from "react";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MenuItemEditor } from "./MenuItemEditor";
+import { 
+  usePerformanceMonitor, 
+  PerformanceProfiler,
+  useMemoryLeakDetector 
+} from "../hooks";
 
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 
@@ -315,6 +320,16 @@ export const Sidebar = memo(function Sidebar({
   isEditMode = false, 
   setEditMode 
 }: SidebarProps) {
+  // Performance monitoring
+  usePerformanceMonitor('Sidebar', {
+    maxRenders: 20,
+    timeWindow: 5000,
+    enableLogging: false
+  });
+  
+  // Memory leak detection
+  useMemoryLeakDetector('Sidebar');
+  
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
 
   console.log('Sidebar render - activeItem:', activeItem, 'isEditMode:', isEditMode);
@@ -359,22 +374,24 @@ export const Sidebar = memo(function Sidebar({
 
   return (
     <ErrorBoundary>
-      <nav className="flex flex-col gap-1 p-2">
-        <div className="flex flex-col gap-1 w-full">
-          {navItems.map((item, index) => (
-            <DraggableItem
-              key={`${item.id}-${index}`} // More stable key
-              item={item}
-              index={index}
-              activeItem={activeItem}
-              isEditMode={isEditMode}
-              onNavigate={onNavigate}
-              onRemove={handleRemoveItem}
-              dragProps={getDragProps(index)}
-            />
-          ))}
-        </div>
-      </nav>
+      <PerformanceProfiler id="Sidebar">
+        <nav className="flex flex-col gap-1 p-2">
+          <div className="flex flex-col gap-1 w-full">
+            {navItems.map((item, index) => (
+              <DraggableItem
+                key={`${item.id}-${index}`} // More stable key
+                item={item}
+                index={index}
+                activeItem={activeItem}
+                isEditMode={isEditMode}
+                onNavigate={onNavigate}
+                onRemove={handleRemoveItem}
+                dragProps={getDragProps(index)}
+              />
+            ))}
+          </div>
+        </nav>
+      </PerformanceProfiler>
     </ErrorBoundary>
   );
 });

@@ -8,9 +8,26 @@ import { toast } from "sonner";
 import { ThemeSettings } from "./lib/types";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SafeThemeProvider } from "./components/SafeThemeProvider";
+import { PerformanceMonitorPanel } from "./components/PerformanceMonitorPanel";
+import { 
+  usePerformanceMonitor, 
+  PerformanceProfiler,
+  useMemoryLeakDetector,
+  RenderLoopPreventor
+} from "./hooks";
 
 function App() {
   console.log('App component rendering...');
+  
+  // Performance monitoring
+  const performanceMonitor = usePerformanceMonitor('App', {
+    maxRenders: 50, // Lower threshold for main app
+    timeWindow: 3000,
+    enableLogging: process.env.NODE_ENV === 'development'
+  });
+  
+  // Memory leak detection
+  useMemoryLeakDetector('App');
   
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
@@ -71,16 +88,29 @@ function App() {
         </div>
       </div>
     }>
-      <SafeThemeProvider settings={themeSettings}>  
-        <Layout 
-          sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
-          onNavigate={handleNavigation}
-          activeItem={activeSection}
-        >
-          <Dashboard activeSection={activeSection} />
-        </Layout>
-        <Toaster position="bottom-right" />
-      </SafeThemeProvider>
+      <PerformanceProfiler id="App" enabled={process.env.NODE_ENV === 'development'}>
+        <RenderLoopPreventor componentName="App" maxRenders={30} timeWindow={5000}>
+          <SafeThemeProvider settings={themeSettings}>  
+            <Layout 
+              sidebar={
+                <RenderLoopPreventor componentName="Sidebar" maxRenders={20} timeWindow={3000}>
+                  <Sidebar onNavigate={handleNavigation} activeItem={activeSection} />
+                </RenderLoopPreventor>
+              }
+              onNavigate={handleNavigation}
+              activeItem={activeSection}
+            >
+              <RenderLoopPreventor componentName="Dashboard" maxRenders={25} timeWindow={4000}>
+                <Dashboard activeSection={activeSection} />
+              </RenderLoopPreventor>
+            </Layout>
+            <Toaster position="bottom-right" />
+            
+            {/* Development performance monitoring */}
+            <PerformanceMonitorPanel />
+          </SafeThemeProvider>
+        </RenderLoopPreventor>
+      </PerformanceProfiler>
     </ErrorBoundary>
   );
 }

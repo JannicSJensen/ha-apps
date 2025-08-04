@@ -5,6 +5,11 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { SmartGroups } from "./SmartGroups";
 import { Rooms } from "./Rooms";
 import { EditableDashboard } from "./EditableDashboard";
+import { 
+  usePerformanceMonitor, 
+  PerformanceProfiler,
+  useMemoryLeakDetector 
+} from "../hooks";
 
 interface DashboardProps {
   activeSection: string;
@@ -12,6 +17,16 @@ interface DashboardProps {
 
 export const Dashboard = memo(function Dashboard({ activeSection }: DashboardProps) {
   console.log('Dashboard render - activeSection:', activeSection);
+  
+  // Performance monitoring
+  usePerformanceMonitor('Dashboard', {
+    maxRenders: 30,
+    timeWindow: 5000,
+    enableLogging: false
+  });
+  
+  // Memory leak detection
+  useMemoryLeakDetector('Dashboard');
   
   const renderSection = useCallback(() => {
     switch (activeSection) {
@@ -72,9 +87,11 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
   
   return (
     <ErrorBoundary>
-      <div className="w-full h-full">
-        {renderSection()}
-      </div>
+      <PerformanceProfiler id={`Dashboard-${activeSection}`}>
+        <div className="w-full h-full">
+          {renderSection()}
+        </div>
+      </PerformanceProfiler>
     </ErrorBoundary>
   );
 });
