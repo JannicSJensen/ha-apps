@@ -23,7 +23,7 @@ import {
   MagicWand
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { useCallback } from "react";
+import { useCallback, memo } from "react";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MenuItemEditor } from "./MenuItemEditor";
@@ -309,8 +309,15 @@ function DraggableItem({
   );
 }
 
-export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = false, setEditMode }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ 
+  onNavigate, 
+  activeItem = "overview", 
+  isEditMode = false, 
+  setEditMode 
+}: SidebarProps) {
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
+
+  console.log('Sidebar render - activeItem:', activeItem, 'isEditMode:', isEditMode);
 
   const handleRemoveItem = useCallback((id: string) => {
     try {
@@ -356,7 +363,7 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
         <div className="flex flex-col gap-1 w-full">
           {navItems.map((item, index) => (
             <DraggableItem
-              key={item.id}
+              key={`${item.id}-${index}`} // More stable key
               item={item}
               index={index}
               activeItem={activeItem}
@@ -370,4 +377,4 @@ export function Sidebar({ onNavigate, activeItem = "overview", isEditMode = fals
       </nav>
     </ErrorBoundary>
   );
-}
+});

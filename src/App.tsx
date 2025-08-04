@@ -10,23 +10,36 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SafeThemeProvider } from "./components/SafeThemeProvider";
 
 function App() {
+  console.log('App component rendering...');
+  
+  const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useKV("active-section", "overview");
   const [themeSettings] = useKV<ThemeSettings>("theme-settings", {
     theme: "light",
     followHA: false,
     haThemeName: ""
   });
-  const [appReady, setAppReady] = useState(false);
 
-  // Initialize the app after first render
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setAppReady(true);
-    }, 100);
-    return () => clearTimeout(timer);
+    console.log('App useEffect running - initializing app');
+    
+    const initializeApp = async () => {
+      try {
+        // Small delay to ensure all hooks are initialized
+        await new Promise(resolve => setTimeout(resolve, 100));
+        console.log('App initialization complete');
+        setLoading(false);
+      } catch (error) {
+        console.error('App initialization error:', error);
+        setLoading(false); // Still show the app even if there's an error
+      }
+    };
+
+    initializeApp();
   }, []);
 
   const handleNavigation = (section: string) => {
+    console.log('Navigating to section:', section);
     try {
       setActiveSection(section);
     } catch (error) {
@@ -35,7 +48,8 @@ function App() {
     }
   };
 
-  if (!appReady) {
+  if (loading) {
+    console.log('Showing loading screen');
     return (
       <div className="flex items-center justify-center h-screen bg-background">
         <div className="text-center">
@@ -46,6 +60,8 @@ function App() {
     );
   }
 
+  console.log('Rendering main dashboard with activeSection:', activeSection);
+
   return (
     <ErrorBoundary fallback={
       <div className="flex items-center justify-center h-screen">
@@ -55,7 +71,7 @@ function App() {
         </div>
       </div>
     }>
-      <SafeThemeProvider settings={themeSettings}>
+      <SafeThemeProvider settings={themeSettings}>  
         <Layout 
           sidebar={<Sidebar onNavigate={handleNavigation} activeItem={activeSection} />}
           onNavigate={handleNavigation}
@@ -70,4 +86,5 @@ function App() {
 }
 
 export default App;
+
 

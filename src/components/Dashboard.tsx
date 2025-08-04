@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { DragDropTestSimple } from "./DragDropTestSimple";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -10,10 +10,10 @@ interface DashboardProps {
   activeSection: string;
 }
 
-export function Dashboard({ activeSection }: DashboardProps) {
-  const [loading, setLoading] = useState(false);
+export const Dashboard = memo(function Dashboard({ activeSection }: DashboardProps) {
+  console.log('Dashboard render - activeSection:', activeSection);
   
-  const renderSection = () => {
+  const renderSection = useCallback(() => {
     switch (activeSection) {
       case "settings":
         return <Settings />;
@@ -68,7 +68,7 @@ export function Dashboard({ activeSection }: DashboardProps) {
           </EditableDashboard>
         );
     }
-  };
+  }, [activeSection]);
   
   return (
     <ErrorBoundary>
@@ -77,4 +77,4 @@ export function Dashboard({ activeSection }: DashboardProps) {
       </div>
     </ErrorBoundary>
   );
-}
+});

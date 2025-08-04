@@ -7,40 +7,48 @@ import { ThemedMenuSections } from "./ThemedMenuSections";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useCallback, memo } from "react";
 
 interface MenuLayoutSwitcherProps {
   onNavigate: (id: string) => void;
   activeItem?: string;
 }
 
-export function MenuLayoutSwitcher({ onNavigate, activeItem = "overview" }: MenuLayoutSwitcherProps) {
+export const MenuLayoutSwitcher = memo(function MenuLayoutSwitcher({ 
+  onNavigate, 
+  activeItem = "overview" 
+}: MenuLayoutSwitcherProps) {
   const [menuLayout, setMenuLayout] = useKV<'traditional' | 'themed'>('menu-layout', 'themed');
   const [isEditMode, setIsEditMode] = useKV<boolean>('menu-edit-mode', false);
 
-  const handleLayoutChange = (newLayout: 'traditional' | 'themed') => {
+  console.log('MenuLayoutSwitcher render - layout:', menuLayout, 'editMode:', isEditMode);
+
+  const handleLayoutChange = useCallback((newLayout: 'traditional' | 'themed') => {
     try {
+      console.log('Changing layout to:', newLayout);
       setMenuLayout(newLayout);
       toast.success(`Switched to ${newLayout} menu layout`);
     } catch (error) {
       console.error('Error switching menu layout:', error);
       toast.error('Failed to switch menu layout');
     }
-  };
+  }, [setMenuLayout]);
 
-  const handleEditModeToggle = () => {
+  const handleEditModeToggle = useCallback(() => {
     try {
+      console.log('Toggling edit mode, current:', isEditMode);
       setIsEditMode(current => !current);
-      toast.success(isEditMode ? 'Edit mode disabled' : 'Edit mode enabled');
+      const newMode = !isEditMode;
+      toast.success(newMode ? 'Edit mode enabled' : 'Edit mode disabled');
     } catch (error) {
       console.error('Error toggling edit mode:', error);
       toast.error('Failed to toggle edit mode');
     }
-  };
+  }, [isEditMode, setIsEditMode]);
 
-  const handleRemoveItem = (itemId: string) => {
-    // This will be handled by the respective menu components
+  const handleRemoveItem = useCallback((itemId: string) => {
     console.log('Removing item:', itemId);
-  };
+  }, []);
 
   return (
     <ErrorBoundary>
@@ -137,4 +145,4 @@ export function MenuLayoutSwitcher({ onNavigate, activeItem = "overview" }: Menu
       </div>
     </ErrorBoundary>
   );
-}
+});
