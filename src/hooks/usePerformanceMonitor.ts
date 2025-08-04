@@ -1,1 +1,0 @@
-// Empty file - this has been migrated to usePerformanceMonitor.tsx
