@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useCallback, memo } from "react";
 import { DragDropTestSimple } from "./DragDropTestSimple";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -6,12 +6,9 @@ import { SmartGroups } from "./SmartGroups";
 import { Rooms } from "./Rooms";
 import { EditableDashboard } from "./EditableDashboard";
 import { ConnectionSetup } from "./ConnectionSetup";
+import { ConnectionTest } from "./ConnectionTest";
+import { SimpleConnectionTest } from "./SimpleConnectionTest";
 import { useHAConnection } from "@/lib/ha-service";
-import { 
-  usePerformanceMonitor, 
-  PerformanceProfiler,
-  useMemoryLeakDetector 
-} from "../hooks";
 
 interface DashboardProps {
   activeSection: string;
@@ -19,16 +16,6 @@ interface DashboardProps {
 
 export const Dashboard = memo(function Dashboard({ activeSection }: DashboardProps) {
   console.log('Dashboard render - activeSection:', activeSection);
-  
-  // Performance monitoring
-  usePerformanceMonitor('Dashboard', {
-    maxRenders: 30,
-    timeWindow: 5000,
-    enableLogging: false
-  });
-  
-  // Memory leak detection
-  useMemoryLeakDetector('Dashboard');
   
   // Check Home Assistant connection
   const { connectionState, hasCredentials } = useHAConnection();
@@ -52,6 +39,8 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
     switch (activeSection) {
       case "settings":
         return <Settings />;
+      case "connection-test":
+        return <SimpleConnectionTest />;
       case "smart-groups":
         return (
           <EditableDashboard sectionId="smart-groups" title="Smart Groups">
@@ -116,11 +105,9 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
   
   return (
     <ErrorBoundary>
-      <PerformanceProfiler id={`Dashboard-${activeSection}`}>
-        <div className="w-full h-full">
-          {renderSection()}
-        </div>
-      </PerformanceProfiler>
+      <div className="w-full h-full">
+        {renderSection()}
+      </div>
     </ErrorBoundary>
   );
 });

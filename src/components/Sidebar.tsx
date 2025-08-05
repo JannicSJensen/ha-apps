@@ -193,6 +193,13 @@ export const defaultNavItems: NavItem[] = [
     dashboardType: 'default'
   },
   {
+    title: "Connection Test",
+    iconName: "Plugs",
+    id: "connection-test",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
     title: "Settings",
     iconName: "Gear",
     id: "settings",
@@ -229,7 +236,7 @@ function DraggableItem({
 }: DraggableItemProps) {
   const isDragging = dragProps['data-dragging'];
   const isDragTarget = dragProps['data-drag-target'];
-  const canDrag = isEditMode && item.id !== 'overview' && item.id !== 'settings';
+  const canDrag = isEditMode && item.id !== 'overview' && item.id !== 'settings' && item.id !== 'connection-test';
 
   const handleNavigation = (id: string) => {
     if (!isEditMode) {
@@ -241,7 +248,7 @@ function DraggableItem({
     if (!isEditMode) return null;
     
     // Core sections that should never be deleted
-    const coreSections = ['overview', 'settings'];
+    const coreSections = ['overview', 'settings', 'connection-test'];
     const allowDeletion = !coreSections.includes(item.id);
     const allowEditing = item.editable !== false; // Allow editing unless explicitly false
     
@@ -364,7 +371,7 @@ export const Sidebar = memo(function Sidebar({
     onReorder: handleReorder,
     canDrag: (index) => {
       const item = navItems[index];
-      return isEditMode && item && item.id !== 'overview' && item.id !== 'settings';
+      return isEditMode && item && item.id !== 'overview' && item.id !== 'settings' && item.id !== 'connection-test';
     },
     onError: (error) => {
       console.error('Menu drag and drop error:', error);
