@@ -5,6 +5,8 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { SmartGroups } from "./SmartGroups";
 import { Rooms } from "./Rooms";
 import { EditableDashboard } from "./EditableDashboard";
+import { ConnectionSetup } from "./ConnectionSetup";
+import { useHAConnection } from "@/lib/ha-service";
 import { 
   usePerformanceMonitor, 
   PerformanceProfiler,
@@ -28,7 +30,25 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
   // Memory leak detection
   useMemoryLeakDetector('Dashboard');
   
+  // Check Home Assistant connection
+  const { connectionState, hasCredentials } = useHAConnection();
+  
   const renderSection = useCallback(() => {
+    // Show connection setup prominently if not connected and not on settings page
+    if (!connectionState.connected && !hasCredentials && activeSection !== "settings") {
+      return (
+        <div className="flex flex-col items-center justify-center h-full min-h-[400px] space-y-6">
+          <div className="text-center space-y-4 mb-8">
+            <h1 className="text-3xl font-bold">Welcome to Home Assistant Dashboard</h1>
+            <p className="text-muted-foreground text-lg max-w-md">
+              Connect to your Home Assistant instance to start managing your smart home devices
+            </p>
+          </div>
+          <ConnectionSetup />
+        </div>
+      );
+    }
+    
     switch (activeSection) {
       case "settings":
         return <Settings />;
@@ -55,6 +75,15 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
         return (
           <EditableDashboard sectionId="overview" title="Home Assistant Dashboard">
             <div className="grid gap-4 mt-6">
+              {!connectionState.connected && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                  <h3 className="text-amber-800 font-semibold mb-2">Connection Required</h3>
+                  <p className="text-amber-700 text-sm mb-3">
+                    You need to connect to Home Assistant to access all dashboard features.
+                  </p>
+                  <ConnectionSetup />
+                </div>
+              )}
               <div className="bg-card rounded-lg p-4">
                 <h2 className="text-lg font-semibold mb-2">Welcome</h2>
                 <p className="text-muted-foreground">
@@ -83,7 +112,7 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
           </EditableDashboard>
         );
     }
-  }, [activeSection]);
+  }, [activeSection, connectionState.connected, hasCredentials]);
   
   return (
     <ErrorBoundary>

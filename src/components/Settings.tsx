@@ -8,10 +8,11 @@ import { Toggle } from "@/components/ui/toggle";
 import { toast } from "sonner";
 import { 
   MoonStars, Sun, PaintBrush, Check, Plus, Star, 
-  TrashSimple, PencilSimple, BookmarkSimple, LayoutIcon, SquaresFour
+  TrashSimple, PencilSimple, BookmarkSimple, LayoutIcon, SquaresFour,
+  PlugsConnected
 } from "@phosphor-icons/react";
 import { Separator } from "@/components/ui/separator";
-import { useHAConfig } from "@/lib/ha-service";
+import { useHAConfig, useHAConnection } from "@/lib/ha-service";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -24,6 +25,7 @@ import {
 import { ThemeSettings, ThemePreset } from "@/lib/types";
 import { LayoutPresets } from "./LayoutPresets";
 import { ThemedMenuSettings } from "./ThemedMenuSettings";
+import { ConnectionSetup } from "./ConnectionSetup";
 
 // Theme options based on ha-component-kit ThemeProvider
 const themeOptions = [
@@ -44,8 +46,9 @@ export function Settings() {
   // Store theme presets
   const [themePresets, setThemePresets] = useKV<ThemePreset[]>("theme-presets", []);
   
-  // Get HA config for available themes
+  // Get HA config for available themes and connection status
   const { config, loading } = useHAConfig();
+  const { connectionState, hasCredentials } = useHAConnection();
   const [haThemes, setHaThemes] = useState<string[]>([]);
   
   // Local state to track changes before saving
@@ -175,6 +178,41 @@ export function Settings() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-heading font-bold">Settings</h1>
+      
+      {/* Home Assistant Connection */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <PlugsConnected className="h-5 w-5" />
+            Home Assistant Connection
+          </CardTitle>
+          <CardDescription>
+            Connect to your Home Assistant instance to access all dashboard features
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!connectionState.connected ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                You need to connect to Home Assistant to access devices, entities, and automation features.
+              </p>
+              <ConnectionSetup />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-green-600">
+                <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                <span className="text-sm font-medium">Connected to Home Assistant</span>
+                {config && <span className="text-xs opacity-80">v{config.version}</span>}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Your dashboard is connected and ready to use. You can update your connection settings below if needed.
+              </p>
+              <ConnectionSetup />
+            </div>
+          )}
+        </CardContent>
+      </Card>
       
       <Card>
         <CardHeader>

@@ -36,8 +36,11 @@ export async function getConnection(url: string, token: string): Promise<Connect
   if (connection) return connection;
 
   try {
+    console.log('Creating Home Assistant connection:', { url, tokenLength: token ? token.length : 0 });
     const auth = createLongLivedTokenAuth(url, token);
     connection = await createConnection({ auth });
+    
+    console.log('Home Assistant connection established successfully');
     
     // Notify all subscribers when connection is established
     connectionSubscribers.forEach(callback => callback());
@@ -51,9 +54,11 @@ export async function getConnection(url: string, token: string): Promise<Connect
 
 // Function to disconnect
 export function disconnect() {
+  console.log('Disconnecting from Home Assistant');
   if (connection) {
     connection.close();
     connection = null;
+    console.log('Home Assistant connection closed');
   }
 }
 
@@ -71,10 +76,12 @@ export function useHAConnection() {
 
   const updateConnectionConfig = async (url: string, token: string) => {
     try {
+      console.log('Updating connection config:', { url: url ? 'set' : 'empty', token: token ? 'set' : 'empty' });
       setConfig({ url, token });
       
       // Disconnect existing connection if any
       if (connection) {
+        console.log('Disconnecting existing connection');
         disconnect();
       }
 
@@ -85,8 +92,10 @@ export function useHAConnection() {
         error: null
       });
 
+      console.log('Attempting to connect to Home Assistant...');
       await getConnection(url, token);
       
+      console.log('Connection successful!');
       setConnectionState({
         connected: true,
         reconnecting: false,
@@ -95,6 +104,7 @@ export function useHAConnection() {
 
       return true;
     } catch (error) {
+      console.error('Connection failed:', error);
       setConnectionState({
         connected: false,
         reconnecting: false,
@@ -145,9 +155,20 @@ export function useHAConnection() {
     };
   }, [config.url, config.token]);
 
+  const disconnectHA = () => {
+    disconnect();
+    setConfig({ url: '', token: '' });
+    setConnectionState({
+      connected: false,
+      reconnecting: false,
+      error: null
+    });
+  };
+
   return {
     connectionState,
     updateConnectionConfig,
+    disconnectHA,
     hasCredentials: !!(config.url && config.token)
   };
 }
