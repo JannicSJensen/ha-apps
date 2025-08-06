@@ -1,16 +1,12 @@
-import { useCallback, memo, useMemo } from "react";
-import { DragDropTestSimple } from "./DragDropTestSimple";
+import { useCallback, memo } from "react";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { SmartGroups } from "./SmartGroups";
 import { Rooms } from "./Rooms";
 import { EditableDashboard } from "./EditableDashboard";
 import { ConnectionSetup } from "./ConnectionSetup";
-import { ConnectionTest } from "./ConnectionTest";
-import { SimpleConnectionTest } from "./SimpleConnectionTest";
 import { BasicConnectionTest } from "./BasicConnectionTest";
 import { ConnectionDebug } from "./ConnectionDebug";
-import { useHAConnection } from "@/lib/ha-service";
 
 interface DashboardProps {
   activeSection: string;
@@ -19,111 +15,153 @@ interface DashboardProps {
 export const Dashboard = memo(function Dashboard({ activeSection }: DashboardProps) {
   console.log('Dashboard render - activeSection:', activeSection);
   
-  // Check Home Assistant connection with error boundary
-  const connectionHook = useMemo(() => {
-    try {
-      return useHAConnection();
-    } catch (error) {
-      console.error('Connection hook error:', error);
-      return {
-        connectionState: { connected: false, reconnecting: false, error: 'Connection hook failed' },
-        hasCredentials: false
-      };
-    }
-  }, []);
-  
-  const { connectionState, hasCredentials } = connectionHook;
-  
   const renderSection = useCallback(() => {
-    // Show connection setup prominently if not connected and not on settings page
-    if (!connectionState.connected && !hasCredentials && activeSection !== "settings" && activeSection !== "connection-test") {
-      return (
-        <div className="flex flex-col items-center justify-center h-full min-h-[400px] space-y-6">
-          <div className="text-center space-y-4 mb-8">
-            <h1 className="text-3xl font-bold">Welcome to Home Assistant Dashboard</h1>
-            <p className="text-muted-foreground text-lg max-w-md">
-              Connect to your Home Assistant instance to start managing your smart home devices
-            </p>
-          </div>
-          <ConnectionSetup />
-        </div>
-      );
-    }
-    
     switch (activeSection) {
-      case "settings":
-        return <Settings />;
-      case "connection-test":
-        return <BasicConnectionTest />;
-      case "connection-debug":
-        return <ConnectionDebug />;
-      case "smart-groups":
-        return (
-          <EditableDashboard sectionId="smart-groups" title="Smart Groups">
-            <SmartGroups />
-          </EditableDashboard>
-        );
-      case "rooms":
-        return (
-          <EditableDashboard sectionId="rooms" title="Rooms">
-            <Rooms />
-          </EditableDashboard>
-        );
-      case "drag-drop-test":
-      case "drag-drop-test-full":
-        return (
-          <EditableDashboard sectionId="drag-drop-test" title="Drag & Drop Test">
-            <DragDropTestSimple />
-          </EditableDashboard>
-        );
       case "overview":
         return (
-          <EditableDashboard sectionId="overview" title="Home Assistant Dashboard">
-            <div className="grid gap-4 mt-6">
-              {!connectionState.connected && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                  <h3 className="text-amber-800 font-semibold mb-2">Connection Required</h3>
-                  <p className="text-amber-700 text-sm mb-3">
-                    You need to connect to Home Assistant to access all dashboard features.
-                  </p>
-                  <ConnectionSetup />
-                </div>
-              )}
-              <div className="bg-card rounded-lg p-4">
-                <h2 className="text-lg font-semibold mb-2">Welcome</h2>
-                <p className="text-muted-foreground">
-                  This is your Home Assistant dashboard. Use the sidebar to navigate between sections.
-                </p>
-              </div>
-              <div className="bg-card rounded-lg p-4">
-                <h2 className="text-lg font-semibold mb-2">Quick Actions</h2>
-                <p className="text-muted-foreground">
-                  Navigate to different sections using the menu on the left. You can also edit the menu
-                  by enabling edit mode in the settings. Click "Edit Page" to add cards and customize layouts.
-                </p>
-              </div>
-            </div>
-          </EditableDashboard>
-        );
-      default:
-        return (
-          <EditableDashboard sectionId={activeSection} title={`Dashboard - ${activeSection}`}>
-            <div className="bg-card rounded-lg p-4 mt-6">
-              <h2 className="text-lg font-semibold mb-2">Custom Dashboard</h2>
-              <p className="text-muted-foreground">
-                This is a custom dashboard section. Use the "Edit Page" button to add Home Assistant cards and templates.
+          <div className="space-y-6">
+            <h1 className="text-3xl font-bold">Home Assistant Dashboard</h1>
+            <p className="text-lg text-muted-foreground">
+              Welcome to your Home Assistant control center. Configure your connection in Settings to get started.
+            </p>
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <h3 className="font-semibold mb-2">Getting Started</h3>
+              <p className="text-sm text-blue-800">
+                1. Navigate to Settings to configure your Home Assistant connection<br/>
+                2. Add your Home Assistant URL and Long-Lived Access Token<br/>
+                3. Test your connection and start managing your devices
               </p>
             </div>
-          </EditableDashboard>
+          </div>
         );
+
+      case "settings":
+        return <Settings />;
+
+      case "connection-test":
+        return <BasicConnectionTest />;
+
+      case "connection-debug":
+        return <ConnectionDebug />;
+
+      case "connection-setup":
+        return <ConnectionSetup />;
+
+      case "smart-groups":
+        try {
+          return (
+            <EditableDashboard sectionId="smart-groups" title="Smart Groups">
+              <SmartGroups />
+            </EditableDashboard>
+          );
+        } catch (error) {
+          console.error('Smart Groups error:', error);
+          return <div className="p-4 text-red-600">Error loading Smart Groups</div>;
+        }
+
+      case "rooms":
+        try {
+          return (
+            <EditableDashboard sectionId="rooms" title="Rooms">
+              <Rooms />
+            </EditableDashboard>
+          );
+        } catch (error) {
+          console.error('Rooms error:', error);
+          return <div className="p-4 text-red-600">Error loading Rooms</div>;
+        }
+
+      case "templates":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-semibold">Card Templates</h2>
+            <p className="text-muted-foreground">Browse and manage your Home Assistant card templates</p>
+          </div>
+        );
+
+      case "device-discovery":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-semibold">Device Discovery</h2>
+            <p className="text-muted-foreground">Discover and add new devices to your dashboard</p>
+          </div>
+        );
+
+      case "device-analytics":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-semibold">Device Analytics</h2>
+            <p className="text-muted-foreground">View analytics and usage patterns for your devices</p>
+          </div>
+        );
+
+      case "intelligent-grouping":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-semibold">Intelligent Grouping</h2>
+            <p className="text-muted-foreground">Smart device grouping based on usage patterns</p>
+          </div>
+        );
+
+      // Editable dashboards for device categories
+      case "lights":
+      case "climate":
+      case "security":
+      case "fans":
+      case "energy":
+      case "switches":
+      case "water":
+      case "garden":
+      case "bedroom":
+        try {
+          return <EditableDashboard sectionId={activeSection} />;
+        } catch (error) {
+          console.error(`Dashboard error for ${activeSection}:`, error);
+          return (
+            <div className="p-4 text-red-600">
+              Error loading {activeSection} dashboard. Please try refreshing.
+            </div>
+          );
+        }
+
+      // Custom menu items
+      default:
+        try {
+          return <EditableDashboard sectionId={activeSection} />;
+        } catch (error) {
+          console.error(`Custom dashboard error for ${activeSection}:`, error);
+          return (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-semibold capitalize">{activeSection.replace('-', ' ')}</h2>
+              <p className="text-muted-foreground">This section is being configured...</p>
+            </div>
+          );
+        }
     }
-  }, [activeSection, connectionState.connected, hasCredentials]);
-  
+  }, [activeSection]);
+
   return (
-    <ErrorBoundary>
-      <div className="w-full h-full">
-        {renderSection()}
-      </div>
-    </ErrorBoundary>
+    <main className="flex-1 h-full overflow-auto bg-background">
+      <ErrorBoundary
+        fallback={
+          <div className="p-6 text-center">
+            <h2 className="text-xl font-semibold mb-2 text-red-600">Dashboard Error</h2>
+            <p className="text-gray-600 mb-4">
+              Unable to load this section. Try navigating to Settings to configure your connection.
+            </p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              Refresh Page
+            </button>
+          </div>
+        }
+      >
+        <div className="p-6">
+          {renderSection()}
+        </div>
+      </ErrorBoundary>
+    </main>
   );
 });

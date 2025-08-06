@@ -101,9 +101,18 @@ export function useHAConnection() {
     error: null
   });
 
+  // Check if we have credentials
+  const hasCredentials = Boolean(config?.url && config?.token);
+
   const updateConnectionConfig = async (url: string, token: string) => {
     try {
       console.log('Updating connection config:', { url: url ? 'set' : 'empty', token: token ? 'set' : 'empty' });
+      
+      // Validate inputs
+      if (!url || !token) {
+        throw new Error('URL and token are required');
+      }
+
       setConfig({ url, token });
       
       // Disconnect existing connection if any

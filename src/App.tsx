@@ -7,7 +7,13 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { ThemeSettings } from "./lib/types";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { SafeThemeProvider } from "./components/SafeThemeProvider";
+
+// Default theme settings to ensure we always have valid settings
+const defaultThemeSettings: ThemeSettings = {
+  theme: "light",
+  followHA: false,
+  haThemeName: ""
+};
 
 function App() {
   console.log('App component rendering...');
@@ -16,32 +22,16 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [appInitialized, setAppInitialized] = useState(false);
   
-  // Wrap KV operations in try-catch to prevent crashes
-  let activeSection: string = "connection-test";
-  let setActiveSection: (value: string) => void = () => {};
-  let themeSettings: ThemeSettings = {
-    theme: "light",
-    followHA: false,
-    haThemeName: ""
+  // Initialize with safe defaults
+  const [activeSection, setActiveSection] = useKV("active-section", "connection-test");
+  const [themeSettings, setThemeSettings] = useKV<ThemeSettings>("theme-settings", defaultThemeSettings);
+
+  // Ensure theme settings are always valid
+  const safeThemeSettings: ThemeSettings = {
+    theme: themeSettings?.theme || "light",
+    followHA: themeSettings?.followHA || false,
+    haThemeName: themeSettings?.haThemeName || ""
   };
-  
-  try {
-    const activeHook = useKV("active-section", "connection-test");
-    const themeHook = useKV<ThemeSettings>("theme-settings", {
-      theme: "light",
-      followHA: false,
-      haThemeName: ""
-    });
-    
-    activeSection = activeHook[0];
-    setActiveSection = activeHook[1];
-    themeSettings = themeHook[0];
-  } catch (kvError) {
-    console.error('KV storage error:', kvError);
-    if (!error) {
-      setError('Storage initialization failed: ' + (kvError instanceof Error ? kvError.message : 'Unknown error'));
-    }
-  }
 
   useEffect(() => {
     console.log('App useEffect running - initializing app');
@@ -50,12 +40,12 @@ function App() {
     if (appInitialized) return;
     
     try {
-      // Initialize immediately without delay to get to settings faster
+      // Initialize immediately
       const timer = setTimeout(() => {
         console.log('App initialization complete');
         setLoading(false);
         setAppInitialized(true);
-      }, 100); // Slightly longer delay for stability
+      }, 100);
 
       return () => {
         clearTimeout(timer);
@@ -80,10 +70,25 @@ function App() {
   if (loading) {
     console.log('Showing loading screen');
     return (
-      <div className="flex items-center justify-center h-screen bg-background">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading Home Assistant Dashboard...</p>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        backgroundColor: 'white',
+        fontFamily: 'system-ui, sans-serif'
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{
+            width: '32px',
+            height: '32px',
+            border: '3px solid #e5e5e5',
+            borderTop: '3px solid #3498db',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite',
+            margin: '0 auto 16px'
+          }}></div>
+          <p style={{ color: '#666' }}>Loading Home Assistant Dashboard...</p>
         </div>
       </div>
     );
@@ -92,13 +97,27 @@ function App() {
   if (error) {
     console.log('Showing error screen:', error);
     return (
-      <div className="flex items-center justify-center h-screen bg-background">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4 text-destructive">Application Error</h1>
-          <p className="text-muted-foreground mb-4">{error}</p>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        backgroundColor: 'white',
+        fontFamily: 'system-ui, sans-serif'
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px', color: '#dc2626' }}>Application Error</h1>
+          <p style={{ color: '#666', marginBottom: '16px' }}>{error}</p>
           <button 
             onClick={() => window.location.reload()} 
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-md"
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#3498db',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
           >
             Refresh Page
           </button>
@@ -107,26 +126,49 @@ function App() {
     );
   }
 
-  console.log('Rendering main dashboard with activeSection:', activeSection);
+  console.log('Rendering main dashboard with activeSection:', activeSection, 'theme:', safeThemeSettings);
 
   return (
     <ErrorBoundary fallback={
-      <div className="flex items-center justify-center h-screen bg-background">
-        <div className="text-center max-w-md mx-auto p-6">
-          <h1 className="text-2xl font-bold mb-4 text-destructive">Application Error</h1>
-          <p className="text-muted-foreground mb-6">
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        backgroundColor: 'white',
+        fontFamily: 'system-ui, sans-serif'
+      }}>
+        <div style={{ textAlign: 'center', maxWidth: '400px', margin: '0 auto', padding: '24px' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px', color: '#dc2626' }}>Application Error</h1>
+          <p style={{ color: '#666', marginBottom: '24px' }}>
             The dashboard encountered an error. This might be due to a connection issue or invalid configuration.
           </p>
-          <div className="space-y-3">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <button 
               onClick={() => window.location.href = window.location.href + '?activeSection=connection-debug'}
-              className="w-full px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80"
+              style={{
+                width: '100%',
+                padding: '8px 16px',
+                backgroundColor: '#6b7280',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer'
+              }}
             >
               Open Debug Page
             </button>
             <button 
               onClick={() => window.location.reload()} 
-              className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/80"
+              style={{
+                width: '100%',
+                padding: '8px 16px',
+                backgroundColor: '#3498db',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer'
+              }}
             >
               Refresh Application
             </button>
@@ -134,7 +176,15 @@ function App() {
         </div>
       </div>
     }>
-      <SafeThemeProvider settings={themeSettings}>  
+      {/* Temporarily use basic styling to test if theme is the issue */}
+      <div style={{ 
+        display: 'flex', 
+        height: '100vh', 
+        width: '100%', 
+        overflow: 'hidden',
+        backgroundColor: '#fafafa',
+        fontFamily: 'IBM Plex Sans, system-ui, sans-serif'
+      }}>
         <Layout 
           sidebar={
             <Sidebar onNavigate={handleNavigation} activeItem={activeSection} />
@@ -145,7 +195,7 @@ function App() {
           <Dashboard activeSection={activeSection} />
         </Layout>
         <Toaster position="bottom-right" />
-      </SafeThemeProvider>
+      </div>
     </ErrorBoundary>
   );
 }

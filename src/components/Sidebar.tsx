@@ -27,11 +27,6 @@ import { useCallback, memo } from "react";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MenuItemEditor } from "./MenuItemEditor";
-import { 
-  usePerformanceMonitor, 
-  PerformanceProfiler,
-  useMemoryLeakDetector 
-} from "../hooks";
 
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 
@@ -334,16 +329,6 @@ export const Sidebar = memo(function Sidebar({
   isEditMode = false, 
   setEditMode 
 }: SidebarProps) {
-  // Performance monitoring
-  usePerformanceMonitor('Sidebar', {
-    maxRenders: 20,
-    timeWindow: 5000,
-    enableLogging: false
-  });
-  
-  // Memory leak detection
-  useMemoryLeakDetector('Sidebar');
-  
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
 
   // Reset function to restore default menu items
@@ -401,39 +386,37 @@ export const Sidebar = memo(function Sidebar({
 
   return (
     <ErrorBoundary>
-      <PerformanceProfiler id="Sidebar">
-        <nav className="flex flex-col gap-1 p-2">
-          {/* Debug info and reset button for empty menu */}
-          {navItems.length === 0 && (
-            <div className="p-4 border border-destructive/20 bg-destructive/5 rounded-lg mb-4">
-              <p className="text-sm text-destructive mb-2">Menu items are missing</p>
-              <Button
-                onClick={resetToDefaultMenu}
-                size="sm"
-                variant="destructive"
-                className="w-full"
-              >
-                Restore Default Menu
-              </Button>
-            </div>
-          )}
-          
-          <div className="flex flex-col gap-1 w-full">
-            {navItems.map((item, index) => (
-              <DraggableItem
-                key={`${item.id}-${index}`} // More stable key
-                item={item}
-                index={index}
-                activeItem={activeItem}
-                isEditMode={isEditMode}
-                onNavigate={onNavigate}
-                onRemove={handleRemoveItem}
-                dragProps={getDragProps(index)}
-              />
-            ))}
+      <nav className="flex flex-col gap-1 p-2">
+        {/* Debug info and reset button for empty menu */}
+        {navItems.length === 0 && (
+          <div className="p-4 border border-destructive/20 bg-destructive/5 rounded-lg mb-4">
+            <p className="text-sm text-destructive mb-2">Menu items are missing</p>
+            <Button
+              onClick={resetToDefaultMenu}
+              size="sm"
+              variant="destructive"
+              className="w-full"
+            >
+              Restore Default Menu
+            </Button>
           </div>
-        </nav>
-      </PerformanceProfiler>
+        )}
+        
+        <div className="flex flex-col gap-1 w-full">
+          {navItems.map((item, index) => (
+            <DraggableItem
+              key={`${item.id}-${index}`} // More stable key
+              item={item}
+              index={index}
+              activeItem={activeItem}
+              isEditMode={isEditMode}
+              onNavigate={onNavigate}
+              onRemove={handleRemoveItem}
+              dragProps={getDragProps(index)}
+            />
+          ))}
+        </div>
+      </nav>
     </ErrorBoundary>
   );
 });
