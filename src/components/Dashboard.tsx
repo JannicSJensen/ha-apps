@@ -1,4 +1,4 @@
-import { useCallback, memo } from "react";
+import { useCallback, memo, useMemo } from "react";
 import { DragDropTestSimple } from "./DragDropTestSimple";
 import { Settings } from "./Settings";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -8,6 +8,8 @@ import { EditableDashboard } from "./EditableDashboard";
 import { ConnectionSetup } from "./ConnectionSetup";
 import { ConnectionTest } from "./ConnectionTest";
 import { SimpleConnectionTest } from "./SimpleConnectionTest";
+import { BasicConnectionTest } from "./BasicConnectionTest";
+import { ConnectionDebug } from "./ConnectionDebug";
 import { useHAConnection } from "@/lib/ha-service";
 
 interface DashboardProps {
@@ -17,12 +19,24 @@ interface DashboardProps {
 export const Dashboard = memo(function Dashboard({ activeSection }: DashboardProps) {
   console.log('Dashboard render - activeSection:', activeSection);
   
-  // Check Home Assistant connection
-  const { connectionState, hasCredentials } = useHAConnection();
+  // Check Home Assistant connection with error boundary
+  const connectionHook = useMemo(() => {
+    try {
+      return useHAConnection();
+    } catch (error) {
+      console.error('Connection hook error:', error);
+      return {
+        connectionState: { connected: false, reconnecting: false, error: 'Connection hook failed' },
+        hasCredentials: false
+      };
+    }
+  }, []);
+  
+  const { connectionState, hasCredentials } = connectionHook;
   
   const renderSection = useCallback(() => {
     // Show connection setup prominently if not connected and not on settings page
-    if (!connectionState.connected && !hasCredentials && activeSection !== "settings") {
+    if (!connectionState.connected && !hasCredentials && activeSection !== "settings" && activeSection !== "connection-test") {
       return (
         <div className="flex flex-col items-center justify-center h-full min-h-[400px] space-y-6">
           <div className="text-center space-y-4 mb-8">
@@ -40,7 +54,9 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
       case "settings":
         return <Settings />;
       case "connection-test":
-        return <SimpleConnectionTest />;
+        return <BasicConnectionTest />;
+      case "connection-debug":
+        return <ConnectionDebug />;
       case "smart-groups":
         return (
           <EditableDashboard sectionId="smart-groups" title="Smart Groups">

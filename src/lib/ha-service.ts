@@ -37,17 +37,44 @@ export async function getConnection(url: string, token: string): Promise<Connect
 
   try {
     console.log('Creating Home Assistant connection:', { url, tokenLength: token ? token.length : 0 });
+    
+    // Add timeout and retry logic
     const auth = createLongLivedTokenAuth(url, token);
-    connection = await createConnection({ auth });
+    const connectionPromise = createConnection({ auth });
+    
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Connection timeout after 30 seconds')), 30000);
+    });
+    
+    connection = await Promise.race([connectionPromise, timeoutPromise]);
     
     console.log('Home Assistant connection established successfully');
     
+    // Add connection error handler
+    connection.addEventListener("error", (error) => {
+      console.error('Home Assistant connection error:', error);
+      connection = null;
+    });
+    
+    connection.addEventListener("close", () => {
+      console.log('Home Assistant connection closed');
+      connection = null;
+    });
+    
     // Notify all subscribers when connection is established
-    connectionSubscribers.forEach(callback => callback());
+    connectionSubscribers.forEach(callback => {
+      try {
+        callback();
+      } catch (error) {
+        console.error('Error in connection subscriber callback:', error);
+      }
+    });
     
     return connection;
   } catch (error) {
     console.error("Failed to connect to Home Assistant:", error);
+    connection = null;
     throw error;
   }
 }
@@ -118,29 +145,38 @@ export function useHAConnection() {
   // Try to connect on initial load
   useEffect(() => {
     let mounted = true;
+    let timeoutId: NodeJS.Timeout;
     
     if (config.url && config.token && !connection) {
+      console.log('Attempting auto-connection with stored credentials');
       setConnectionState(prev => ({ ...prev, reconnecting: true }));
       
-      getConnection(config.url, config.token)
-        .then(() => {
-          if (mounted) {
-            setConnectionState({
-              connected: true,
-              reconnecting: false,
-              error: null
-            });
-          }
-        })
-        .catch(error => {
-          if (mounted) {
-            setConnectionState({
-              connected: false,
-              reconnecting: false,
-              error: error instanceof Error ? error.message : 'Unknown error'
-            });
-          }
-        });
+      // Add delay to prevent rapid retries
+      timeoutId = setTimeout(() => {
+        if (!mounted) return;
+        
+        getConnection(config.url, config.token)
+          .then(() => {
+            if (mounted) {
+              console.log('Auto-connection successful');
+              setConnectionState({
+                connected: true,
+                reconnecting: false,
+                error: null
+              });
+            }
+          })
+          .catch(error => {
+            if (mounted) {
+              console.error('Auto-connection failed:', error);
+              setConnectionState({
+                connected: false,
+                reconnecting: false,
+                error: error instanceof Error ? error.message : 'Unknown error'
+              });
+            }
+          });
+      }, 100); // Small delay to prevent immediate retry loops
     } else if (connection) {
       // If connection already exists, update state
       setConnectionState({
@@ -148,12 +184,22 @@ export function useHAConnection() {
         reconnecting: false,
         error: null
       });
+    } else if (!config.url || !config.token) {
+      // Clear connection state if no credentials
+      setConnectionState({
+        connected: false,
+        reconnecting: false,
+        error: null
+      });
     }
 
     return () => {
       mounted = false;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     };
-  }, [config.url, config.token]);
+  }, [config.url, config.token]); // Only depend on config changes
 
   const disconnectHA = () => {
     disconnect();
@@ -177,22 +223,37 @@ export function useHAConnection() {
 export function useHAEntities() {
   const [entities, setEntities] = useState<HassEntities | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [subscribed, setSubscribed] = useState<boolean>(false);
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
+    let mounted = true;
 
     const subscribeToEntities = () => {
-      if (!connection) {
-        setLoading(false);
+      if (!connection || subscribed) {
+        if (!connection) setLoading(false);
         return;
       }
 
+      console.log('Subscribing to entities...');
       setLoading(true);
+      setSubscribed(true);
 
-      unsubscribe = subscribeEntities(connection, (entities) => {
-        setEntities(entities);
-        setLoading(false);
-      });
+      try {
+        unsubscribe = subscribeEntities(connection, (entities) => {
+          if (mounted) {
+            console.log('Entities updated:', Object.keys(entities).length);
+            setEntities(entities);
+            setLoading(false);
+          }
+        });
+      } catch (error) {
+        console.error('Failed to subscribe to entities:', error);
+        if (mounted) {
+          setLoading(false);
+          setSubscribed(false);
+        }
+      }
     };
 
     // Subscribe immediately if connected
@@ -200,18 +261,22 @@ export function useHAEntities() {
 
     // Subscribe to connection events
     const connectionListener = () => {
+      setSubscribed(false);
       subscribeToEntities();
     };
     
     connectionSubscribers.add(connectionListener);
 
     return () => {
+      mounted = false;
       if (unsubscribe) {
+        console.log('Unsubscribing from entities');
         unsubscribe();
       }
       connectionSubscribers.delete(connectionListener);
+      setSubscribed(false);
     };
-  }, []);
+  }, []); // Empty dependency array to prevent loops
 
   return { entities, loading };
 }
@@ -234,22 +299,37 @@ export function useHAEntity(entityId: string) {
 export function useHAServices() {
   const [services, setServices] = useState<HassServices | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [subscribed, setSubscribed] = useState<boolean>(false);
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
+    let mounted = true;
 
     const subscribeToServices = () => {
-      if (!connection) {
-        setLoading(false);
+      if (!connection || subscribed) {
+        if (!connection) setLoading(false);
         return;
       }
 
+      console.log('Subscribing to services...');
       setLoading(true);
+      setSubscribed(true);
 
-      unsubscribe = subscribeServices(connection, (services) => {
-        setServices(services);
-        setLoading(false);
-      });
+      try {
+        unsubscribe = subscribeServices(connection, (services) => {
+          if (mounted) {
+            console.log('Services updated');
+            setServices(services);
+            setLoading(false);
+          }
+        });
+      } catch (error) {
+        console.error('Failed to subscribe to services:', error);
+        if (mounted) {
+          setLoading(false);
+          setSubscribed(false);
+        }
+      }
     };
 
     // Subscribe immediately if connected
@@ -257,18 +337,22 @@ export function useHAServices() {
 
     // Subscribe to connection events
     const connectionListener = () => {
+      setSubscribed(false);
       subscribeToServices();
     };
     
     connectionSubscribers.add(connectionListener);
 
     return () => {
+      mounted = false;
       if (unsubscribe) {
+        console.log('Unsubscribing from services');
         unsubscribe();
       }
       connectionSubscribers.delete(connectionListener);
+      setSubscribed(false);
     };
-  }, []);
+  }, []); // Empty dependency array
 
   return { services, loading };
 }
@@ -277,22 +361,37 @@ export function useHAServices() {
 export function useHAConfig() {
   const [config, setConfig] = useState<HassConfig & { areas?: Record<string, { name: string }> } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [subscribed, setSubscribed] = useState<boolean>(false);
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
+    let mounted = true;
 
     const subscribeToConfig = () => {
-      if (!connection) {
-        setLoading(false);
+      if (!connection || subscribed) {
+        if (!connection) setLoading(false);
         return;
       }
 
+      console.log('Subscribing to config...');
       setLoading(true);
+      setSubscribed(true);
 
-      unsubscribe = subscribeConfig(connection, (config) => {
-        setConfig(config);
-        setLoading(false);
-      });
+      try {
+        unsubscribe = subscribeConfig(connection, (config) => {
+          if (mounted) {
+            console.log('Config updated');
+            setConfig(config);
+            setLoading(false);
+          }
+        });
+      } catch (error) {
+        console.error('Failed to subscribe to config:', error);
+        if (mounted) {
+          setLoading(false);
+          setSubscribed(false);
+        }
+      }
     };
 
     // Subscribe immediately if connected
@@ -300,18 +399,22 @@ export function useHAConfig() {
 
     // Subscribe to connection events
     const connectionListener = () => {
+      setSubscribed(false);
       subscribeToConfig();
     };
     
     connectionSubscribers.add(connectionListener);
 
     return () => {
+      mounted = false;
       if (unsubscribe) {
+        console.log('Unsubscribing from config');
         unsubscribe();
       }
       connectionSubscribers.delete(connectionListener);
+      setSubscribed(false);
     };
-  }, []);
+  }, []); // Empty dependency array
 
   return { config, loading };
 }
@@ -529,23 +632,14 @@ export async function callHAService(
 }
 
 // Function to get entity picture URL (especially for cameras)
-export async function getHAEntityPicture(entityId: string, cacheBuster?: string): Promise<string | null> {
-  if (!connection) {
-    throw new Error('Not connected to Home Assistant');
-  }
-  
-  const [config] = useKV('ha-connection-config', {
-    url: '',
-    token: ''
-  });
-  
-  if (!config.url || !config.token) {
-    throw new Error('Home Assistant URL or token not configured');
+export function getHAEntityPicture(entityId: string, baseUrl: string, cacheBuster?: string): string | null {
+  if (!baseUrl) {
+    return null;
   }
   
   // Build the camera proxy URL
-  const baseUrl = config.url.endsWith('/') ? config.url.slice(0, -1) : config.url;
-  let url = `${baseUrl}/api/camera_proxy/${entityId}`;
+  const normalizedUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  let url = `${normalizedUrl}/api/camera_proxy/${entityId}`;
   
   // Add cache buster if provided
   if (cacheBuster) {

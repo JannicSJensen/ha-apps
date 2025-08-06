@@ -200,6 +200,13 @@ export const defaultNavItems: NavItem[] = [
     dashboardType: 'default'
   },
   {
+    title: "Connection Debug",
+    iconName: "Gear",
+    id: "connection-debug",
+    editable: false,
+    dashboardType: 'default'
+  },
+  {
     title: "Settings",
     iconName: "Gear",
     id: "settings",
