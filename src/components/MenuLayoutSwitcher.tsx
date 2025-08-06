@@ -18,7 +18,7 @@ export const MenuLayoutSwitcher = memo(function MenuLayoutSwitcher({
   onNavigate, 
   activeItem = "overview" 
 }: MenuLayoutSwitcherProps) {
-  const [menuLayout, setMenuLayout] = useKV<'traditional' | 'themed'>('menu-layout', 'themed');
+  const [menuLayout, setMenuLayout] = useKV<'traditional' | 'themed'>('menu-layout', 'traditional');
   const [isEditMode, setIsEditMode] = useKV<boolean>('menu-edit-mode', false);
 
   console.log('MenuLayoutSwitcher render - layout:', menuLayout, 'editMode:', isEditMode);

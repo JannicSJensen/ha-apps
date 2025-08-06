@@ -346,7 +346,20 @@ export const Sidebar = memo(function Sidebar({
   
   const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
 
+  // Reset function to restore default menu items
+  const resetToDefaultMenu = useCallback(() => {
+    setNavItems(defaultNavItems);
+    toast.success('Menu items reset to default');
+  }, [setNavItems]);
+
   console.log('Sidebar render - activeItem:', activeItem, 'isEditMode:', isEditMode);
+  console.log('Current navItems count:', navItems.length);
+
+  // Auto-restore default items if menu is empty
+  if (navItems.length === 0) {
+    console.log('Menu items empty, restoring defaults...');
+    setNavItems(defaultNavItems);
+  }
 
   const handleRemoveItem = useCallback((id: string) => {
     try {
@@ -390,6 +403,21 @@ export const Sidebar = memo(function Sidebar({
     <ErrorBoundary>
       <PerformanceProfiler id="Sidebar">
         <nav className="flex flex-col gap-1 p-2">
+          {/* Debug info and reset button for empty menu */}
+          {navItems.length === 0 && (
+            <div className="p-4 border border-destructive/20 bg-destructive/5 rounded-lg mb-4">
+              <p className="text-sm text-destructive mb-2">Menu items are missing</p>
+              <Button
+                onClick={resetToDefaultMenu}
+                size="sm"
+                variant="destructive"
+                className="w-full"
+              >
+                Restore Default Menu
+              </Button>
+            </div>
+          )}
+          
           <div className="flex flex-col gap-1 w-full">
             {navItems.map((item, index) => (
               <DraggableItem

@@ -26,6 +26,72 @@ import { ThemeSettings, ThemePreset } from "@/lib/types";
 import { LayoutPresets } from "./LayoutPresets";
 import { ThemedMenuSettings } from "./ThemedMenuSettings";
 import { ConnectionSetup } from "./ConnectionSetup";
+import { defaultNavItems, NavItem } from "./Sidebar";
+
+// Menu Reset Section Component
+function MenuResetSection() {
+  const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
+  const [menuLayout, setMenuLayout] = useKV<'traditional' | 'themed'>('menu-layout', 'traditional');
+  
+  const resetToDefaultMenu = () => {
+    setNavItems(defaultNavItems);
+    toast.success(`Menu reset to default (${defaultNavItems.length} items restored)`);
+  };
+  
+  const switchToTraditional = () => {
+    setMenuLayout('traditional');
+    toast.success('Switched to traditional menu layout');
+  };
+  
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="font-medium">Current Menu Items</h4>
+          <p className="text-sm text-muted-foreground">
+            {navItems.length} menu items configured • Layout: {menuLayout}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {menuLayout === 'themed' && (
+            <Button
+              onClick={switchToTraditional}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+            >
+              <SquaresFour className="h-4 w-4" />
+              Show Classic Menu
+            </Button>
+          )}
+          <Button
+            onClick={resetToDefaultMenu}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
+            <TrashSimple className="h-4 w-4" />
+            Reset to Default
+          </Button>
+        </div>
+      </div>
+      
+      <div className="text-xs text-muted-foreground space-y-1">
+        <p>Current items: {navItems.map(item => item.title).join(', ')}</p>
+        {navItems.length !== defaultNavItems.length && (
+          <p className="text-amber-600">
+            ⚠️ Your menu has been customized. Reset will restore all {defaultNavItems.length} default items.
+          </p>
+        )}
+        {menuLayout === 'themed' && (
+          <p className="text-blue-600">
+            ℹ️ You're using themed layout. Switch to traditional to see all classic menu items.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // Theme options based on ha-component-kit ThemeProvider
 const themeOptions = [
@@ -443,6 +509,22 @@ export function Settings() {
         </CardHeader>
         <CardContent>
           <ThemedMenuSettings />
+        </CardContent>
+      </Card>
+
+      {/* Menu Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <SquaresFour className="h-5 w-5" />
+            Menu Management
+          </CardTitle>
+          <CardDescription>
+            Manage your navigation menu items and reset to defaults
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <MenuResetSection />
         </CardContent>
       </Card>
 

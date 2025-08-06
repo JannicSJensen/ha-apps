@@ -37,7 +37,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useKV } from '@github/spark/hooks';
 import { toast } from "sonner";
-import { NavItem, iconMap } from "./Sidebar";
+import { NavItem, iconMap, defaultNavItems } from "./Sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DashboardLayoutSettings, defaultLayoutSettings } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
@@ -62,7 +62,7 @@ const formSchema = z.object({
 
 export function MenuEditor() {
   const [open, setOpen] = useState(false);
-  const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", []);
+  const [navItems, setNavItems] = useKV<NavItem[]>("menu-items", defaultNavItems);
   const [showLayoutSettings, setShowLayoutSettings] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
