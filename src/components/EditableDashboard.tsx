@@ -23,6 +23,29 @@ import { LightCard } from "./cards/LightCard";
 import { SecurityCard } from "./cards/SecurityCard";
 import { ClimateCard } from "./cards/ClimateCard";
 
+// Import all HAKIT template cards
+import {
+  AlarmCard,
+  BatteryCard,
+  ButtonCard,
+  CameraCard,
+  CoverCard,
+  FanControlsCard,
+  IframeCard,
+  LockCard,
+  MediaPlayerCard,
+  PersonCard,
+  PictureEntityCard,
+  SensorCard,
+  SwitchCard,
+  ThermostatCard,
+  TriggerCard,
+  UnavailableCard,
+  VacuumCard,
+  WeatherCard,
+  WeatherForecastCard
+} from "./templates";
+
 interface EditableDashboardProps {
   sectionId: string;
   title: string;
@@ -43,6 +66,7 @@ interface CardTemplateOption {
 }
 
 const CARD_TEMPLATES: CardTemplateOption[] = [
+  // Core device control cards
   {
     type: 'light',
     name: 'Light Control',
@@ -52,7 +76,7 @@ const CARD_TEMPLATES: CardTemplateOption[] = [
   },
   {
     type: 'climate',
-    name: 'Climate Control',
+    name: 'Climate Control', 
     description: 'Temperature and HVAC control card',
     icon: '🌡️',
     component: ClimateCard
@@ -63,6 +87,147 @@ const CARD_TEMPLATES: CardTemplateOption[] = [
     description: 'Arm/disarm security and view sensor status',
     icon: '🔒',
     component: SecurityCard
+  },
+  {
+    type: 'thermostat',
+    name: 'Thermostat',
+    description: 'Advanced thermostat with heating/cooling modes',
+    icon: '🌡️',
+    component: ThermostatCard
+  },
+  {
+    type: 'switch',
+    name: 'Switch Control',
+    description: 'Simple on/off switch control',
+    icon: '🔌',
+    component: SwitchCard
+  },
+  {
+    type: 'button',
+    name: 'Button Card',
+    description: 'Trigger actions with customizable buttons',
+    icon: '🔘',
+    component: ButtonCard
+  },
+  {
+    type: 'fan',
+    name: 'Fan Controls',
+    description: 'Control fan speed and oscillation',
+    icon: '🌀',
+    component: FanControlsCard
+  },
+  {
+    type: 'cover',
+    name: 'Cover Control',
+    description: 'Control blinds, curtains, and garage doors',
+    icon: '🚪',
+    component: CoverCard
+  },
+  {
+    type: 'lock',
+    name: 'Lock Control',
+    description: 'Lock and unlock smart locks',
+    icon: '🔐',
+    component: LockCard
+  },
+  {
+    type: 'vacuum',
+    name: 'Vacuum Control',
+    description: 'Start, stop, and control robot vacuums',
+    icon: '🤖',
+    component: VacuumCard
+  },
+  
+  // Monitoring and sensors
+  {
+    type: 'sensor',
+    name: 'Sensor Display',
+    description: 'Display sensor values and status',
+    icon: '📊',
+    component: SensorCard
+  },
+  {
+    type: 'battery',
+    name: 'Battery Monitor',
+    description: 'Monitor device battery levels',
+    icon: '🔋',
+    component: BatteryCard
+  },
+  {
+    type: 'weather',
+    name: 'Weather Card',
+    description: 'Current weather conditions',
+    icon: '🌤️',
+    component: WeatherCard
+  },
+  {
+    type: 'weather_forecast',
+    name: 'Weather Forecast',
+    description: 'Multi-day weather forecast',
+    icon: '🌦️',
+    component: WeatherForecastCard
+  },
+  
+  // Security and safety
+  {
+    type: 'alarm',
+    name: 'Alarm Panel',
+    description: 'Control alarm system and view status',
+    icon: '🚨',
+    component: AlarmCard
+  },
+  {
+    type: 'person',
+    name: 'Person Tracker',
+    description: 'Track person location and presence',
+    icon: '👤',
+    component: PersonCard
+  },
+  {
+    type: 'camera',
+    name: 'Camera View',
+    description: 'Live camera feed and snapshots',
+    icon: '📹',
+    component: CameraCard
+  },
+  
+  // Media and entertainment
+  {
+    type: 'media_player',
+    name: 'Media Player',
+    description: 'Control music, TV, and media devices',
+    icon: '🎵',
+    component: MediaPlayerCard
+  },
+  
+  // Advanced and utilities
+  {
+    type: 'trigger',
+    name: 'Trigger Card',
+    description: 'Execute Home Assistant automations',
+    icon: '⚡',
+    component: TriggerCard
+  },
+  {
+    type: 'iframe',
+    name: 'Web Frame',
+    description: 'Embed external web content',
+    icon: '🌐',
+    component: IframeCard
+  },
+  {
+    type: 'picture_entity',
+    name: 'Picture Entity',
+    description: 'Display entity state with custom images',
+    icon: '🖼️',
+    component: PictureEntityCard
+  },
+  {
+    type: 'unavailable',
+    name: 'Unavailable Card',
+    description: 'Placeholder for unavailable entities',
+    icon: '❌',
+    component: UnavailableCard
   }
 ];
 

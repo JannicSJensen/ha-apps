@@ -12,13 +12,25 @@ import { ClimateCard } from "./cards/ClimateCard";
 import { SecurityCard } from "./cards/SecurityCard";
 import {
   AlarmCard,
+  BatteryCard,
+  ButtonCard,
   CameraCard,
   ClimateCard as ClimateTemplateCard,
   CoverCard,
+  FanControlsCard,
+  IframeCard,
+  LockCard,
   MediaPlayerCard,
+  PersonCard,
+  PictureEntityCard,
   SensorCard,
+  SwitchCard,
+  ThermostatCard,
+  TriggerCard,
+  UnavailableCard,
   VacuumCard,
-  WeatherCard
+  WeatherCard,
+  WeatherForecastCard
 } from "./templates";
 
 interface EditableCardProps {
@@ -90,6 +102,18 @@ export function EditableCard({
             <LightCard {...commonProps} />
           </div>
         );
+      case 'switch':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <SwitchCard {...commonProps} />
+          </div>
+        );
+      case 'button':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <ButtonCard {...commonProps} />
+          </div>
+        );
       case 'climate':
         return (
           <div className={cardClassName} style={cardStyle}>
@@ -99,10 +123,49 @@ export function EditableCard({
             />
           </div>
         );
+      case 'thermostat':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <ThermostatCard 
+              {...commonProps}
+              currentTemp={entity?.attributes?.current_temperature || 21}
+            />
+          </div>
+        );
+      case 'fan':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <FanControlsCard {...commonProps} />
+          </div>
+        );
       case 'security':
         return (
           <div className={cardClassName} style={cardStyle}>
             <SecurityCard {...commonProps} />
+          </div>
+        );
+      case 'alarm':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <AlarmCard {...commonProps} initialState="disarmed" />
+          </div>
+        );
+      case 'camera':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <CameraCard {...commonProps} showControls={true} />
+          </div>
+        );
+      case 'lock':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <LockCard {...commonProps} />
+          </div>
+        );
+      case 'person':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <PersonCard {...commonProps} />
           </div>
         );
       case 'sensor':
@@ -116,22 +179,31 @@ export function EditableCard({
             />
           </div>
         );
+      case 'battery':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <BatteryCard 
+              {...commonProps}
+              percentage={entity?.state ? parseInt(entity.state) : 75}
+            />
+          </div>
+        );
+      case 'weather':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <WeatherCard {...commonProps} />
+          </div>
+        );
+      case 'weather_forecast':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <WeatherForecastCard {...commonProps} />
+          </div>
+        );
       case 'media':
         return (
           <div className={cardClassName} style={cardStyle}>
             <MediaPlayerCard {...commonProps} />
-          </div>
-        );
-      case 'camera':
-        return (
-          <div className={cardClassName} style={cardStyle}>
-            <CameraCard {...commonProps} showControls={true} />
-          </div>
-        );
-      case 'alarm':
-        return (
-          <div className={cardClassName} style={cardStyle}>
-            <AlarmCard {...commonProps} initialState="disarmed" />
           </div>
         );
       case 'cover':
@@ -149,10 +221,31 @@ export function EditableCard({
             <VacuumCard {...commonProps} />
           </div>
         );
-      case 'weather':
+      case 'trigger':
         return (
           <div className={cardClassName} style={cardStyle}>
-            <WeatherCard {...commonProps} />
+            <TriggerCard {...commonProps} />
+          </div>
+        );
+      case 'iframe':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <IframeCard 
+              {...commonProps}
+              url={config.customProps?.url || 'https://www.example.com'}
+            />
+          </div>
+        );
+      case 'picture_entity':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <PictureEntityCard {...commonProps} />
+          </div>
+        );
+      case 'unavailable':
+        return (
+          <div className={cardClassName} style={cardStyle}>
+            <UnavailableCard {...commonProps} />
           </div>
         );
       default:

@@ -20,13 +20,25 @@ import { ClimateCard } from "./cards/ClimateCard";
 import { SecurityCard } from "./cards/SecurityCard";
 import {
   AlarmCard,
+  BatteryCard,
+  ButtonCard,
   CameraCard,
   ClimateCard as ClimateTemplateCard,
   CoverCard,
+  FanControlsCard,
+  IframeCard,
+  LockCard,
   MediaPlayerCard,
+  PersonCard,
+  PictureEntityCard,
   SensorCard,
+  SwitchCard,
+  ThermostatCard,
+  TriggerCard,
+  UnavailableCard,
   VacuumCard,
-  WeatherCard
+  WeatherCard,
+  WeatherForecastCard
 } from "./templates";
 
 interface CardEditorProps {
@@ -42,16 +54,41 @@ interface CardEditorProps {
 }
 
 const cardTypes = [
+  // Core device control cards
   { id: 'light', name: 'Light Card', category: 'lighting' },
+  { id: 'switch', name: 'Switch Card', category: 'lighting' },
+  { id: 'button', name: 'Button Card', category: 'lighting' },
+  
+  // Climate and environment
   { id: 'climate', name: 'Climate Card', category: 'climate' },
+  { id: 'thermostat', name: 'Thermostat Card', category: 'climate' },
+  { id: 'fan', name: 'Fan Controls Card', category: 'climate' },
+  { id: 'weather', name: 'Weather Card', category: 'climate' },
+  { id: 'weather_forecast', name: 'Weather Forecast Card', category: 'climate' },
+  
+  // Security and safety
   { id: 'security', name: 'Security Card', category: 'security' },
-  { id: 'sensor', name: 'Sensor Card', category: 'sensors' },
-  { id: 'media', name: 'Media Player Card', category: 'media' },
-  { id: 'camera', name: 'Camera Card', category: 'security' },
   { id: 'alarm', name: 'Alarm Card', category: 'security' },
-  { id: 'cover', name: 'Cover Card', category: 'others' },
-  { id: 'vacuum', name: 'Vacuum Card', category: 'others' },
-  { id: 'weather', name: 'Weather Card', category: 'others' }
+  { id: 'camera', name: 'Camera Card', category: 'security' },
+  { id: 'lock', name: 'Lock Card', category: 'security' },
+  { id: 'person', name: 'Person Card', category: 'security' },
+  
+  // Sensors and monitoring
+  { id: 'sensor', name: 'Sensor Card', category: 'sensors' },
+  { id: 'battery', name: 'Battery Card', category: 'sensors' },
+  
+  // Media and entertainment
+  { id: 'media', name: 'Media Player Card', category: 'media' },
+  
+  // Automation and controls
+  { id: 'cover', name: 'Cover Card', category: 'automation' },
+  { id: 'vacuum', name: 'Vacuum Card', category: 'automation' },
+  { id: 'trigger', name: 'Trigger Card', category: 'automation' },
+  
+  // Utilities and advanced
+  { id: 'iframe', name: 'Web Frame Card', category: 'utilities' },
+  { id: 'picture_entity', name: 'Picture Entity Card', category: 'utilities' },
+  { id: 'unavailable', name: 'Unavailable Card', category: 'utilities' }
 ];
 
 const categories = [
@@ -61,7 +98,8 @@ const categories = [
   { id: 'security', name: 'Security' },
   { id: 'sensors', name: 'Sensors' },
   { id: 'media', name: 'Media' },
-  { id: 'others', name: 'Others' }
+  { id: 'automation', name: 'Automation' },
+  { id: 'utilities', name: 'Utilities' }
 ];
 
 export function CardEditor({ 
