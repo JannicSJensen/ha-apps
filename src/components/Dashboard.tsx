@@ -7,6 +7,7 @@ import { EditableDashboard } from "./EditableDashboard";
 import { ConnectionSetup } from "./ConnectionSetup";
 import { BasicConnectionTest } from "./BasicConnectionTest";
 import { ConnectionDebug } from "./ConnectionDebug";
+import { HATestConnection } from "./HATestConnection";
 
 interface DashboardProps {
   activeSection: string;
@@ -39,7 +40,12 @@ export const Dashboard = memo(function Dashboard({ activeSection }: DashboardPro
         return <Settings />;
 
       case "connection-test":
-        return <BasicConnectionTest />;
+        return (
+          <div className="space-y-4">
+            <BasicConnectionTest />
+            <HATestConnection />
+          </div>
+        );
 
       case "connection-debug":
         return <ConnectionDebug />;

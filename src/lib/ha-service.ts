@@ -1,22 +1,82 @@
-// Direct imports to fix module resolution
-import { 
-  callService, 
-  createConnection, 
-  createLongLivedTokenAuth, 
-  subscribeConfig, 
-  subscribeEntities, 
-  subscribeServices,
-  type Auth,
-  type Connection,
-  type HassConfig,
-  type HassEntities,
-  type HassEntity,
-  type HassEvents,
-  type HassServices
-} from 'home-assistant-js-websocket';
+// Import from our JavaScript wrapper to avoid TypeScript import issues
+import {
+  callService,
+  createConnection,
+  createLongLivedTokenAuth,
+  subscribeConfig,
+  subscribeEntities,
+  subscribeServices
+} from './ha-wrapper.js';
 
-// Re-export types for cleaner usage
-export type { Auth, Connection, HassConfig, HassEntities, HassEntity, HassEvents, HassServices };
+// Define types manually to avoid import issues
+export interface Auth {
+  wsUrl: string;
+  accessToken: string;
+}
+
+export interface Connection {
+  addEventListener: (event: string, callback: (data: any) => void) => void;
+  sendMessagePromise: (message: any) => Promise<any>;
+  close: () => void;
+}
+
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, any>;
+  context: {
+    id: string;
+    parent_id?: string;
+    user_id?: string;
+  };
+  last_changed: string;
+  last_updated: string;
+}
+
+export interface HassEntities {
+  [entity_id: string]: HassEntity;
+}
+
+export interface HassConfig {
+  latitude: number;
+  longitude: number;
+  elevation: number;
+  unit_system: {
+    length: string;
+    mass: string;
+    pressure: string;
+    temperature: string;
+    volume: string;
+  };
+  location_name: string;
+  time_zone: string;
+  components: string[];
+  config_dir: string;
+  whitelist_external_dirs: string[];
+  allowlist_external_dirs: string[];
+  allowlist_external_urls: string[];
+  version: string;
+  config_source: string;
+  safe_mode: boolean;
+  state: string;
+  external_url?: string;
+  internal_url?: string;
+}
+
+export interface HassServices {
+  [domain: string]: {
+    [service: string]: {
+      name?: string;
+      description?: string;
+      fields?: Record<string, any>;
+      target?: any;
+    };
+  };
+}
+
+export interface HassEvents {
+  [event_type: string]: any;
+}
 import { useKV } from '@github/spark/hooks';
 import { useState, useEffect } from 'react';
 
