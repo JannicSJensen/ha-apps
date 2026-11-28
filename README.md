@@ -50,9 +50,10 @@ matching `config.yaml`, and add a release heading in that app's `CHANGELOG.md`.
 For HUB75, update `hub75/config.yaml` and `hub75/CHANGELOG.md`.
 Commit the change and version together, then push to `main`.
 
-CI runs the app tests, Home Assistant app linter and container builds, including
-both CPU architectures for HUB75. App folders stay at the repository root so
-Home Assistant can discover and build them independently.
+CI preserves each project's checks: tests, Home Assistant app linting for the
+three dashboards, and container builds. HUB75 validates its manifest in its
+Python tests and builds both CPU architectures. App folders stay at the
+repository root so Home Assistant can discover and build them independently.
 
 ## History and licenses
 

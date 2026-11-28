@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [dasher, dasher-apple, clock-radio, hub75]
+        app: [dasher, dasher-apple, clock-radio]
     steps:
       - uses: actions/checkout@v4
       - uses: frenck/action-addon-linter@v2
