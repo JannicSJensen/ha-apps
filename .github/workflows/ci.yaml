@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    name: Tests (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: dasher
+            node: 20
+          - app: dasher-apple
+            node: 20
+          - app: clock-radio
+            node: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/app/package-lock.json
+      - run: npm ci
+        working-directory: ${{ matrix.app }}/app
+      - if: matrix.app == 'clock-radio'
+        run: npm run check
+        working-directory: clock-radio/app
+      - run: npm test
+        working-directory: ${{ matrix.app }}/app
+
+  lint:
+    name: App linter (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [dasher, dasher-apple, clock-radio, hub75]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: frenck/action-addon-linter@v2
+        with:
+          path: ./${{ matrix.app }}
+
+  build:
+    name: Build (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [dasher, dasher-apple, clock-radio]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg BUILD_VERSION=ci --build-arg BUILD_ARCH=amd64 ./${{ matrix.app }}
+
+  hub75-tests:
+    name: HUB75 tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-dev.txt
+      - run: sudo -n apt-get update && sudo -n apt-get install -y ffmpeg
+      - run: ffmpeg -version && node --version && python -m yt_dlp --version
+      - run: python -m unittest discover -s tests -v
+      - run: git diff --check
+
+  hub75-build:
+    name: HUB75 multi-architecture build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./hub75
+          platforms: linux/amd64,linux/arm64
+          push: false
