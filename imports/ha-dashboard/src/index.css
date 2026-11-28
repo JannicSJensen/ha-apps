@@ -1,0 +1,457 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+
+@layer base {
+  * {
+    @apply border-border
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  }
+  
+  #root {
+    @apply min-h-screen bg-background text-foreground;
+  }
+}
+
+/* Light theme colors (default) */
+:root {
+  /* Base colors that define the core visual identity */
+  --background: oklch(0.98 0.005 140);  /* very light cream */
+  --foreground: oklch(0.20 0.12 140);  /* dark blue-gray */
+
+  --card: oklch(0.96 0.008 140);  /* light cream */
+  --card-foreground: oklch(0.20 0.12 140);  /* dark blue-gray */
+  
+  --popover: oklch(0.99 0.003 140);  /* light cream */
+  --popover-foreground: oklch(0.20 0.12 140);  /* dark blue-gray */
+
+  /* Action colors that represent interactive elements */
+  --primary: oklch(0.35 0.18 140);  /* magenta */
+  --primary-foreground: oklch(0.98 0.005 140);  /* very light cream */
+  
+  --secondary: oklch(0.88 0.08 140);  /* teal */
+  --secondary-foreground: oklch(0.25 0.12 140);  /* very light cream */
+  
+  --accent: oklch(0.45 0.15 120);  /* orange */
+  --accent-foreground: oklch(0.98 0.005 140);  /* very light cream */
+  
+  --destructive: oklch(0.50 0.20 15);  /* red */
+  --destructive-foreground: oklch(0.98 0.005 140);  /* very light cream */
+
+  /* Supporting UI colors for various states and elements */
+  --muted: oklch(0.92 0.02 140);  /* medium blue-gray */
+  --muted-foreground: oklch(0.45 0.08 140);  /* dark blue-gray */
+  
+  --border: oklch(0.85 0.05 140);  /* light blue-gray */
+  --input: oklch(0.85 0.05 140);  /* light blue-gray */
+  --ring: oklch(0.35 0.18 140);  /* magenta */
+
+  /* Border radius for consistent shape language */
+  --radius: 0rem;
+  --chart-1: oklch(0.35 0.18 140);
+  --chart-2: oklch(0.45 0.15 120);
+  --chart-3: oklch(0.30 0.20 150);
+  --chart-4: oklch(0.55 0.12 130);
+  --chart-5: oklch(0.40 0.16 125);
+  --sidebar: oklch(0.94 0.008 140);
+  --sidebar-foreground: oklch(0.20 0.12 140);
+  --sidebar-primary: oklch(0.35 0.18 140);
+  --sidebar-primary-foreground: oklch(0.98 0.005 140);
+  --sidebar-accent: oklch(0.88 0.08 140);
+  --sidebar-accent-foreground: oklch(0.25 0.12 140);
+  --sidebar-border: oklch(0.85 0.05 140);
+  --sidebar-ring: oklch(0.35 0.18 140);
+  --shadow-color: oklch(0.35 0.18 140);
+  --shadow-opacity: 0.4;
+  --shadow-blur: 0px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 2px;
+  --shadow-offset-y: 2px;
+  --font-sans: IBM Plex Sans;
+  --font-serif: IBM Plex Serif;
+  --font-mono: Fira Code;
+}
+
+/* Dark theme colors */
+.dark {
+  --background: oklch(0.98 0.005 140);  /* dark blue-gray */
+  --foreground: oklch(0.20 0.12 140);  /* very light cream */
+
+  --card: oklch(0.96 0.008 140);  /* darker blue-gray */
+  --card-foreground: oklch(0.20 0.12 140);  /* very light cream */
+  
+  --popover: oklch(0.99 0.003 140);  /* darker blue-gray */
+  --popover-foreground: oklch(0.20 0.12 140);  /* very light cream */
+  
+  --primary: oklch(0.35 0.18 140);  /* brighter magenta */
+  --primary-foreground: oklch(0.98 0.005 140);  /* dark blue-gray */
+  
+  --secondary: oklch(0.88 0.08 140);  /* brighter teal */
+  --secondary-foreground: oklch(0.25 0.12 140);  /* dark blue-gray */
+  
+  --accent: oklch(0.45 0.15 120);  /* brighter orange */
+  --accent-foreground: oklch(0.98 0.005 140);  /* dark blue-gray */
+  
+  --destructive: oklch(0.50 0.20 15);  /* brighter red */
+  --destructive-foreground: oklch(0.98 0.005 140);  /* dark blue-gray */
+  
+  --muted: oklch(0.92 0.02 140);  /* medium blue-gray */
+  --muted-foreground: oklch(0.45 0.08 140);  /* lighter blue-gray */
+  
+  --border: oklch(0.85 0.05 140);  /* medium blue-gray */
+  --input: oklch(0.85 0.05 140);  /* medium blue-gray */
+  --ring: oklch(0.35 0.18 140);  /* brighter magenta */
+}
+
+/* Map the CSS variables to Tailwind's theme system */
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Map radius variables to create a consistent rounding system */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
+  --radius-2xl: calc(var(--radius) * 3);
+  --radius-full: 9999px;
+}
+
+/* Font family customization */
+.font-heading {
+  font-family: 'Montserrat', sans-serif;
+}
+
+body {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Custom styles for Home Assistant components */
+.ha-card {
+  @apply bg-card text-card-foreground rounded-lg border shadow-sm;
+}
+
+/* Custom scrollbar for sidebar */
+.sidebar-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-menu::-webkit-scrollbar-track {
+  @apply bg-muted rounded-full;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+  @apply bg-primary/50 rounded-full;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb:hover {
+  @apply bg-primary;
+}
+
+/* Drag and drop styles - Enhanced with better error handling */
+.draggable-item {
+  transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+  border-radius: 0.5rem;
+  position: relative;
+  cursor: default;
+}
+
+.draggable-item:hover {
+  @apply bg-secondary/20;
+}
+
+.draggable-item[draggable="true"] {
+  cursor: grab;
+}
+
+.draggable-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.draggable-item.dragging {
+  @apply bg-secondary/50 shadow-lg opacity-50;
+  transform: scale(0.95);
+  z-index: 1000;
+  border: 2px dashed var(--primary);
+}
+
+.draggable-item.drag-over {
+  @apply bg-primary/10 border-primary/50;
+  border: 2px dashed var(--primary);
+}
+
+.drag-handle {
+  @apply cursor-grab opacity-60 hover:opacity-100 transition-opacity;
+}
+
+.drag-handle:active {
+  @apply cursor-grabbing;
+}
+
+/* Prevent text selection during drag */
+.draggable-item.dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Better drag feedback */
+.drag-ghost {
+  @apply opacity-30 transform scale-95;
+  pointer-events: none;
+}
+
+.drag-preview {
+  @apply shadow-2xl ring-2 ring-primary/30 rotate-1 scale-105 bg-background;
+  z-index: 1000;
+}
+
+/* Card drag styles */
+.card-drag-handle {
+  @apply opacity-0 group-hover:opacity-100 transition-opacity cursor-grab;
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 10;
+}
+
+.card-drag-handle:active {
+  @apply cursor-grabbing;
+}
+
+.card-being-dragged {
+  @apply opacity-50 scale-95 shadow-lg;
+  transform: rotate(2deg);
+  z-index: 1000;
+}
+
+.card-drag-preview {
+  @apply shadow-2xl ring-2 ring-primary/30 rotate-1 scale-105;
+}
+
+/* Card customization styles */
+.card-title-centered {
+  @apply text-center;
+}
+
+.card-title-minimal {
+  @apply text-xs font-normal;
+}
+
+.card-title-bold {
+  @apply font-bold;
+}
+
+.card-title-uppercase {
+  @apply uppercase tracking-wide text-xs;
+}
+
+.card-custom-description {
+  @apply text-xs text-muted-foreground mt-1 line-clamp-2;
+}
+
+/* Drag drop zone styles */
+.drag-drop-zone {
+  @apply transition-all duration-200 ease-in-out;
+}
+
+.drag-drop-zone.drag-over {
+  @apply bg-primary/5 border-primary/20;
+}
+
+/* Card hover states during edit mode */
+.card-edit-mode {
+  @apply relative;
+}
+
+.card-edit-mode::before {
+  content: '';
+  @apply absolute inset-0 rounded-lg border-2 border-dashed border-transparent transition-all duration-200;
+}
+
+.card-edit-mode:hover::before {
+  @apply border-primary/30;
+}
+
+.card-being-dragged {
+  @apply opacity-50 scale-95;
+}
+
+.card-drag-preview {
+  @apply shadow-2xl ring-2 ring-primary/20 rotate-2 scale-105;
+}
+
+/* Drag handle styling */
+.card-drag-handle {
+  @apply opacity-40 group-hover:opacity-100 transition-opacity cursor-grab;
+}
+
+.card-drag-handle:active {
+  @apply cursor-grabbing;
+}
+
+/* Drop zone feedback */
+.drop-zone-active {
+  @apply bg-primary/5 border-primary/20 border-2 border-dashed rounded-lg;
+}
+
+.drop-zone-over {
+  @apply bg-primary/10 border-primary/40;
+}
+
+/* Card edit overlay */
+.card-edit-overlay {
+  @apply absolute inset-0 bg-gradient-to-br from-black/10 to-black/5 rounded-lg backdrop-blur-sm;
+}
+
+/* Enhanced card styles */
+.card-color-primary {
+  @apply bg-primary/10 border-primary/20;
+}
+
+.card-color-secondary {
+  @apply bg-secondary/10 border-secondary/20;
+}
+
+.card-color-accent {
+  @apply bg-accent/10 border-accent/20;
+}
+
+.card-color-muted {
+  @apply bg-muted border-muted-foreground/20;
+}
+
+.card-color-destructive {
+  @apply bg-destructive/10 border-destructive/20;
+}
+
+/* Icon size variations */
+.card-icon-small {
+  @apply text-sm;
+}
+
+.card-icon-medium {
+  @apply text-base;
+}
+
+.card-icon-large {
+  @apply text-lg;
+}
+
+.card-icon-xl {
+  @apply text-xl;
+}
+
+/* Card title styles */
+.card-title-fade-in {
+  @apply animate-in fade-in-0 duration-300;
+}
+
+/* Smooth transitions for card operations */
+.card-operation-feedback {
+  @apply transition-all duration-300 ease-in-out;
+}
+
+/* Better focus states for accessibility */
+.card-focus-visible:focus-visible {
+  @apply outline-2 outline-offset-2 outline-primary;
+}
+
+/* Improved card spacing in edit mode */
+.card-grid-edit .card-item {
+  @apply mb-2 border-2 border-transparent hover:border-primary/20 transition-colors;
+}
+
+/* Loading states for cards */
+.card-loading {
+  @apply animate-pulse bg-gradient-to-r from-muted via-muted/50 to-muted;
+}
+
+/* Error states for cards */
+.card-error {
+  @apply border-destructive/50 bg-destructive/5;
+}
+
+/* Success states for operations */
+.card-success {
+  @apply border-green-500/50 bg-green-500/5;
+}
+
+/* Menu reorder drop indicator */
+.menu-drop-indicator {
+  @apply h-0.5 w-full bg-primary/50 rounded-full my-1 transition-all duration-300;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.menu-drop-active.drag-over .menu-drop-indicator {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.menu-drop-active:hover .menu-drop-indicator {
+  transform: scaleX(0.5);
+  opacity: 0.5;
+}
+
+/* Card size styles */
+.card-compact .ha-card {
+  @apply p-2 text-sm;
+}
+
+.card-compact .ha-card h2,
+.card-compact .ha-card h3 {
+  @apply text-base mb-1;
+}
+
+.card-large .ha-card {
+  @apply p-6;
+}
+
+.card-large .ha-card h2,
+.card-large .ha-card h3 {
+  @apply text-xl mb-4;
+}
+
+/* Text truncation utilities */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
