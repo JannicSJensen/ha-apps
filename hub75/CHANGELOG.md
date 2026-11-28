@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- Replace deprecated Pillow pixel access to prevent warnings in HTTP output.
+
 ## 0.10.1
 
 - Move packaging and documentation to the unified `ha-apps` repository.

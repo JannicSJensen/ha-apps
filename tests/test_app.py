@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import unittest
+import warnings
 from datetime import datetime, timezone
 from itertools import product
 from pathlib import Path
@@ -344,6 +345,15 @@ class SelectionTests(unittest.TestCase):
         colors = APP.pixel_chunks(image_bytes(image))[0]["seg"][0]["i"]
         self.assertEqual(colors[1], "000000")
         self.assertEqual(colors[33], "800000")
+
+    def test_pixel_chunks_does_not_use_deprecated_image_data(self):
+        image = Image.new("RGBA", (2, 1))
+        image.putpixel((0, 0), (1, 2, 3, 255))
+        image.putpixel((1, 0), (4, 5, 6, 128))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            chunks = APP.pixel_chunks(image)
+        self.assertEqual(chunks, [{"seg": [{"id": 0, "i": [0, "010203", "040506"]}]}])
 
 
 class TrackInfoTests(unittest.TestCase):

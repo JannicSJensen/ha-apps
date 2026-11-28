@@ -1,5 +1,5 @@
 name: HUB75 Album Artwork
-version: "0.10.1"
+version: "0.10.2"
 slug: hub75_album_art
 description: Display Music Assistant album artwork on a WLED HUB75 matrix
 url: https://github.com/JannicSJensen/ha-apps

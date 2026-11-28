@@ -238,7 +238,7 @@ def rotate_frame(frame, degrees):
 
 def pixel_chunks(image_bytes):
     image = image_bytes if isinstance(image_bytes, Image.Image) else load_cover(image_bytes)
-    colors = ["%02x%02x%02x" % pixel for pixel in image.convert("RGB").getdata()]
+    colors = ["%02x%02x%02x" % pixel for pixel in image.convert("RGB").get_flattened_data()]
     return [
         {"seg": [{"id": 0, "i": [offset, *colors[offset:offset + 256]]}]}
         for offset in range(0, len(colors), 256)
