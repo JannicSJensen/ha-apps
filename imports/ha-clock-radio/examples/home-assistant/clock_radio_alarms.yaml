@@ -1,0 +1,659 @@
+# Load through homeassistant.packages. Values restore across HA restarts.
+# Run script.clock_radio_initialize once after reloading this package.
+input_boolean:
+  clock_radio_initialized:
+    name: Clock Radio initialized
+    icon: mdi:check-circle
+  clock_radio_alarm_1_enabled:
+    name: Clock Radio Alarm 1
+    icon: mdi:alarm
+  clock_radio_alarm_2_enabled:
+    name: Clock Radio Alarm 2
+    icon: mdi:alarm
+  clock_radio_alarm_1_deleted:
+    name: Clock Radio Alarm 1 deleted
+    icon: mdi:delete
+  clock_radio_alarm_2_deleted:
+    name: Clock Radio Alarm 2 deleted
+    icon: mdi:delete
+  clock_radio_alarm_1_monday:
+    name: Alarm 1 Monday
+  clock_radio_alarm_1_tuesday:
+    name: Alarm 1 Tuesday
+  clock_radio_alarm_1_wednesday:
+    name: Alarm 1 Wednesday
+  clock_radio_alarm_1_thursday:
+    name: Alarm 1 Thursday
+  clock_radio_alarm_1_friday:
+    name: Alarm 1 Friday
+  clock_radio_alarm_1_saturday:
+    name: Alarm 1 Saturday
+  clock_radio_alarm_1_sunday:
+    name: Alarm 1 Sunday
+  clock_radio_alarm_2_monday:
+    name: Alarm 2 Monday
+  clock_radio_alarm_2_tuesday:
+    name: Alarm 2 Tuesday
+  clock_radio_alarm_2_wednesday:
+    name: Alarm 2 Wednesday
+  clock_radio_alarm_2_thursday:
+    name: Alarm 2 Thursday
+  clock_radio_alarm_2_friday:
+    name: Alarm 2 Friday
+  clock_radio_alarm_2_saturday:
+    name: Alarm 2 Saturday
+  clock_radio_alarm_2_sunday:
+    name: Alarm 2 Sunday
+
+input_number:
+  clock_radio_alarm_1_hour:
+    name: Alarm 1 Hour
+    icon: mdi:alarm
+    min: 0
+    max: 23
+    step: 1
+    mode: slider
+  clock_radio_alarm_1_minute:
+    name: Alarm 1 Minutes
+    icon: mdi:alarm
+    min: 0
+    max: 59
+    step: 1
+    mode: slider
+  clock_radio_alarm_2_hour:
+    name: Alarm 2 Hour
+    icon: mdi:alarm
+    min: 0
+    max: 23
+    step: 1
+    mode: slider
+  clock_radio_alarm_2_minute:
+    name: Alarm 2 Minutes
+    icon: mdi:alarm
+    min: 0
+    max: 59
+    step: 1
+    mode: slider
+  clock_radio_alarm_1_volume:
+    name: Alarm 1 Volume
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+  clock_radio_alarm_2_volume:
+    name: Alarm 2 Volume
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+  clock_radio_alarm_1_duration:
+    name: Alarm 1 Duration
+    min: 1
+    max: 120
+    step: 1
+    unit_of_measurement: min
+  clock_radio_alarm_2_duration:
+    name: Alarm 2 Duration
+    min: 1
+    max: 120
+    step: 1
+    unit_of_measurement: min
+  clock_radio_previous_volume:
+    name: Clock Radio previous volume
+    min: 0
+    max: 100
+    step: 0.1
+
+input_select:
+  clock_radio_alarm_1_type:
+    name: Alarm 1 Type
+    options: [Music, Buzzer]
+    icon: mdi:music-note
+  clock_radio_alarm_2_type:
+    name: Alarm 2 Type
+    options: [Music, Buzzer]
+    icon: mdi:bullhorn
+  clock_radio_previous_repeat:
+    name: Clock Radio previous repeat
+    options: ["off", "one", "all"]
+
+input_text:
+  clock_radio_player:
+    name: Clock Radio speaker entity
+    max: 100
+  clock_radio_music_source:
+    name: Clock Radio music URI
+    max: 255
+  clock_radio_alarm_1_music_source:
+    name: Clock Radio Alarm 1 Music Source
+    max: 255
+  clock_radio_alarm_2_music_source:
+    name: Clock Radio Alarm 2 Music Source
+    max: 255
+  clock_radio_buzzer_source:
+    name: Clock Radio buzzer URL
+    max: 255
+  clock_radio_active_player:
+    name: Clock Radio active speaker
+    max: 100
+  clock_radio_active_alarm:
+    name: Clock Radio ringing alarm
+    max: 255
+  clock_radio_snoozed_alarm:
+    name: Clock Radio snoozed alarm
+    max: 255
+  clock_radio_deleting_alarm:
+    name: Clock Radio alarm deletion in progress
+    max: 20
+
+input_datetime:
+  clock_radio_snooze_until:
+    name: Clock Radio snooze until
+    has_date: true
+    has_time: true
+
+timer:
+  clock_radio_alarm_1:
+    name: Clock Radio Alarm 1 remaining
+    restore: true
+  clock_radio_alarm_2:
+    name: Clock Radio Alarm 2 remaining
+    restore: true
+
+template:
+  - sensor:
+      - name: Clock Radio Alarm Scheduler Version
+        unique_id: clock_radio_alarm_scheduler_version
+        state: "7"
+      - name: Clock Radio Alarm 1 Wake Time
+        unique_id: clock_radio_alarm_1_wake_time
+        icon: mdi:eye
+        availability: >-
+          {{ is_number(states('input_number.clock_radio_alarm_1_hour'))
+             and is_number(states('input_number.clock_radio_alarm_1_minute')) }}
+        state: >-
+          {{ '%02d:%02d' | format(states('input_number.clock_radio_alarm_1_hour') | int,
+                                  states('input_number.clock_radio_alarm_1_minute') | int) }}
+      - name: Clock Radio Alarm 2 Wake Time
+        unique_id: clock_radio_alarm_2_wake_time
+        icon: mdi:eye
+        availability: >-
+          {{ is_number(states('input_number.clock_radio_alarm_2_hour'))
+             and is_number(states('input_number.clock_radio_alarm_2_minute')) }}
+        state: >-
+          {{ '%02d:%02d' | format(states('input_number.clock_radio_alarm_2_hour') | int,
+                                  states('input_number.clock_radio_alarm_2_minute') | int) }}
+
+script:
+  clock_radio_initialize:
+    alias: Clock Radio - initialize defaults once
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_boolean.clock_radio_initialized
+        state: "off"
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.clock_radio_alarm_1_enabled
+            - input_boolean.clock_radio_alarm_2_enabled
+            - input_boolean.clock_radio_alarm_1_saturday
+            - input_boolean.clock_radio_alarm_1_sunday
+            - input_boolean.clock_radio_alarm_2_saturday
+            - input_boolean.clock_radio_alarm_2_sunday
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.clock_radio_alarm_1_monday
+            - input_boolean.clock_radio_alarm_1_tuesday
+            - input_boolean.clock_radio_alarm_1_wednesday
+            - input_boolean.clock_radio_alarm_1_thursday
+            - input_boolean.clock_radio_alarm_1_friday
+            - input_boolean.clock_radio_alarm_2_monday
+            - input_boolean.clock_radio_alarm_2_tuesday
+            - input_boolean.clock_radio_alarm_2_wednesday
+            - input_boolean.clock_radio_alarm_2_thursday
+            - input_boolean.clock_radio_alarm_2_friday
+      - action: input_number.set_value
+        target:
+          entity_id: [input_number.clock_radio_alarm_1_hour, input_number.clock_radio_alarm_2_hour]
+        data:
+          value: 6
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.clock_radio_alarm_1_minute
+        data:
+          value: 0
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.clock_radio_alarm_2_minute
+        data:
+          value: 15
+      - action: input_number.set_value
+        target:
+          entity_id: [input_number.clock_radio_alarm_1_volume, input_number.clock_radio_alarm_2_volume]
+        data:
+          value: 50
+      - action: input_number.set_value
+        target:
+          entity_id: [input_number.clock_radio_alarm_1_duration, input_number.clock_radio_alarm_2_duration]
+        data:
+          value: 5
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.clock_radio_alarm_1_type
+        data:
+          option: Music
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.clock_radio_alarm_2_type
+        data:
+          option: Buzzer
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.clock_radio_initialized
+
+  clock_radio_cleanup:
+    alias: Clock Radio - stop sound and restore speaker
+    mode: single
+    sequence:
+      - action: timer.cancel
+        target:
+          entity_id: >-
+            {{ states.timer | selectattr('entity_id', 'match', '^timer[.]clock_radio_alarm_[1-9][0-9]*$')
+               | map(attribute='entity_id') | list }}
+      - variables:
+          player: "{{ states('input_text.clock_radio_active_player') }}"
+      - if: "{{ player is match('^media_player\\.[a-z0-9_]+$') }}"
+        then:
+          - action: media_player.media_stop
+            target:
+              entity_id: "{{ player }}"
+          - action: media_player.repeat_set
+            target:
+              entity_id: "{{ player }}"
+            data:
+              repeat: "{{ states('input_select.clock_radio_previous_repeat') }}"
+          - action: media_player.volume_set
+            target:
+              entity_id: "{{ player }}"
+            data:
+              volume_level: "{{ states('input_number.clock_radio_previous_volume') | float / 100 }}"
+      - action: input_text.set_value
+        target:
+          entity_id:
+            - input_text.clock_radio_active_player
+            - input_text.clock_radio_active_alarm
+        data:
+          value: ""
+
+  clock_radio_stop:
+    alias: Clock Radio - stop alarm
+    icon: mdi:alarm-off
+    mode: single
+    sequence:
+      - action: script.turn_off
+        target:
+          entity_id:
+            - script.clock_radio_play_alarm
+            - script.clock_radio_snooze
+            - script.clock_radio_resume_snooze
+      - action: script.clock_radio_cleanup
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_snoozed_alarm
+        data:
+          value: ""
+
+  clock_radio_snooze:
+    alias: Clock Radio - snooze alarm for 10 minutes
+    icon: mdi:alarm-snooze
+    mode: single
+    sequence:
+      - variables:
+          ringing: "{{ states('input_text.clock_radio_active_alarm') | from_json({}) }}"
+      - if: >-
+          {{ not ((ringing.get('id', '') | string) is match('^[1-9][0-9]*$'))
+             or ringing.get('type') not in ['Music', 'Buzzer']
+             or not is_state('timer.clock_radio_alarm_' ~ ringing.get('id', ''), 'active')
+             or not (states('input_text.clock_radio_active_player') is match('^media_player\\.[a-z0-9_]+$')) }}
+        then:
+          - stop: No ringing Clock Radio alarm to snooze.
+            error: true
+      - action: script.turn_off
+        target:
+          entity_id: script.clock_radio_play_alarm
+      - action: script.clock_radio_cleanup
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.clock_radio_snooze_until
+        data:
+          timestamp: "{{ (as_timestamp(now()) + 600) | round(0, 'ceil') | int }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_snoozed_alarm
+        data:
+          value: "{{ ringing | to_json }}"
+
+  clock_radio_resume_snooze:
+    alias: Clock Radio - resume a due snooze
+    mode: single
+    sequence:
+      - variables:
+          snoozed: "{{ states('input_text.clock_radio_snoozed_alarm') | from_json({}) }}"
+      - condition: template
+        value_template: >-
+          {{ (snoozed.get('id', '') | string) is match('^[1-9][0-9]*$')
+             and snoozed.get('type') in ['Music', 'Buzzer']
+             and state_attr('input_datetime.clock_radio_snooze_until', 'timestamp') is number
+             and (state_attr('input_datetime.clock_radio_snooze_until', 'timestamp') | int) <= as_timestamp(now()) }}
+      - if: >-
+          {{ not has_value('input_text.clock_radio_deleting_alarm')
+             or not (states('input_text.clock_radio_deleting_alarm') == ''
+                     or states('input_text.clock_radio_deleting_alarm') is match('^[1-9][0-9]*$'))
+             or (snoozed['id'] | int <= 2
+                 and states('input_boolean.clock_radio_alarm_' ~ snoozed['id'] ~ '_deleted') not in ['on', 'off']) }}
+        then:
+          - stop: Invalid alarm deletion helpers. Repair them before resuming Snooze.
+            error: true
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_snoozed_alarm
+        data:
+          value: ""
+      - if: >-
+          {{ states('input_text.clock_radio_deleting_alarm') == snoozed['id'] | string
+             or is_state('input_boolean.clock_radio_alarm_' ~ snoozed['id'] ~ '_deleted', 'on') }}
+        then:
+          - stop: A deleted alarm cannot resume its snooze.
+      - action: script.turn_on
+        target:
+          entity_id: script.clock_radio_play_alarm
+        data:
+          variables:
+            alarm: "{{ snoozed['id'] }}"
+            alarm_type: "{{ snoozed['type'] }}"
+
+  clock_radio_prepare_delete:
+    alias: Clock Radio - prepare safe alarm deletion
+    mode: single
+    fields:
+      alarm:
+        name: Alarm number
+        required: true
+        selector:
+          text:
+            multiline: false
+    sequence:
+      - if: >-
+          {{ not ((alarm | default('') | string) is match('^[1-9][0-9]*$'))
+             or not has_value('input_text.clock_radio_deleting_alarm')
+             or states('input_text.clock_radio_deleting_alarm') not in ['', alarm | string] }}
+        then:
+          - stop: Invalid alarm or another alarm deletion is unfinished.
+            error: true
+      - variables:
+          prefix: "{{ 'clock_radio_alarm_' ~ alarm }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_deleting_alarm
+        data:
+          value: "{{ alarm | string }}"
+      - if: "{{ has_value('input_boolean.' ~ prefix ~ '_enabled') }}"
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: "{{ 'input_boolean.' ~ prefix ~ '_enabled' }}"
+      - if: "{{ has_value('input_boolean.' ~ prefix ~ '_initialized') }}"
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: "{{ 'input_boolean.' ~ prefix ~ '_initialized' }}"
+      - wait_template: >-
+          {{ not is_state('script.clock_radio_play_alarm', 'on')
+             and not is_state('script.clock_radio_snooze', 'on')
+             and not is_state('script.clock_radio_resume_snooze', 'on') }}
+        timeout: "00:00:30"
+        continue_on_timeout: false
+      - variables:
+          active: "{{ states('input_text.clock_radio_active_alarm') | from_json({}) }}"
+          snoozed: "{{ states('input_text.clock_radio_snoozed_alarm') | from_json({}) }}"
+      - if: >-
+          {{ (states('input_text.clock_radio_active_alarm') != ''
+              and (active is not mapping or not ((active.get('id', '') | string) is match('^[1-9][0-9]*$'))))
+             or (states('input_text.clock_radio_snoozed_alarm') != ''
+              and (snoozed is not mapping or not ((snoozed.get('id', '') | string) is match('^[1-9][0-9]*$')))) }}
+        then:
+          - stop: Invalid ringing or snoozed alarm data. Repair the HA helpers before deleting.
+            error: true
+      - if: "{{ active.get('id', '') | string == alarm | string }}"
+        then:
+          - if: "{{ not (states('input_text.clock_radio_active_player') is match('^media_player\\.[a-z0-9_]+$')) }}"
+            then:
+              - stop: The ringing alarm has no valid captured speaker.
+                error: true
+          - action: script.clock_radio_cleanup
+      - if: "{{ snoozed.get('id', '') | string == alarm | string }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.clock_radio_snoozed_alarm
+            data:
+              value: ""
+      - if: >-
+          {{ states.timer | selectattr('entity_id', 'eq', 'timer.' ~ prefix) | list | count > 0 }}
+        then:
+          - action: timer.cancel
+            target:
+              entity_id: "{{ 'timer.' ~ prefix }}"
+
+  clock_radio_play_alarm:
+    alias: Clock Radio - play alarm
+    description: Start a profile manually or from its schedule. A newer alarm replaces the previous one.
+    mode: restart
+    fields:
+      alarm:
+        name: Alarm number
+        required: true
+        selector:
+          # Package merging drops empty selector mappings.
+          text:
+            multiline: false
+      alarm_type:
+        name: Captured alarm type (snooze only)
+        selector:
+          select:
+            options: [Music, Buzzer]
+    sequence:
+      - if: "{{ not ((alarm | default('') | string) is match('^[1-9][0-9]*$')) }}"
+        then:
+          - stop: Alarm must be a positive integer.
+            error: true
+      - variables:
+          prefix: "{{ 'clock_radio_alarm_' ~ alarm }}"
+          player: "{{ states('input_text.clock_radio_player') }}"
+          kind: "{{ alarm_type | default(states('input_select.' ~ prefix ~ '_type')) }}"
+          source: >-
+            {% if kind == 'Music' %}
+              {% set selected = states.input_text
+                  | selectattr('entity_id', 'eq', 'input_text.' ~ prefix ~ '_music_source') | list %}
+              {{ selected[0].state if selected and selected[0].state != ''
+                 else states('input_text.clock_radio_music_source') }}
+            {% else %}
+              {% set selected = states.input_text
+                  | selectattr('entity_id', 'eq', 'input_text.' ~ prefix ~ '_buzzer_source') | list %}
+              {{ selected[0].state if selected and selected[0].state != ''
+                 else states('input_text.clock_radio_buzzer_source') }}
+            {% endif %}
+      - if: >-
+          {{ not has_value('input_text.clock_radio_deleting_alarm')
+             or not (states('input_text.clock_radio_deleting_alarm') == ''
+                     or states('input_text.clock_radio_deleting_alarm') is match('^[1-9][0-9]*$'))
+             or states('input_text.clock_radio_deleting_alarm') == alarm | string
+             or is_state('input_boolean.' ~ prefix ~ '_deleted', 'on')
+             or (alarm | int <= 2 and not is_state('input_boolean.' ~ prefix ~ '_deleted', 'off')) }}
+        then:
+          - stop: This alarm is deleted or deletion is in progress.
+            error: true
+      - if: >-
+          {{ not (player is match('^media_player\\.[a-z0-9_]+$'))
+             or states(player) in ['unknown', 'unavailable']
+             or kind not in ['Music', 'Buzzer']
+             or (alarm | int > 2 and not is_state('input_boolean.' ~ prefix ~ '_initialized', 'on'))
+             or not (source is match('^(https?://|library://|radiobrowser://)'))
+             or (kind == 'Buzzer' and not (source is match('^https?://')))
+             or not is_number(states('input_number.' ~ prefix ~ '_volume'))
+             or not is_number(states('input_number.' ~ prefix ~ '_duration')) }}
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: clock_radio_setup_error
+              title: Clock Radio alarm could not start
+              message: Check the speaker, Music/Buzzer source, volume and duration helpers.
+          - stop: Invalid Clock Radio configuration. See the persistent notification.
+            error: true
+      - action: script.turn_off
+        target:
+          entity_id: script.clock_radio_snooze
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_snoozed_alarm
+        data:
+          value: ""
+      - action: script.clock_radio_cleanup
+      - if: >-
+          {{ states('input_text.clock_radio_deleting_alarm') == alarm | string
+             or is_state('input_boolean.' ~ prefix ~ '_deleted', 'on') }}
+        then:
+          - stop: Alarm deletion started before playback.
+            error: true
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.clock_radio_previous_volume
+        data:
+          value: "{{ (state_attr(player, 'volume_level') | float(0)) * 100 }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.clock_radio_previous_repeat
+        data:
+          option: "{{ state_attr(player, 'repeat') if state_attr(player, 'repeat') in ['off', 'one', 'all'] else 'off' }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_active_player
+        data:
+          value: "{{ player }}"
+      - action: timer.start
+        target:
+          entity_id: "{{ 'timer.' ~ prefix }}"
+        data:
+          duration: "{{ (states('input_number.' ~ prefix ~ '_duration') | int) * 60 }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.clock_radio_active_alarm
+        data:
+          value: "{{ {'id': alarm | int, 'type': kind, 'started_at': now().isoformat()} | to_json }}"
+      - action: media_player.repeat_set
+        target:
+          entity_id: "{{ player }}"
+        data:
+          repeat: "{{ 'one' if kind == 'Buzzer' else 'off' }}"
+      - action: media_player.volume_set
+        target:
+          entity_id: "{{ player }}"
+        data:
+          volume_level: "{{ states('input_number.' ~ prefix ~ '_volume') | float / 100 }}"
+      - action: music_assistant.play_media
+        continue_on_error: true
+        target:
+          entity_id: "{{ player }}"
+        data:
+          media_id: "{{ source }}"
+          media_type: "{{ 'radio' if kind == 'Music' else 'track' }}"
+          enqueue: replace
+      - wait_template: "{{ is_state(player, 'playing') }}"
+        timeout: "00:00:15"
+        continue_on_timeout: true
+      - if: "{{ not wait.completed }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: clock_radio_playback_error
+              title: Clock Radio playback failed
+              message: The speaker did not report playback within 15 seconds. Check Music Assistant and the source.
+          - action: script.clock_radio_cleanup
+          - stop: Alarm playback failed.
+            error: true
+
+automation:
+  - id: clock_radio_schedule
+    alias: Clock Radio - check independent wake times
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        seconds: "0"
+    actions:
+      - repeat:
+          for_each: >-
+            {{ states.input_boolean | selectattr('entity_id', 'match', '^input_boolean[.]clock_radio_alarm_[1-9][0-9]*_enabled$')
+               | map(attribute='entity_id') | map('replace', 'input_boolean.clock_radio_alarm_', '')
+               | map('replace', '_enabled', '') | map('int') | sort | map('string') | list }}
+          sequence:
+            - variables:
+                prefix: "{{ 'clock_radio_alarm_' ~ repeat.item }}"
+                weekday: "{{ ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'][now().weekday()] }}"
+            - if: >-
+                {{ is_state('input_boolean.' ~ prefix ~ '_enabled', 'on')
+                   and has_value('input_text.clock_radio_deleting_alarm')
+                   and (states('input_text.clock_radio_deleting_alarm') == ''
+                        or states('input_text.clock_radio_deleting_alarm') is match('^[1-9][0-9]*$'))
+                   and states('input_text.clock_radio_deleting_alarm') != repeat.item
+                   and not is_state('input_boolean.' ~ prefix ~ '_deleted', 'on')
+                   and (repeat.item | int > 2 or is_state('input_boolean.' ~ prefix ~ '_deleted', 'off'))
+                   and (repeat.item | int <= 2 or is_state('input_boolean.' ~ prefix ~ '_initialized', 'on'))
+                   and is_state('input_boolean.' ~ prefix ~ '_' ~ weekday, 'on')
+                   and is_number(states('input_number.' ~ prefix ~ '_hour'))
+                   and is_number(states('input_number.' ~ prefix ~ '_minute'))
+                   and now().hour == states('input_number.' ~ prefix ~ '_hour') | int
+                   and now().minute == states('input_number.' ~ prefix ~ '_minute') | int }}
+              then:
+                - action: script.turn_on
+                  target:
+                    entity_id: script.clock_radio_play_alarm
+                  data:
+                    variables:
+                      alarm: "{{ repeat.item }}"
+  - id: clock_radio_auto_stop
+    alias: Clock Radio - stop when wake timer finishes
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.event.data.entity_id == 'timer.clock_radio_alarm_' ~
+             (states('input_text.clock_radio_active_alarm') | from_json({})).get('id', '') }}
+    actions:
+      - action: script.clock_radio_stop
+  - id: clock_radio_snooze_finished
+    alias: Clock Radio - ring after snooze
+    triggers:
+      - trigger: time
+        at: input_datetime.clock_radio_snooze_until
+      - trigger: time_pattern
+        minutes: "/1"
+        seconds: "0"
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_text.clock_radio_snoozed_alarm') not in ['', 'unknown', 'unavailable'] }}"
+    actions:
+      - action: script.clock_radio_resume_snooze
+  - id: clock_radio_startup
+    alias: Clock Radio - initialize and clean up after restart
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: script.clock_radio_initialize
+      - action: script.clock_radio_cleanup
+      - action: script.clock_radio_resume_snooze

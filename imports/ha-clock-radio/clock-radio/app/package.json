@@ -1,0 +1,22 @@
+{
+  "name": "ha-clock-radio",
+  "version": "0.31.0",
+  "private": true,
+  "type": "module",
+  "description": "Clock radio dashboard server for Home Assistant",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node dev/start.js",
+    "test": "node --test",
+    "check": "node dev/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "ws": "^8.18.0",
+    "yaml": "^2.8.1"
+  }
+}
