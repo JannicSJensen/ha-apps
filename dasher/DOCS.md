@@ -21,7 +21,7 @@ The apps have separate configuration, data and releases; there is no automatic m
 ## Setup
 
 1. Install and start the app. On first start it creates `dashboard.yaml` and an `assets/` folder in the app's configuration folder (`/addon_configs/<id>_dasher/`, reachable with the *Samba* or *File editor* apps; mapped to `/config` inside the container).
-2. Edit `dashboard.yaml`, replacing the example entities with your own. Every save is picked up within a couple of seconds, and open tablets update by themselves.
+2. Edit `dashboard.yaml` to set up your dashboard, or map its example entities in the app configuration as described under [Missing entities](#missing-entities). Every file save is picked up within a couple of seconds, and open tablets update by themselves.
 3. Put background pictures, car/lamp images etc. in `assets/` and refer to them by file name. Pictures for the area pages go in `assets/areas/` (see [Areas](#areas)).
 
 If the file has a mistake, the page shows what is wrong instead of failing silently. Tiles with problems are skipped; the rest keeps working.
@@ -32,7 +32,7 @@ If the file has a mistake, the page shows what is wrong instead of failing silen
 | --- | --- | --- |
 | `log_level` | `info` | `debug`, `info`, `warning` or `error`. |
 | `read_only` | `false` | Show states but refuse every command from tablets. |
-| `entity_map` | empty | [Entity mapping](#missing-entities): a list of rows, each with the entity id as written in `dashboard.yaml` (*From*) and the entity of your Home Assistant to use instead (*To*). |
+| `entity_map` | populated automatically | [Entity mapping](#missing-entities): one row per dashboard entity, with an optional replacement entity ID. |
 | `menu_items` | populated automatically | [Menu items](#menu-items): configure visibility, label, icon and order for every built-in and custom dashboard page. New rows keep the existing menu settings. |
 | `weather_background` | `true` | [Animated weather](#animated-weather-background): replace the front-page hero's picture with current HA weather animations. Off restores its existing picture/room. |
 | `music_assistant_url` | empty | Address of your Music Assistant server, e.g. `http://192.168.1.10:8095`. **Leave it empty when Music Assistant runs as a Home Assistant app**: Dasher then finds it through the Supervisor (and keeps looking if Music Assistant starts later). Only needed for the browsing tabs of the [Music page](#music). |
@@ -323,25 +323,28 @@ ambient:
 
 ## Missing entities
 
-When `dashboard.yaml` uses entities that your Home Assistant does not have (for example after copying a dashboard from somewhere else, or after renaming a device), the tablet shows a notice at the bottom with the names, and the app log lists each one with the tile that uses it and the entities that look most alike. You fix it in the **app configuration**, not on the tablet:
+When `dashboard.yaml` uses entities that your Home Assistant does not have (for example after copying a dashboard from somewhere else, or after renaming a device), the tablet shows a notice at the bottom with the names, and the app log lists each one with the tile that uses it and the entities that look most alike. Map them in the **app configuration**, not on the tablet:
 
-1. Open *Settings → Apps → Dasher → Configuration* and find **Entity mapping**.
-2. Add a row for each entity: **Dashboard entity** (the id as written in `dashboard.yaml`, e.g. `sensor.car_range`) and **Home Assistant entity** (the one to use instead, e.g. `sensor.fordpass_elveh`).
+1. Start Dasher, then open *Settings → Apps → Dasher → Configuration* and find **Entity mapping**. Rows for the entities referenced by the dashboard are added automatically. Refresh the configuration page to see newly added rows.
+2. Find a row by its **Dashboard entity** and enter your replacement ID in **Home Assistant entity**, for example `sensor.car_range` → `sensor.fordpass_elveh`. Home Assistant's app configuration uses text fields for entity IDs; it does not offer a live entity picker here. Leave the replacement empty to keep the original entity or its legacy mapping.
 3. Save and **restart the app**.
 
 ```yaml
 entity_map:
+  - from: weather.forecast_home  # empty replacement: keep the original
   - from: sensor.car_range
-    to: sensor.fordpass_wf0spcef3sry27604_elveh
+    to: sensor.fordpass_elveh
   - from: input_boolean.good_night
     to: input_boolean.godnat
 ```
 
 * Both entities must be of the **same kind** (a light for a light, a sensor for a sensor); rows that are not are reported in the log and skipped. Only entities used by the dashboard can be reached: a mapped entity counts as part of the dashboard.
-* `dashboard.yaml` itself is not changed, so you can keep sharing it. The mapping also applies to the entities of the `ev:`, `climate:`, `devices:`, `todo:` and `plex:` sections.
+* New rows are added when the dashboard changes; existing rows, including mappings for entities no longer in the file, are never removed automatically. You may also add a row yourself. Automatically discovered entities do not require mapping rows.
+* `dashboard.yaml` itself is not changed, so you can keep sharing it. Mapping also applies to explicitly configured entities in the other dashboard sections, including music players, exclusions, family children, and calendar names and colors.
+* Arbitrary service `data` is left untouched; use the action's `entity` field for a target that should be mapped.
 * The log suggestion looks like: `sensor.my_car_range is not known to Home Assistant (used in: Home: Car). Maybe use: sensor.car_range (Volvo). Set it in the app option "Entity mapping".` It is repeated only when the set of missing entities changes.
 * Mapping can no longer be done on the tablet, so nobody at a tablet can redirect entities.
-* **Upgrading from an older version:** mappings made on the tablet were saved in `entity-map.yaml` next to `dashboard.yaml`. That file is still read (the app option wins when both name the same entity) and the log lists what is left in it. Copy those rows to the app option and delete the file.
+* **Upgrading from an older version:** mappings made on the tablet were saved in `entity-map.yaml` next to `dashboard.yaml`. That file is still read (a nonempty app option wins when both name the same entity) and the log lists what is left in it. A blank replacement keeps the legacy mapping; entering the original dashboard ID explicitly overrides it. Copy those rows to the app option and delete the file to finish migrating.
 
 ## Car
 
@@ -388,7 +391,7 @@ ev:
 
 * **Start/stop** uses `start_entity` / `stop_entity` (EV Smart Charging's manual buttons by default), else the charger's `charge_switch_entity`. An `automation` is triggered, a `button` or `script` is pressed, a `switch` is turned on or off.
 * A time select must have options like `08:00` (plus an "off" option such as `None`), as the EV Smart Charging ones do.
-* Entities you list here take part in [entity mapping](#missing-entities), so a wrong id can be fixed from the tablet. The discovered entities become part of the dashboard, so tablets can control them.
+* Entities you list here take part in [entity mapping](#missing-entities), so a wrong id can be fixed in the app configuration. The discovered entities become part of the dashboard, so tablets can control them.
 
 ## Climate
 

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { BUILTIN_MENU_ITEMS } from "../web/js/lib/menu.js";
 
 export function completeMenuOptions(items, pages) {
@@ -15,8 +16,15 @@ export function completeMenuOptions(items, pages) {
   return missing.length ? [...items, ...missing.map((id) => ({ id, visibility: "default" }))] : null;
 }
 
-/** Populate the Supervisor's saved options without changing menu visibility or other options. */
-export class MenuOptionsSync {
+export function completeEntityOptions(items, entities) {
+  if (!Array.isArray(items)) throw new Error("Supervisor entity_map is not a list");
+  const present = new Set(items.flatMap((item) => typeof item?.from === "string" ? [item.from.trim()] : []));
+  const missing = [...new Set(entities)].filter((id) => !present.has(id)).sort();
+  return missing.length ? [...items, ...missing.map((from) => ({ from }))] : null;
+}
+
+/** Populate the Supervisor's saved options without changing existing settings. */
+export class OptionsSync {
   constructor({ token, logger, fetchImpl = globalThis.fetch, supervisorUrl = "http://supervisor", retryMs = 30_000 }) {
     this.token = token;
     this.log = logger;
@@ -24,14 +32,16 @@ export class MenuOptionsSync {
     this.url = `${supervisorUrl}/addons/self`;
     this.retryMs = retryMs;
     this.pages = null;
+    this.entities = null;
     this.running = false;
     this.pending = false;
     this.timer = null;
   }
 
-  update(config) {
-    if (!config) return;
-    this.pages = config.pages;
+  update(current) {
+    if (!current?.config) return;
+    this.pages = current.config.pages;
+    this.entities = [...current.mappingEntities];
     this.pending = true;
     clearTimeout(this.timer);
     this.timer = null;
@@ -60,16 +70,26 @@ export class MenuOptionsSync {
           throw new Error("Supervisor did not return app options");
         }
         const items = completeMenuOptions(info.options.menu_items ?? [], this.pages);
-        if (!items) continue;
+        const entities = completeEntityOptions(info.options.entity_map ?? [], this.entities);
+        if (!items && !entities) continue;
+        const options = { ...info.options };
+        if (items) options.menu_items = items;
+        if (entities) options.entity_map = entities;
+        // The Supervisor replaces the whole options object, so re-read if it changed during preparation.
+        const latest = await this.request("/info");
+        if (!isDeepStrictEqual(latest?.options, info.options)) {
+          this.pending = true;
+          continue;
+        }
         await this.request("/options", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ options: { ...info.options, menu_items: items } }),
+          body: JSON.stringify({ options }),
         });
-        this.log.info("Added missing dashboard menu items to the app configuration");
+        this.log.info(`Added dashboard ${[items && "menu items", entities && "entity mapping fields"].filter(Boolean).join(" and ")} to the app configuration`);
       }
     } catch (err) {
-      this.log.warn(`Could not synchronize menu items with app configuration: ${err.message}`);
+      this.log.warn(`Could not synchronize dashboard options with app configuration: ${err.message}`);
       this.pending = true;
       this.timer = setTimeout(() => {
         this.timer = null;

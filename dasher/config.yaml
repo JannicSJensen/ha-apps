@@ -1,5 +1,5 @@
 name: Dasher
-version: "0.54.1"
+version: "0.55.0"
 slug: dasher
 url: https://github.com/JannicSJensen/ha-apps
 description: Wall-tablet dashboard that serves a ready-to-use web page for tablets
@@ -42,7 +42,7 @@ schema:
   weather_background: bool
   entity_map:
     - from: str
-      to: str
+      to: str?
   menu_items:
     - id: str
       visibility: list(default|show|hide)?

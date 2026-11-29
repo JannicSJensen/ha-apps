@@ -5,7 +5,7 @@ import { AlarmTimers, ALARM_MAX_SECONDS, ALARM_PRESETS, ALARM_STORAGE_KEY, alarm
 import { parseConfig } from "../src/config.js";
 import { menuItems, menuRoute } from "../web/js/lib/menu.js";
 import { makeTranslator } from "../web/js/lib/i18n.js";
-import { completeMenuOptions } from "../src/menu-options.js";
+import { completeMenuOptions } from "../src/options-sync.js";
 
 function setup(initial = null) {
   let value = initial;

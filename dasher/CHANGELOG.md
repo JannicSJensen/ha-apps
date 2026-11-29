@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.0
+
+- **Entity mapping fields.** The app configuration now automatically lists each explicitly configured dashboard entity with a replacement field. Existing mappings and edited dashboards are preserved; blank fields keep their existing behavior.
+- Mapping also covers configured music players, exclusions, family children, and calendar labels and colors.
+
 ## 0.54.1
 
 - Move packaging and documentation to the unified `ha-apps` repository.

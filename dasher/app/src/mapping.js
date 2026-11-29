@@ -22,10 +22,10 @@ export function parseEntityMap(text) {
   return { map, errors };
 }
 
-function addPair(map, errors, from, to, where) {
+function addPair(map, errors, from, to, where, keepIdentity = false) {
   if (typeof from !== "string" || typeof to !== "string" || !ENTITY_RE.test(from) || !ENTITY_RE.test(to)) errors.push(`${where}: "${from}" -> "${to}" is not a pair of entity ids`);
   else if (domainOf(from) !== domainOf(to)) errors.push(`${where}: ${from} and ${to} are of different kinds`);
-  else if (from !== to) map[from] = to;
+  else if (from !== to || keepIdentity) map[from] = to;
 }
 
 /**
@@ -47,7 +47,10 @@ export function parseEntityMapOption(value) {
       });
   }
   for (const [i, entry] of (Array.isArray(list) ? list : []).entries()) {
-    addPair(map, errors, String(entry?.from ?? "").trim(), String(entry?.to ?? "").trim(), `entity_map[${i + 1}]`);
+    const from = String(entry?.from ?? "").trim();
+    const to = String(entry?.to ?? "").trim();
+    if (ENTITY_RE.test(from) && !to) continue;
+    addPair(map, errors, from, to, `entity_map[${i + 1}]`, true);
   }
   return { map, errors };
 }

@@ -10,14 +10,14 @@ configuration:
     description: "Erstat forsidens store baggrund med animeret aktuelt vejr, og behold ur, beskeder og knapper. Bruger kalenderflisens vejrentitet eller den første HA-vejrentitet; følger sun.sun for dag/nat. Slå fra for at gendanne det oprindelige billede/rum. Respekterer indstillingen for reduceret bevægelse. Genstart appen efter ændring."
   entity_map:
     name: Entitetstilknytning
-    description: "Brug entiteter fra din Home Assistant i stedet for dem, dashboard.yaml nævner, uden at redigere filen. Hver række har entitets-id'et som skrevet i dashboard.yaml (Fra) og den entitet der skal bruges i stedet (Til); begge skal være af samme slags (et lys til et lys, en sensor til en sensor). Dashboard-entiteter som Home Assistant ikke kender vises nederst på tabletsiden og står i appens log med forslag. Genstart appen efter ændring."
+    description: "Rækker for entiteterne i dashboard.yaml tilføjes automatisk, når appen starter eller dashboardet ændres. Opdater siden for at se dem. Indtast din Home Assistant-entitets id i en række; den skal være af samme slags (et lys til et lys, en sensor til en sensor). Lad feltet stå tomt for at beholde dashboard-entiteten eller dens ældre tilknytning. Manglende entiteter og forslag står i appens log. Gem og genstart appen efter ændring."
     fields:
       from:
         name: Dashboard-entitet
-        description: "Entitets-id som skrevet i dashboard.yaml, fx sensor.car_range."
+        description: "Entitets-id som skrevet i dashboard.yaml, fx sensor.car_range. Udfyldes automatisk."
       to:
         name: Home Assistant-entitet
-        description: "Entiteten i din Home Assistant der skal bruges i stedet, fx sensor.fordpass_elveh."
+        description: "Indtast id'et på entiteten der skal bruges i stedet, fx sensor.fordpass_elveh, eller lad feltet stå tomt."
   menu_items:
     name: Menupunkter
     description: "Rækker for indbyggede sider og dashboardsider tilføjes automatisk, når appen starter eller dashboard.yaml ændres. Opdater siden for at se dem. Rediger en række og vælg hide under Synlighed for at skjule siden, show for at slå den til eller default for at bevare dens indstilling. Valgene har forrang over dashboard.yaml og Familie-/Kalenderkontakterne. Genstart appen efter ændring."

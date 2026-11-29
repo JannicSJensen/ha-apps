@@ -39,6 +39,49 @@ const posInt = (v, fallback) => {
 
 const toList = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String);
 
+const EXTRA_ENTITY_FIELDS = {
+  music: { active: ["players", "default_player"], other: ["exclude"] },
+  radio: { active: ["players", "default_player"], other: ["exclude"] },
+  plex: { active: ["players"], other: ["exclude"] },
+  devices: { active: ["vacuums"], other: ["exclude"] },
+  todo: { active: ["lists"], other: ["exclude"] },
+  climate: { active: ["entities"], other: ["exclude"] },
+  family: { active: ["children"], other: [] },
+  calendar: { active: ["entities"], other: [] },
+};
+
+function extraEntitySections(raw) {
+  return Object.entries(EXTRA_ENTITY_FIELDS).filter(([section]) => section !== "radio" || raw.music == null);
+}
+
+function collectExtraEntities(raw, out, group) {
+  for (const [section, fields] of extraEntitySections(raw)) {
+    for (const key of fields[group]) for (const id of toList(raw[section]?.[key])) out.add(id);
+  }
+}
+
+function mapDashboardEntities(raw, entityMap) {
+  const mapped = mapEntities(raw, entityMap);
+  const swap = (id) => (typeof id === "string" && Object.hasOwn(entityMap, id) ? entityMap[id] : id);
+  for (const [section, fields] of extraEntitySections(raw)) {
+    const original = raw[section];
+    const target = mapped[section];
+    if (!original || typeof original !== "object" || Array.isArray(original)) continue;
+    for (const key of [...fields.active, ...fields.other]) {
+      const value = original[key];
+      if (Array.isArray(value)) target[key] = value.map(swap);
+      else if (typeof value === "string") target[key] = swap(value);
+    }
+  }
+  for (const key of ["names", "colors"]) {
+    const values = raw.calendar?.[key];
+    if (values && typeof values === "object" && !Array.isArray(values)) {
+      mapped.calendar[key] = Object.fromEntries(Object.entries(values).map(([id, value]) => [swap(id), value]));
+    }
+  }
+  return mapped;
+}
+
 function parseMenuItems(raw, pages, errors) {
   if (!Array.isArray(raw)) {
     errors.push("menu_items: must be a list of menu-item overrides in the app configuration.");
@@ -500,7 +543,7 @@ function parseAlarms(raw, errors) {
 /** App menu overrides take precedence; the legacy Family/Calendar switches fill in missing sections. */
 export function parseConfig(text, { entityMap = {}, family: familyOption = {}, calendarPage: calendarPageOption = false, menuItems: menuItemsOption = [], weatherBackground: weatherBackgroundOption = true } = {}) {
   const errors = [];
-  const failed = (message) => ({ config: null, errors: [message], entities: new Set(), rawEntities: new Set(), usage: new Map() });
+  const failed = (message) => ({ config: null, errors: [message], entities: new Set(), rawEntities: new Set(), mappingEntities: new Set(), usage: new Map() });
   let raw;
   try {
     raw = YAML.parse(text);
@@ -523,9 +566,19 @@ export function parseConfig(text, { entityMap = {}, family: familyOption = {}, c
   collectEntities(raw.family ?? {}, rawEntities);
   collectEntities(raw.calendar ?? {}, rawEntities);
   collectEntities(raw.devices?.appliances ?? [], rawEntities);
+  collectExtraEntities(raw, rawEntities, "active");
   for (const id of [...rawEntities]) if (!ENTITY_RE.test(id)) rawEntities.delete(id);
+  const mappingEntities = new Set(rawEntities);
+  collectExtraEntities(raw, mappingEntities, "other");
+  for (const key of ["names", "colors"]) {
+    const values = raw.calendar?.[key];
+    if (values && typeof values === "object" && !Array.isArray(values)) {
+      for (const id of Object.keys(values)) mappingEntities.add(id);
+    }
+  }
+  for (const id of [...mappingEntities]) if (!ENTITY_RE.test(id)) mappingEntities.delete(id);
   const usage = describeUsage(raw);
-  if (Object.keys(entityMap).length) raw = mapEntities(raw, entityMap);
+  if (Object.keys(entityMap).length) raw = mapDashboardEntities(raw, entityMap);
 
   const defaults = {
     columns: posInt(raw.columns, 4),
@@ -646,7 +699,7 @@ export function parseConfig(text, { entityMap = {}, family: familyOption = {}, c
   for (const id of calendarPage.entities ?? []) entities.add(id);
   for (const a of devices.appliances) for (const id of Object.values(a.roles)) entities.add(id);
   for (const id of [...music.players, music.default_player]) if (id) entities.add(id);
-  return { config, errors, entities, rawEntities, usage };
+  return { config, errors, entities, rawEntities, mappingEntities, usage };
 }
 
 /** Watches dashboard.yaml and keeps the parsed result current. */
@@ -666,7 +719,7 @@ export class ConfigStore {
     this.assetsDir = path.join(dir, "assets");
     this.onChange = onChange;
     this.log = logger;
-    this.current = { config: null, errors: ["Not loaded yet."], entities: new Set(), rawEntities: new Set(), usage: new Map() };
+    this.current = { config: null, errors: ["Not loaded yet."], entities: new Set(), rawEntities: new Set(), mappingEntities: new Set(), usage: new Map() };
     this._signature = "";
   }
 
@@ -700,7 +753,7 @@ export class ConfigStore {
     try {
       text = fs.readFileSync(this.file, "utf8");
     } catch (err) {
-      this.current = { config: null, errors: [`Cannot read ${this.file}: ${err.message}`], entities: new Set(), rawEntities: new Set(), usage: new Map() };
+      this.current = { config: null, errors: [`Cannot read ${this.file}: ${err.message}`], entities: new Set(), rawEntities: new Set(), mappingEntities: new Set(), usage: new Map() };
       return this.current;
     }
     this.entityMap = this._readEntityMap();

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { buildAreaModel, imageSignature, scanImages } from "./areas.js";
 import { HiddenDevices } from "./hidden.js";
 import { ConfigStore } from "./config.js";
-import { MenuOptionsSync } from "./menu-options.js";
+import { OptionsSync } from "./options-sync.js";
 import { discoverMusicAssistant } from "./discovery.js";
 import { discoverEv, resolveEv } from "./ev.js";
 import { resolveClimate } from "./climate.js";
@@ -91,7 +91,7 @@ const ha = new HAClient({
   wsUrl: haWsUrl, token: haToken, logger,
   cacheReadOnlyState: (state) => isEnergyPriceState(state) || Object.hasOwn(state.attributes ?? {}, "charging_number_of_hours"),
 });
-const menuOptionsSync = supervisorToken ? new MenuOptionsSync({ token: supervisorToken, logger }) : null;
+const optionsSync = supervisorToken ? new OptionsSync({ token: supervisorToken, logger }) : null;
 const configStore = new ConfigStore({
   dir: configDir,
   logger,
@@ -101,7 +101,7 @@ const configStore = new ConfigStore({
   calendarPageOption: options.enable_calendar === true || process.env.ENABLE_CALENDAR === "1",
   familyOption: { enabled: options.enable_family === true || process.env.ENABLE_FAMILY === "1", children: options.family_children ?? [] },
   onChange: () => {
-    menuOptionsSync?.update(configStore.current.config);
+    optionsSync?.update(configStore.current);
     rebuild({ refresh: true });
     broadcast("config", configPayload());
   },
@@ -1243,7 +1243,7 @@ heartbeat.unref();
 
 configStore.seedIfMissing(path.join(appRoot, "examples", "dashboard.yaml"));
 configStore.watch();
-menuOptionsSync?.update(configStore.current.config);
+optionsSync?.update(configStore.current);
 rescanImages();
 allowed = new Set(configStore.current.entities);
 ha.setWatched(allowed, { refresh: false });

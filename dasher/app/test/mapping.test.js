@@ -37,12 +37,25 @@ test("parseEntityMapOption reads the app option, a from=to string, and reports b
     { from: "", to: "" },
     null,
   ]);
-  assert.deepEqual(map, { "sensor.car_range": "sensor.fordpass_elveh", "light.a": "light.b" });
+  assert.deepEqual(map, { "sensor.car_range": "sensor.fordpass_elveh", "light.a": "light.b", "light.same": "light.same" });
   assert.equal(errors.length, 4);
   assert.match(errors[0], /^entity_map\[4\]/);
   assert.deepEqual(parseEntityMapOption("light.a=light.b, sensor.x=sensor.y").map, { "light.a": "light.b", "sensor.x": "sensor.y" });
   assert.deepEqual(parseEntityMapOption(undefined), { map: {}, errors: [] });
   assert.deepEqual(parseEntityMapOption([]), { map: {}, errors: [] });
+});
+
+test("unfilled mapping rows leave entities unchanged and do not hide invalid rows", () => {
+  const { map, errors } = parseEntityMapOption([
+    { from: "sensor.unfilled" },
+    { from: "light.unfilled", to: "" },
+    { from: "invalid", to: "" },
+    { from: "sensor.other", to: "light.wrong_kind" },
+  ]);
+  assert.deepEqual(map, {});
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /^entity_map\[3\]/);
+  assert.match(errors[1], /different kinds/);
 });
 
 test("unresolvedEntities: unknown ids after the mapping, and mappings to unknown entities", () => {

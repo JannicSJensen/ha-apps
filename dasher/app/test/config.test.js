@@ -206,6 +206,91 @@ test("parseConfig applies the entity map but remembers the entities as written",
   assert.deepEqual(usage.get("light.missing"), ["a: Lamp"]);
 });
 
+test("all configured entity fields can be listed and mapped, including section lists and exclusions", () => {
+  const yaml = `
+pages:
+  - id: home
+    tiles:
+      - { type: toggle, entity: light.old }
+radio:
+  players: [media_player.old_music]
+  default_player: media_player.old_default
+  exclude: media_player.old_muted
+plex:
+  players: media_player.old_tv
+  exclude: [media_player.old_hidden_tv]
+devices:
+  vacuums: [vacuum.old]
+  exclude: [vacuum.old_hidden]
+todo:
+  lists: todo.old
+  exclude: [todo.old_hidden]
+climate:
+  entities: climate.old
+  exclude: [climate.old_hidden]
+family:
+  children: [person.old_child]
+  people:
+    - { entity: person.old_child, name: Child }
+calendar:
+  entities: calendar.old
+  names: { calendar.old: Family, calendar.old_named: Work }
+  colors: { calendar.old: "#123456" }
+`;
+  const ids = [
+    "light.old", "media_player.old_music", "media_player.old_default", "media_player.old_muted",
+    "media_player.old_tv", "media_player.old_hidden_tv", "vacuum.old", "vacuum.old_hidden",
+    "todo.old", "todo.old_hidden", "climate.old", "climate.old_hidden", "person.old_child",
+    "calendar.old", "calendar.old_named",
+  ];
+  const entityMap = Object.fromEntries(ids.map((id) => [id, id.replace(".old", ".new")]));
+  const { config, errors, entities, rawEntities, mappingEntities } = parseConfig(yaml, { entityMap });
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...mappingEntities].sort(), ids.slice().sort());
+  for (const id of ["media_player.old_music", "media_player.old_default", "vacuum.old", "todo.old", "climate.old", "person.old_child", "calendar.old"]) {
+    assert.ok(rawEntities.has(id), `${id} is an active entity`);
+  }
+  for (const id of ["media_player.old_muted", "vacuum.old_hidden", "todo.old_hidden", "climate.old_hidden", "calendar.old_named"]) {
+    assert.equal(rawEntities.has(id), false, `${id} is not required by the dashboard`);
+  }
+  assert.deepEqual(config.music.players, ["media_player.new_music"]);
+  assert.equal(config.music.default_player, "media_player.new_default");
+  assert.deepEqual(config.music.exclude, ["media_player.new_muted"]);
+  assert.deepEqual(config.plex.players, ["media_player.new_tv"]);
+  assert.deepEqual(config.plex.exclude, ["media_player.new_hidden_tv"]);
+  assert.deepEqual(config.devices.vacuums, ["vacuum.new"]);
+  assert.deepEqual(config.devices.exclude, ["vacuum.new_hidden"]);
+  assert.deepEqual(config.todo.lists, ["todo.new"]);
+  assert.deepEqual(config.todo.exclude, ["todo.new_hidden"]);
+  assert.deepEqual(config.climate.entities, ["climate.new"]);
+  assert.deepEqual(config.climate.exclude, ["climate.new_hidden"]);
+  assert.deepEqual(config.family.children, ["person.new_child"]);
+  assert.equal(config.family.people[0].entity, "person.new_child");
+  assert.deepEqual(config.calendar.entities, ["calendar.new"]);
+  assert.deepEqual(config.calendar.names, { "calendar.new": "Family", "calendar.new_named": "Work" });
+  assert.deepEqual(config.calendar.colors, { "calendar.new": "#123456" });
+  assert.ok(entities.has("media_player.new_music"));
+  assert.ok(entities.has("vacuum.new"));
+  assert.ok(entities.has("todo.new"));
+});
+
+test("an unused radio alias does not create mapping rows when music is configured", () => {
+  const { mappingEntities } = parseConfig(`
+pages: [{ id: home }]
+music: { players: [media_player.music] }
+radio: { players: [media_player.ignored] }
+`);
+  assert.deepEqual([...mappingEntities], ["media_player.music"]);
+});
+
+test("section entity mappings are applied once, not chained", () => {
+  const { config } = parseConfig(
+    "pages: [{ id: home }]\nclimate: { entities: [climate.a, climate.b] }\n",
+    { entityMap: { "climate.a": "climate.b", "climate.b": "climate.c" } },
+  );
+  assert.deepEqual(config.climate.entities, ["climate.b", "climate.c"]);
+});
+
 test("ConfigStore applies the entity_map option over the old entity-map.yaml and says what is left in the file", async () => {
   const fs = await import("node:fs");
   const os = await import("node:os");
@@ -236,6 +321,14 @@ test("ConfigStore applies the entity_map option over the old entity-map.yaml and
     assert.equal(warnings.filter((w) => /still used for 1 mapping/.test(w) && /light\.other -> light\.other_from_file/.test(w)).length, 1);
     both.load();
     assert.equal(warnings.filter((w) => /still used for/.test(w)).length, 1, "said once");
+
+    const placeholders = new ConfigStore({
+      dir, logger,
+      entityMapOption: [{ from: "light.missing" }, { from: "light.other", to: "light.other" }],
+    });
+    placeholders.load();
+    assert.deepEqual([...placeholders.current.entities].sort(), ["light.from_file", "light.other"]);
+    assert.deepEqual(placeholders.optionMap.errors, []);
 
     // an unparsable file is ignored
     fs.writeFileSync(path.join(dir, "entity-map.yaml"), "{{{");
