@@ -417,7 +417,7 @@ test("Delete serializes against edits, creation, shared playback and stop/snooze
 
 test("all clock layouts and options validate; legacy YAML stays compatible", () => {
   for (const face of ["analog", "analog-round", "digital"]) {
-    for (const widget of ["calendar", "weather", "date", "date-calendar", "none"]) {
+    for (const widget of ["calendar", "weather", "date", "date-centered", "date-calendar", "none"]) {
       const clock = parseClockOptions({ face, widget });
       assert.equal(clock.face, face);
       assert.equal(clock.widget, widget);

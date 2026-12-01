@@ -380,9 +380,12 @@ must be able to reach and decode the URL. The app itself does not fetch streams.
 
 The renderer is adapted from [nightstand-clock](https://github.com/taclab/nightstand-clock).
 The widget layout offers square analog, round analog and digital faces with
-calendar, weather, date, date/calendar or no widget. Portrait stacks the panels.
+calendar, weather, left-aligned date, centered date, date/calendar or no widget.
+Portrait stacks the panels.
 The weather widget shows the place and localized current date together; its
 temperature matches the size of the selected clock face's numerals.
+The **Centered date** widget places a large day number between the localized
+weekday and month/year, centered in the right-hand panel.
 Full-screen analog extends its dial to the screen edges; full-screen digital
 uses oversized digits with date/weather and the next alarm.
 
@@ -400,7 +403,7 @@ device/browser's **Reduce motion** accessibility setting.
 | `layout` | `widget` (default), `full` |
 | `face` | `analog` (default), `analog-round`, `digital` |
 | `full_face` | `analog` (default), `digital` |
-| `widget` | `calendar` (default), `weather`, `date`, `date-calendar`, `none` |
+| `widget` | `calendar` (default), `weather`, `date`, `centered date`, `date-calendar`, `none` |
 | `seconds` | Boolean; default `true` |
 | `second_hand` | `"60"`, `"30"` (default), `tick` |
 | `time_format` | `automatic`, `24-hour` (fallback default), `12-hour`; first-run example uses automatic |

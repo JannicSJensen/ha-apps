@@ -19,6 +19,7 @@ the countdown; music and unsaved Settings drafts are preserved.
 On the Clock page, date, weather and calendar widgets gently shift horizontally
 on a four-minute cycle to reduce static pixels. The clock face and snooze
 controls stay still. The movement respects the device's reduced-motion setting.
+Choose **Centered date** in Clock settings for a large date view beside the face.
 
 Clock settings and saved alarm definitions persist in this browser as a
 read-only snapshot. An offline banner shows the last synchronization time;

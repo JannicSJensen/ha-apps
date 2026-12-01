@@ -2,7 +2,7 @@ export const CLOCK_CHOICES = {
   layout: ["widget", "full"],
   face: ["analog", "analog-round", "digital"],
   full_face: ["analog", "digital"],
-  widget: ["calendar", "weather", "date", "date-calendar", "none"],
+  widget: ["calendar", "weather", "date", "date-centered", "date-calendar", "none"],
   second_hand: ["60", "30", "tick"],
   time_format: ["automatic", "24-hour", "12-hour"],
   week_start: ["automatic", "monday", "sunday", "saturday"],

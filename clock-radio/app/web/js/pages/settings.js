@@ -8,7 +8,7 @@ import { ui, uiFormat } from "../lib/ui-language.js";
 const names = {
   widget: "Clock and widget", full: "Full-screen clock", analog: "Square analog",
   "analog-round": "Round analog", digital: "Digital", calendar: "Calendar",
-  weather: "Weather", date: "Date", "date-calendar": "Date and calendar", none: "None",
+  weather: "Weather", date: "Date", "date-centered": "Centered date", "date-calendar": "Date and calendar", none: "None",
   "60": "Smooth, 60 fps", "30": "Smooth, 30 fps", tick: "Ticking",
   automatic: "Automatic", "24-hour": "24-hour", "12-hour": "12-hour",
   off: "Off", always: "Always", schedule: "Schedule", sun: "Sun (below horizon)", entity: "Home Assistant entity",

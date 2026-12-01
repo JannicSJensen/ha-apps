@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0
+
+- Add a selectable centered large-date widget for the split clock view, with
+  localized weekday and month/year around a prominent day number.
+
 ## 0.33.0
 
 - Gently shift the Clock's date, weather and calendar widgets between center,

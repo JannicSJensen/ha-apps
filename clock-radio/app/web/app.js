@@ -159,7 +159,7 @@ function changeClockView(panel, step) {
   if (model.alarms.snoozed) return toast(ui("Clock panels return to normal when snooze ends."));
   if (panel === "widget" && clockPlayerId(model)) return;
   if (pending) return toast(ui("Please wait for the current save to finish."));
-  const views = panel === "face" ? ["analog", "analog-round", "digital"] : ["calendar", "weather", "date", "date-calendar"];
+  const views = panel === "face" ? ["analog", "analog-round", "digital"] : ["calendar", "weather", "date", "date-centered", "date-calendar"];
   const value = views[(Math.max(0, views.indexOf(model.config.clock[panel])) + step + views.length) % views.length];
   write("api/settings/clock", { ...model.config.clock, [panel]: value });
 }

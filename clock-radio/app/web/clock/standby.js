@@ -19,7 +19,7 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
 
   var o = {
     layout: pick(options.layout, ['widget', 'full'], 'widget'),
-    widget: pick(options.widget, ['calendar', 'date-calendar', 'weather', 'date', 'none', 'snooze'], 'calendar'),
+    widget: pick(options.widget, ['calendar', 'date-calendar', 'weather', 'date', 'date-centered', 'none', 'snooze'], 'calendar'),
     seconds: options.seconds !== false,
     secondHand: pick(options.secondHand, ['60', '30', 'tick'], '30'),
     night: pick(options.night, ['off', 'always', 'schedule', 'entity'], 'off'),
@@ -576,6 +576,13 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
       text(root, 0, 108, String(now.getUTCDate()), 124, 600, 'fill', 'start').setAttribute('letter-spacing', '-5');
       var month = format(now, { month: 'long', year: 'numeric' });
       text(root, 6, 178, capitalized(month), 21, 600, 'fill dim', 'start');
+    },
+    'date-centered': function (panel, now) {
+      var root = svg(panel, '0 0 200 200');
+      text(root, 100, 34, upper(format(now, { weekday: 'long' })), 21, 700, 'accent');
+      text(root, 100, 108, String(now.getUTCDate()), 124, 600, 'fill');
+      var month = format(now, { month: 'long', year: 'numeric' });
+      text(root, 100, 178, capitalized(month), 21, 600, 'fill dim');
     },
     'weather': function (panel, now) {
       var root = svg(panel, '0 0 200 200');

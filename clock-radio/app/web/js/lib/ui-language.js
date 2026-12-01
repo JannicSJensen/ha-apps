@@ -22,6 +22,7 @@ const DANISH = {
   "Weather": "Vejr",
   "Date": "Dato",
   "Date and calendar": "Dato og kalender",
+  "Centered date": "Centreret dato",
   "None": "Ingen",
   "Smooth, 60 fps": "Flydende, 60 fps",
   "Smooth, 30 fps": "Flydende, 30 fps",

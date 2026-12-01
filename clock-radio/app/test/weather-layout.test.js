@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { weatherHeading, weatherTemperatureSize } from "../web/clock/weather-layout.js";
+import { CLOCK_CHOICES, parseClockOptions } from "../web/js/lib/clock-options.js";
 
 test("weather heading uses the clock's local day and locale alongside the place", () => {
   const now = new Date("2026-11-22T23:59:00Z");
@@ -14,4 +15,10 @@ test("weather temperature tracks the clock digits in each split clock view", () 
   assert.equal(weatherTemperatureSize(23, 216), 23 * 200 / 216);
   assert.equal(weatherTemperatureSize(54, 200), 54);
   assert.equal(weatherTemperatureSize(66, 200), 66);
+});
+
+test("centered large-date view is a selectable split-clock widget", () => {
+  assert.ok(CLOCK_CHOICES.widget.includes("date-centered"));
+  assert.equal(parseClockOptions({ widget: "date-centered" }).widget, "date-centered");
+  assert.throws(() => parseClockOptions({ widget: "centered-date" }), /clock\.widget/);
 });
