@@ -146,6 +146,7 @@ export class SnapshotStore {
         error: message, native_phase: "unknown", native_active: false, next_at: null,
         scheduler_version: null, player: config.default_player, music_source: "", buzzer_source: "",
         active_player: "", active: null, active_id: null, snoozed: null,
+        native_snoozed: null, can_open_snooze: false,
         active_error: null, deleting: null, delete_error: null,
         can_create: false, can_delete: false, can_stop: false, can_snooze: false, can_play: false,
         playback_missing: [], radio_stations: [], radio_error: null, buzzer_sounds: ALARM_SOUNDS,

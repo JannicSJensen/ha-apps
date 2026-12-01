@@ -10,7 +10,7 @@ export function createKioskDemo() {
     calls.push({ name, data });
     if (calls.length > 2000) calls.shift();
   };
-  const mode = { unavailable: false, ignoreSaves: false, ignoreMusic: false, ignoreTone: false, musicUnavailable: false, soundUnavailable: false, speakerUnavailable: false, phase: "idle", ids: [], presentation: null, updateUnsupported: false, updateUnreachable: false, autoUpdate: false, dimmingUnsupported: false, proximitySupported: true, ignoreDimmingSaves: false, rejectDimmingKey: null };
+  const mode = { unavailable: false, ignoreSaves: false, ignoreMusic: false, ignoreTone: false, musicUnavailable: false, soundUnavailable: false, speakerUnavailable: false, phase: "idle", ids: [], at: null, snoozedUntil: null, presentation: null, updateUnsupported: false, updateUnreachable: false, autoUpdate: false, dimmingUnsupported: false, proximitySupported: true, ignoreDimmingSaves: false, rejectDimmingKey: null };
   const settings = {
     "screensaver.enabled": false, "screensaver.mode": "clock", "screensaver.timeout_seconds": 300,
     "screensaver.dim_level": 0.2, "screensaver.screen_off_minutes": 15,
@@ -89,10 +89,11 @@ export function createKioskDemo() {
     if (name === "getProximitySupport") return mode.dimmingUnsupported
       ? reply(400, { ok: false, error: "unknown command" }) : ok({ supported: mode.proximitySupported, name: "Fictional proximity sensor" });
     if (name === "alarmsStatus") return ok({
-      phase: mode.phase, ids: mode.ids, labels: [], at: null, snoozedUntil: null, next: null, visible: false,
+      phase: mode.phase, ids: mode.ids, labels: [], at: mode.at, snoozedUntil: mode.snoozedUntil, next: null, visible: false,
       alarms: alarms.map((alarm) => ({ ...alarm, next: alarm.on ? new Date(Date.now() + 3600000).toISOString() : null })),
       ...(mode.presentation ? { presentation: mode.presentation } : {}),
     });
+    if (name === "openAlarms") return ok();
     if (["getUpdateStatus", "checkUpdateNow", "installUpdate"].includes(name)) {
       if (mode.updateUnsupported) return reply(400, { ok: false, error: "unknown command" });
       if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length) return reply(400, { ok: false, error: "invalid update parameters" });

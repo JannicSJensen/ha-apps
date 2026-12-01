@@ -10,6 +10,8 @@ import { alarmSettings, canEditAlarm, repeatLabel } from "../web/js/pages/alarms
 import { SnapshotStore, offlineStatus } from "../web/js/core/snapshot.js";
 import { createServer } from "../src/server.js";
 import { kioskAlarmMusicOptions } from "../web/js/components/kiosk-alarm-picker.js";
+import { KioskAlarmUI } from "../web/js/core/kiosk-alarm-ui.js";
+import { snoozeSeconds } from "../web/js/components/snooze-panel.js";
 
 async function setup(t) {
   const fixture = createKioskDemo();
@@ -74,6 +76,113 @@ test("ringing capabilities are opt-in and old KS versions retain native controls
   f.mode.presentation.version = 2;
   await f.kiosk.refresh();
   assert.equal(f.kiosk.snapshot().presentation.supported, false);
+});
+
+test("native buzzer snooze exposes a countdown without dashboard-alarm support or HA", async (t) => {
+  const f = await setup(t);
+  await f.dashboard.createAlarm({});
+  const alarm = f.kiosk.snapshot().alarms[0];
+  const now = Date.now();
+  f.offline();
+  Object.assign(f.mode, { phase: "snoozed", ids: [alarm.id], at: new Date(now).toISOString(),
+    snoozedUntil: new Date(now + 600_000).toISOString() });
+  await f.dashboard.refresh();
+  const model = f.dashboard.payload();
+  const ui = new KioskAlarmUI({ getModel: () => model, bridge: () => null });
+  const view = ui.apply(model);
+  assert.equal(model.connected, false);
+  assert.equal(model.alarms.presentation.supported, false);
+  assert.equal(view.alarms.snoozed.type, "Buzzer");
+  assert.equal(view.alarms.snoozed.until, f.mode.snoozedUntil);
+  assert.equal(snoozeSeconds(view.alarms.snoozed.until, now), 600);
+  assert.equal(snoozeSeconds(view.alarms.snoozed.until, now + 1000), 599);
+  assert.equal(view.alarms.can_stop, false);
+  assert.equal(view.alarms.can_open_snooze, true);
+  assert.equal(view.alarms.snoozed.native_context, undefined);
+  let saved;
+  const cache = new SnapshotStore({ storage: () => ({ getItem: () => null, setItem: (_key, value) => { saved = value; } }) });
+  cache.save(view);
+  assert.equal(cache.error, null);
+  assert.doesNotMatch(saved, /snoozed|can_open_snooze/);
+  assert.equal(cache.restore("").alarms.native_snoozed, null);
+  assert.equal(cache.restore("").alarms.can_open_snooze, false);
+  for (const phase of ["ringing", "idle"]) {
+    f.mode.phase = phase;
+    await f.kiosk.refresh();
+    assert.equal(ui.apply(f.dashboard.payload()).alarms.snoozed, null);
+  }
+});
+
+test("unrelated, mixed, missing and malformed native snoozes never become Clock countdowns", async (t) => {
+  const f = await setup(t);
+  await f.dashboard.createAlarm({});
+  const alarm = f.kiosk.snapshot().alarms[0];
+  for (const change of [
+    { ids: ["personal-native-alarm"] },
+    { ids: [alarm.id, "personal-native-alarm"] },
+    { ids: [`clock-radio-${"0".repeat(32)}`] },
+    { ids: [] },
+    { snoozedUntil: null },
+    { snoozedUntil: "invalid" },
+  ]) {
+    Object.assign(f.mode, { phase: "snoozed", ids: [alarm.id], snoozedUntil: new Date(Date.now() + 600_000).toISOString() }, change);
+    await f.kiosk.refresh();
+    assert.equal(f.kiosk.snapshot().native_snoozed, null);
+    assert.equal(f.kiosk.snapshot().can_open_snooze, false);
+  }
+});
+
+test("opening native snooze controls preserves schedules and never issues a global stop", async (t) => {
+  const f = await setup(t);
+  await f.dashboard.createAlarm({});
+  const alarm = f.kiosk.snapshot().alarms[0];
+  Object.assign(f.mode, { phase: "snoozed", ids: [alarm.id], snoozedUntil: new Date(Date.now() + 600_000).toISOString() });
+  await f.kiosk.refresh();
+  const { id, type, until } = f.kiosk.snapshot().native_snoozed;
+  const original = structuredClone(f.alarms);
+  const server = createServer({ dashboard: f.dashboard, webRoot: "", logger: { warn() {} } });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const url = `http://127.0.0.1:${server.address().port}/api/alarm/snooze/open`;
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ snoozed: { id, type, until } }) });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  assert.deepEqual(f.calls.filter(({ name }) => name === "openAlarms"), [{ name: "openAlarms", data: { alarm: "next" } }]);
+  assert.deepEqual(f.alarms, original);
+  assert.equal(f.mode.phase, "snoozed", "Opening controls is not a cancellation acknowledgement");
+  assert.ok(!f.calls.some(({ name }) => ["alarmStop", "alarmSnooze", "alarmSetEnabled"].includes(name)));
+  f.dashboard.readOnly = true;
+  const forbidden = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ snoozed: { id, type, until } }) });
+  assert.equal(forbidden.status, 403);
+  assert.equal(f.calls.filter(({ name }) => name === "openAlarms").length, 1);
+});
+
+test("native snooze controls reject stale, expired, malformed and changed targets before opening KS", async (t) => {
+  const f = await setup(t);
+  await f.dashboard.createAlarm({});
+  const alarm = f.kiosk.snapshot().alarms[0];
+  const snooze = { phase: "snoozed", ids: [alarm.id], snoozedUntil: new Date(Date.now() + 600_000).toISOString() };
+  Object.assign(f.mode, snooze);
+  await f.kiosk.refresh();
+  const { id, type, until } = f.kiosk.snapshot().native_snoozed;
+  const body = { snoozed: { id, type, until } };
+  for (const invalid of [{}, null, { snoozed: {} }, { snoozed: { id: "personal-native-alarm", type, until } },
+    { snoozed: { id, type, until, arbitrary: true } }, { ...body, command: "alarmStop" }]) {
+    await assert.rejects(f.dashboard.openSnoozeControls(invalid), { status: 400 });
+  }
+  for (const change of [
+    { phase: "ringing" }, { phase: "idle" }, { ids: [id, "personal-native-alarm"] },
+    { snoozedUntil: new Date(Date.parse(until) + 60_000).toISOString() },
+    { snoozedUntil: new Date(Date.now() - 1000).toISOString() },
+  ]) {
+    Object.assign(f.mode, snooze, change);
+    await assert.rejects(f.dashboard.openSnoozeControls(body), { status: 409 });
+  }
+  Object.assign(f.mode, snooze, { unavailable: true });
+  await assert.rejects(f.dashboard.openSnoozeControls(body), { status: 503 });
+  assert.ok(!f.calls.some(({ name }) => name === "openAlarms"));
 });
 
 test("native status and mutations are independent of HA; existing HA and unrelated native alarms are untouched", async (t) => {

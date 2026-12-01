@@ -150,18 +150,80 @@ test("old KS, disabled trust, read-only, snapshots and hidden pages cannot lease
   assert.equal(f.calls.length, 0);
 });
 
-test("native snooze explains missing bridge support and trust", () => {
+test("native snooze does not demand a special bridge when native controls can be opened", () => {
   const f = setup();
   f.model.alarms.presentation.requested = false;
   f.model.alarms.native_phase = "snoozed";
   f.model.alarms.presentation.supported = false;
-  assert.match(f.ui.message, /compatible device/);
+  assert.equal(f.ui.message, "");
   f.model.alarms.presentation.supported = true;
   f.model.alarms.presentation.enabled = false;
-  assert.match(f.ui.message, /Dashboard alarm UI URL/);
+  assert.equal(f.ui.message, "");
   f.model.alarms.presentation.enabled = true;
   f.ui.bridge = () => null;
-  assert.match(f.ui.message, /configured KS device to stop its snooze/);
+  assert.equal(f.ui.message, "");
+});
+
+test("a native buzzer snooze uses remote status without bridge support and clears when KS ends it", async () => {
+  const f = setup({ bridge: () => null });
+  Object.assign(f.model.alarms, {
+    native_phase: "snoozed", can_open_snooze: true,
+    native_snoozed: { id, type: "Buzzer", backend: "kiosk_satellite", until: "2030-01-01T07:15:00Z" },
+  });
+  f.model.alarms.presentation = { requested: false, supported: false, enabled: false, device: null };
+  await f.ui.refresh();
+  assert.equal(f.view.alarms.snoozed.type, "Buzzer");
+  assert.equal(f.view.alarms.snoozed.until, "2030-01-01T07:15:00Z");
+  assert.equal(f.view.alarms.snoozed.native_context, undefined);
+  assert.equal(f.view.alarms.can_stop, false, "No unscoped remote stop is offered");
+  assert.equal(f.view.alarms.can_open_snooze, true);
+  await assert.rejects(f.ui.control("stop", f.data.context), /unavailable/);
+  f.model.alarms.native_phase = "idle";
+  f.model.alarms.native_snoozed = null;
+  f.model.alarms.can_open_snooze = false;
+  assert.equal(f.ui.apply(f.model).alarms.snoozed, null);
+  assert.deepEqual(f.calls, []);
+});
+
+test("trusted snooze cancellation takes precedence over remote status and falls back on bridge loss", async () => {
+  const f = setup();
+  f.model.alarms.presentation.requested = false;
+  f.data.alarms[0].type = "Buzzer";
+  f.data.context = { ...f.data.context, phase: "snoozed", snoozedUntil: "2030-01-01T07:15:00Z", generation: 2 };
+  f.model.alarms.native_snoozed = { id, type: "Buzzer", backend: "kiosk_satellite", until: f.data.context.snoozedUntil };
+  await f.ui.refresh();
+  assert.deepEqual(f.view.alarms.snoozed.native_context, f.data.context);
+  assert.equal(f.view.alarms.can_stop, true);
+  f.ui.bridge = () => null;
+  await f.ui.refresh();
+  assert.equal(f.view.alarms.snoozed.type, "Buzzer");
+  assert.equal(f.view.alarms.snoozed.native_context, undefined);
+  assert.equal(f.view.alarms.can_stop, false);
+});
+
+test("offline snapshots and disconnected KS cannot resurrect remote snooze controls", () => {
+  const f = setup();
+  f.model.alarms.native_snoozed = { id, type: "Buzzer", backend: "kiosk_satellite", until: "2030-01-01T07:15:00Z" };
+  f.model.alarms.connected = false;
+  assert.equal(f.ui.apply(f.model).alarms.snoozed, null);
+  f.model.alarms.connected = true;
+  f.model.offline_snapshot = true;
+  assert.equal(f.ui.apply(f.model).alarms.snoozed, null);
+  f.model.offline_snapshot = false;
+  f.model.read_only = true;
+  assert.equal(f.ui.apply(f.model).alarms.snoozed.type, "Buzzer", "Read-only still shows the countdown");
+});
+
+test("confirmed native cancellation clears the countdown even before the next remote status poll", async () => {
+  const f = setup();
+  f.model.alarms.presentation.requested = false;
+  f.data.context = { ...f.data.context, phase: "snoozed", snoozedUntil: "2030-01-01T07:15:00Z", generation: 2 };
+  f.model.alarms.native_snoozed = { id, type: "Buzzer", backend: "kiosk_satellite", until: f.data.context.snoozedUntil };
+  await f.ui.refresh();
+  await f.ui.control("stop", f.view.alarms.snoozed.native_context);
+  assert.equal(f.view.alarms.snoozed, null);
+  assert.equal(f.ui.apply(f.view).alarms.snoozed, null);
+  assert.equal(f.view.alarms.can_stop, false);
 });
 
 test("native snooze rejects unrelated or mixed alarm groups and mismatched devices", async () => {

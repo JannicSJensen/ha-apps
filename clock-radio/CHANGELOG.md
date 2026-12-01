@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0
+
+- Show native Kiosk Satellite snoozes, including buzzer alarms, as a live
+  countdown beside the clock without requiring the dashboard-alarm bridge.
+  Keep direct, occurrence-scoped cancellation on compatible devices; otherwise
+  offer a button to open KS's native snooze Stop controls. Never send a global
+  remote stop or change saved alarm schedules.
+
 ## 0.31.1
 
 - Move packaging and documentation to the unified `ha-apps` repository.

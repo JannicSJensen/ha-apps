@@ -328,6 +328,11 @@ export class Dashboard {
     }
   }
 
+  async openSnoozeControls(body) {
+    if (!this.kiosk) throw new RequestError("Native snooze controls require the Kiosk Satellite alarm backend.", 409);
+    return this.kioskMutation(() => this.kiosk.openSnoozeControls(body));
+  }
+
   async stopAlarm(body) {
     if (this.kiosk) return this.kioskMutation(() => this.kiosk.control("stop", body));
     await this.mutationReady();

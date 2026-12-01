@@ -778,6 +778,28 @@ do not include either credential. All tablets connected to this app manage the
   and HA music controls retain their existing HA connection policy.
   Read-only app mode still blocks all native writes.
 
+### Native KS snooze countdown
+
+When a Clock Radio-managed alarm is snoozed on KS, including a buzzer alarm,
+the Clock page temporarily replaces its right-hand widget with a live
+**MM:SS** countdown. Full-screen clocks also switch to this two-panel layout
+while snoozed. The countdown uses KS's `snoozedUntil`, not a separate browser
+snooze timer, and works while HA is offline. KS still owns alarm playback,
+snooze duration and resuming the alarm. Normal panels return when KS reports
+that snooze has ended or the alarm is ringing again.
+
+No dashboard-alarm bridge is needed for the countdown. **Open KS snooze controls**
+opens the configured kiosk's native alarm screen; press **Stop** there to cancel
+the snooze without disabling its future schedule. Opening controls is not
+reported as a successful cancellation. On a device with the compatible,
+trusted bridge below, **Slide to Stop** cancels the exact snoozed occurrence
+directly instead.
+
+The global Remote API `alarmStop` command is never used: it could stop
+unrelated simultaneous alarms. Mixed/unrelated native alarm groups are not
+shown as Clock Radio snoozes. Read-only mode still shows the countdown but
+disables controls; offline snapshots do not retain live snoozes.
+
 ### Clock Radio ringing UI for KS
 
 This is capability-gated support for the coordinated upstream KS
@@ -792,7 +814,7 @@ The installed KS build must advertise presentation protocol 1 in
 2. To show the ringing screen in Clock Radio, set
    `kiosk_satellite_alarm_ui: clock` in the HA app configuration, save and
    restart Clock Radio. To keep the native ringing screen, leave this option
-   at `native`; the trusted URL is still required for snooze cancellation.
+   at `native`; the trusted URL is still required for direct snooze cancellation.
    Keep the usual KS Remote Administration URL and password/token on the server
    for schedule editing.
 3. Fully reload the KS dashboard. The banner explains missing native
@@ -801,12 +823,14 @@ The installed KS build must advertise presentation protocol 1 in
 On the configured KS device, Clock Radio shows its existing ringing screen
 with native station/speaker names, native Snooze length and Slide to Stop.
 Snooze returns to the Clock's countdown widget, with Slide to Stop cancellation.
-The same snooze countdown and cancellation also appear when Snooze is selected
-on the native KS ringing screen while `kiosk_satellite_alarm_ui` is `native`,
+The same snooze countdown and direct cancellation also appear when Snooze is
+selected on the native KS ringing screen while `kiosk_satellite_alarm_ui` is `native`,
 provided the compatible KS bridge and trusted dashboard URL are configured as
 described in step 1. Native mode never hands over the ringing screen. Without
-that bridge or on another device, use KS's native controls to cancel snooze;
-Clock Radio cannot safely issue an unscoped remote stop.
+that bridge or on another device, the countdown still appears and
+**Open KS snooze controls** opens the configured kiosk's native Stop controls;
+Clock Radio cannot safely issue an unscoped remote stop. The native controls
+open on the configured kiosk, not the remote browser.
 Native music's playback/volume controls remain on KS; the HA media-player
 controls are not misapplied to its renderer.
 

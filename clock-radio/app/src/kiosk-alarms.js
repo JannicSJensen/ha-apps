@@ -228,6 +228,15 @@ export class KioskAlarms {
   snapshot() {
     const owned = this.status.alarms.filter((alarm) => managed(alarm.id));
     const activeOwned = this.status.ids.length > 0 && this.status.ids.every(managed);
+    const snoozedAlarms = this.status.ids.map((id) => owned.find((alarm) => alarm.id === id));
+    const snoozed = this.connected && activeOwned && this.status.phase === "snoozed"
+      && typeof this.status.snoozedUntil === "string" && Number.isFinite(Date.parse(this.status.snoozedUntil))
+      && snoozedAlarms.every(Boolean) ? {
+        id: snoozedAlarms[0].id,
+        type: snoozedAlarms[0].music === "none" ? "Buzzer" : "Music",
+        backend: "kiosk_satellite", until: this.status.snoozedUntil,
+        label: snoozedAlarms.map((alarm) => alarm.label).filter((label) => text(label) && label).join(" · "),
+      } : null;
     const next = owned.map((alarm) => alarm.next).filter((at) => typeof at === "string" && Number.isFinite(Date.parse(at))).sort();
     return {
       backend: "kiosk_satellite", backend_id: this.backendId, connected: this.connected,
@@ -242,6 +251,7 @@ export class KioskAlarms {
       next_at: activeOwned && this.status.phase === "snoozed" ? this.status.snoozedUntil ?? null : next[0] ?? null,
       scheduler_version: null, player: "", music_source: "", buzzer_source: "", active_player: "",
       active: null, active_id: null, snoozed: null, active_error: null, deleting: null, delete_error: null,
+      native_snoozed: snoozed, can_open_snooze: Boolean(snoozed && Date.parse(snoozed.until) > this.now()),
       can_create: this.connected, can_delete: this.connected, can_stop: false,
       can_snooze: false, can_play: false, playback_missing: [],
       radio_stations: [], radio_error: null, buzzer_sounds: [],
@@ -291,6 +301,25 @@ export class KioskAlarms {
     await this.refresh();
     const saved = this.status.alarms.find((alarm) => alarm.id === id);
     if (!this.connected || !expected(saved)) throw new RequestError("Kiosk has not confirmed the requested alarm change. Inspect its alarms before retrying.", 502);
+  }
+
+  openSnoozeControls(body) {
+    const target = body?.snoozed;
+    if (!object(body) || Object.keys(body).some((key) => key !== "snoozed") || !object(target)
+        || Object.keys(target).some((key) => !["id", "type", "until"].includes(key))
+        || !managed(target.id) || !["Music", "Buzzer"].includes(target.type)
+        || typeof target.until !== "string" || !Number.isFinite(Date.parse(target.until))) {
+      throw new RequestError("A snoozed Kiosk alarm ID, type and deadline are required.");
+    }
+    return this.mutate(async () => {
+      const snapshot = this.snapshot();
+      const current = snapshot.native_snoozed;
+      if (!snapshot.can_open_snooze || current?.id !== target.id || current.type !== target.type || current.until !== target.until) {
+        throw new RequestError("This Kiosk snooze has ended or changed. Refresh its current state before opening the controls.", 409);
+      }
+      // Older KS builds only offer a global stop. Open native controls instead.
+      await this.command("openAlarms", { alarm: "next" }, true);
+    });
   }
 
   create(body) {

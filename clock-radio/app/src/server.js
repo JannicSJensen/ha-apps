@@ -119,6 +119,7 @@ export function createServer({ dashboard, webRoot, logger = console }) {
         "/api/settings/alarm": "saveAlarm", "/api/settings/alarm-playback": "saveAlarmPlayback",
         "/api/alarm/create": "createAlarm", "/api/alarm/delete": "deleteAlarm",
         "/api/alarm/stop": "stopAlarm", "/api/alarm/snooze": "snoozeAlarm", "/api/radio/play": "playRadio",
+        "/api/alarm/snooze/open": "openSnoozeControls",
         "/api/music/play": "playMusic",
         "/api/kiosk/update/install": "installKioskUpdate",
         "/api/kiosk/update/check": "checkKioskUpdate",

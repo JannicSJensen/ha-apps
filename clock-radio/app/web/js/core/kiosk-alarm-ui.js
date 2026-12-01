@@ -38,14 +38,13 @@ export class KioskAlarmUI {
     const model = this.getModel();
     const p = model?.alarms.presentation;
     if (!p?.requested && model?.alarms.native_phase !== "snoozed") return "";
-    if (!p?.requested && !p?.supported) return "KS snooze controls need a compatible device with dashboard-alarm support. Use the native KS controls.";
-    if (!p?.requested && !p?.enabled) return "Set Dashboard alarm UI URL in KS to use Clock Radio's snooze controls. Use the native KS controls until then.";
+    if (!p?.requested && (!p?.supported || !p?.enabled)) return "";
     if (!p.supported) return "Clock ringing UI needs KS dashboard-alarm support. Native controls remain enabled.";
     if (!p.enabled) return "Set Dashboard alarm UI URL in KS to enable the Clock ringing screen.";
     return this.error || (typeof this.bridge()?.alarmUi === "function"
       ? ""
       : p.requested ? "Open Clock Radio on the configured KS device to use its Clock ringing UI."
-      : "Open Clock Radio on the configured KS device to stop its snooze, or use the native KS controls.");
+      : "");
   }
 
   async call(action, context) {
@@ -124,9 +123,11 @@ export class KioskAlarmUI {
   apply(model) {
     if (model?.alarms.backend !== "kiosk_satellite") return model;
     const alarms = { ...model.alarms, active: null, snoozed: null, can_stop: false, can_snooze: false };
+    if (alarms.connected && !model.offline_snapshot) alarms.snoozed = alarms.native_snoozed ?? null;
     const state = this.state;
     if (state && this.eligible(model) && this.visible() && state.device === alarms.presentation.device) {
       const c = state.context;
+      alarms.snoozed = null;
       alarms.native_phase = c.phase;
       const first = state.alarms[0];
       const alarm = first && {

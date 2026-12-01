@@ -31,6 +31,12 @@ selections use **Music Assistant > show-01**, without source/speaker controls;
 saved music and inherited KS defaults remain unchanged until you select
 another item. Native tone fallback remains available. HA remains the default, and
 existing HA schedules are untouched. Native ringing/defaults stay on Kiosk.
+
+After snoozing a native KS alarm, the Clock shows a countdown on the right
+instead of the usual widget. **Open KS snooze controls** opens the kiosk's
+native Stop button; compatible dashboard-alarm bridges allow direct
+**Slide to Stop** cancellation instead. Normal clock panels return when KS
+confirms the snooze has ended.
 **Switching back does not cancel native alarms.**
 See [setup, limitations and cleanup](DOCS.md#kiosk-satellite-alarm-backend).
 

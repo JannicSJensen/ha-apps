@@ -184,8 +184,11 @@ function clockOptions() {
   options.miniPlayer = Boolean(clockPlayerId(model));
   options.snooze = {
     alarm, stopping: snoozeStopping, error: snoozeError, busy: pending > 0,
-    canStop: canControlAlarms() && model.alarms.can_stop && !model.alarms.active_error,
-    status: model.alarms.backend === "kiosk_satellite" ? ui(kioskAlarmUi.error)
+    openNative: Boolean(alarm?.backend === "kiosk_satellite" && !alarm.native_context),
+    canStop: canControlAlarms() && (model.alarms.can_stop || model.alarms.can_open_snooze) && !model.alarms.active_error,
+    status: model.alarms.backend === "kiosk_satellite"
+      ? !model.alarms.connected ? ui("Disconnected. Reconnect to cancel snooze.")
+      : model.read_only ? ui("Read-only. Use Kiosk Satellite to cancel snooze.") : ""
       : !model.connected ? ui("Disconnected. Reconnect to cancel snooze.")
       : model.read_only ? ui("Read-only. Use Home Assistant to cancel snooze.")
       : model.alarms.active_error || (!model.alarms.can_stop ? ui("The HA alarm stop script is unavailable.") : ""),
@@ -235,8 +238,8 @@ async function stopSnooze(target) {
     await poll();
     return;
   }
-  if (snoozeStopping || pending || !canControlAlarms() || !model.alarms.can_stop || model.alarms.active_error) {
-    toast(ui("Snooze cannot be stopped right now. Check the connection, permissions and HA alarm helpers."));
+  if (snoozeStopping || pending || !canControlAlarms() || !(model.alarms.can_stop || model.alarms.can_open_snooze) || model.alarms.active_error) {
+    toast(ui("Snooze controls are unavailable. Check the alarm backend connection and permissions."));
     return;
   }
   const key = snoozeKey(alarm);
@@ -244,7 +247,12 @@ async function stopSnooze(target) {
   snoozeError = "";
   renderClock();
   if (alarm.backend === "kiosk_satellite") {
-    try { await kioskAlarmUi.control("stop", alarm.native_context); }
+    try {
+      if (alarm.native_context) await kioskAlarmUi.control("stop", alarm.native_context);
+      else if (!await write("api/alarm/snooze/open", { snoozed: { id: alarm.id, type: alarm.type, until: alarm.until } })) {
+        snoozeError = ctx.writeError();
+      }
+    }
     catch (error) { snoozeError = error.message; }
     finally { snoozeStopping = false; render(); }
     return;

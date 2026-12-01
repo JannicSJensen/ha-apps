@@ -17,12 +17,14 @@ export function createSnoozePanel(onStop) {
   const counter = h("div", { class: "snooze-panel__time", role: "timer", "aria-label": ui("Snooze time remaining"), "aria-live": "off" });
   const context = h("p", { class: "snooze-panel__context" });
   const status = h("p", { class: "snooze-panel__status", role: "status" });
-  const slide = createSlideToStop(() => {
+  function stop() {
     if (data?.alarm && data.canStop && !data.busy && !data.stopping && snoozeSeconds(data.alarm.until) > 0) onStop(data.alarm);
-  });
+  }
+  const slide = createSlideToStop(stop);
+  const nativeStop = h("button", { class: "snooze-panel__native-stop", type: "button", onclick: stop }, ui("Open KS snooze controls"));
   slide.el.setAttribute("aria-label", ui("Slide to stop snooze"));
   const el = h("section", { class: "snooze-panel", "aria-label": ui("Snoozed alarm") },
-    h("h2", null, ui("Snoozed")), counter, context, slide.el, status);
+    h("h2", null, ui("Snoozed")), counter, context, slide.el, nativeStop, status);
 
   function tick() {
     const seconds = data?.alarm ? snoozeSeconds(data.alarm.until) : 0;
@@ -31,10 +33,15 @@ export function createSnoozePanel(onStop) {
     if (disabled !== nextDisabled) {
       disabled = nextDisabled;
       slide.setDisabled(disabled);
+      nativeStop.disabled = disabled;
     }
+    slide.el.hidden = Boolean(data?.openNative);
+    nativeStop.hidden = !data?.openNative;
     const backend = data?.alarm?.backend === "kiosk_satellite" ? "Kiosk Satellite" : "Home Assistant";
-    const message = data?.error || data?.status || (data?.stopping ? uiFormat("Waiting for {backend} to cancel snooze...", { backend })
-      : seconds === 0 ? uiFormat("Waiting for {backend} to ring again...", { backend }) : ui("Slide to cancel this snooze."));
+    const message = data?.error || data?.status || (data?.stopping
+      ? data.openNative ? ui("Opening Kiosk Satellite snooze controls...") : uiFormat("Waiting for {backend} to cancel snooze...", { backend })
+      : seconds === 0 ? uiFormat("Waiting for {backend} to ring again...", { backend })
+      : data?.openNative ? ui("Use Stop on Kiosk Satellite to cancel this snooze.") : ui("Slide to cancel this snooze."));
     if (status.textContent !== message) status.textContent = message;
   }
   return {
