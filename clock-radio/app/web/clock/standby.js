@@ -618,10 +618,16 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
     container.append(snoozePanel.el);
   };
 
+  function updateWidgetShift() {
+    root.classList.toggle('widget-shift', o.layout === 'widget' && o.widget !== 'none' && o.widget !== 'snooze' && options.miniPlayer !== true);
+    root.classList.toggle('paused', paused || document.hidden);
+  }
+
   function build() {
     var now = wallDate(Date.now());
     root.className = o.layout === 'full' ? 'full' : o.widget === 'none' ? 'alone' : o.widget === 'date-calendar' ? 'large-clock' : '';
     root.classList.toggle('mini-player', options.miniPlayer === true);
+    updateWidgetShift();
     if (sweep) sweep.cancel();
     sweep = ticking = null;
     clockPanel.textContent = '';
@@ -686,6 +692,7 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
     if (event.origin !== location.origin || event.source !== parent) return;
     if (event.data && event.data.type === 'clock-radio-visibility') {
       paused = event.data.visible !== true;
+      updateWidgetShift();
       if (sweep) { if (paused) sweep.pause(); else sweep.play(); }
       if (!paused) tick();
     }
@@ -694,6 +701,7 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
     options.snooze = live.snooze;
     options.miniPlayer = live.miniPlayer;
     root.classList.toggle('mini-player', options.miniPlayer === true);
+    updateWidgetShift();
     var weatherChanged = false;
     ['weatherConfigured', 'weatherPlace', 'weatherCondition', 'weatherTemperature', 'weatherUnit', 'weatherDate', 'weatherHigh', 'weatherLow'].forEach(function (key) {
       if (options[key] !== live[key]) weatherChanged = true;
@@ -713,6 +721,7 @@ import { setUiLanguage, ui } from "../js/lib/ui-language.js";
   });
   // A hidden page runs its timers late. Put the hands right as soon as it shows again.
   document.addEventListener('visibilitychange', function () {
+    updateWidgetShift();
     if (!document.hidden) tick();
   });
   build();

@@ -16,6 +16,10 @@ of inactivity. Set `return_to_clock_minutes` in the HA app configuration to
 change it (`0` disables it), then restart. Open dialogs and pending saves pause
 the countdown; music and unsaved Settings drafts are preserved.
 
+On the Clock page, date, weather and calendar widgets gently shift horizontally
+on a four-minute cycle to reduce static pixels. The clock face and snooze
+controls stay still. The movement respects the device's reduced-motion setting.
+
 Clock settings and saved alarm definitions persist in this browser as a
 read-only snapshot. An offline banner shows the last synchronization time;
 controls stay disabled until HA reconnects. Requests have deadlines, and

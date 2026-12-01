@@ -386,6 +386,15 @@ temperature matches the size of the selected clock face's numerals.
 Full-screen analog extends its dial to the screen edges; full-screen digital
 uses oversized digits with date/weather and the next alarm.
 
+In the split layout, the right-hand widget gently shifts horizontally through
+center, right, center and left positions over four minutes (about a minute per
+position). It stays vertically centered and moves at most 12 pixels in either
+direction, scaled down on smaller screens. This reduces static pixels but does
+not guarantee protection against burn-in. The clock face, full-screen clocks
+and interactive snooze controls do not move. Movement pauses when the Clock
+page is hidden or the widget has keyboard focus, and is disabled by the
+device/browser's **Reduce motion** accessibility setting.
+
 | `clock` key | Values / default |
 | --- | --- |
 | `layout` | `widget` (default), `full` |

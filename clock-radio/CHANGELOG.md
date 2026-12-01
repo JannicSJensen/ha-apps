@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0
+
+- Gently shift the Clock's date, weather and calendar widgets between center,
+  right and left positions to reduce static pixels. Keep the clock face and
+  snooze controls stationary, pause hidden or focused widgets, and respect
+  the device's reduced-motion preference.
+
 ## 0.32.0
 
 - Show native Kiosk Satellite snoozes, including buzzer alarms, as a live

@@ -91,6 +91,20 @@ html, body {
   height: min(100vw - 8vmin, 100vh - 8vmin);
 }
 #root:is(.alone, .full, .mini-player) #widget { display: none; }
+#root.widget-shift #widget {
+  --widget-shift: min(1.5vmin, 12px);
+  animation: clock-widget-shift 240s ease-in-out infinite;
+}
+#root.widget-shift.paused #widget,
+#root.widget-shift #widget:focus-within { animation-play-state: paused; }
+@keyframes clock-widget-shift {
+  0%, 20%, 50%, 70%, 100% { transform: translateX(0); }
+  25%, 45% { transform: translateX(var(--widget-shift)); }
+  75%, 95% { transform: translateX(calc(-1 * var(--widget-shift))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root.widget-shift #widget { animation: none; }
+}
 .snooze-panel { --snooze-accent: #ff9f0a; box-sizing: border-box; width: 100%; height: 100%; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1vmin, 12px); overflow-y: auto; text-align: center; }
 .snooze-panel h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .snooze-panel__time { color: var(--snooze-accent); font-size: clamp(50px, 9vw, 110px); line-height: 1.1; font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; }
