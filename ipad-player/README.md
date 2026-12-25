@@ -28,6 +28,24 @@ Assistant frontend, optionally enable the `8110/tcp` host mapping under
 **Configuration > Network** and open `http://<home-assistant-ip>:8110/` in
 Safari. For a kiosk shortcut, use Safari's **Add to Home Screen**.
 
+### Party view
+
+Enable the [Music Assistant Party plugin](https://www.music-assistant.io/plugins/party/)
+and its **Enable Guest Access via QR Code** option, then open **Party** in
+iPad Player. The view follows the player or queue configured in the plugin
+(including Auto mode), not the speaker selected elsewhere in this app. It
+shows the current track, upcoming songs and the plugin's guest invitation.
+The QR is generated locally and refreshed periodically; the Music Assistant
+token and invitation are not sent to any QR-code service. The Party plugin
+determines the link's address and expiry, so guests need network access to
+that address. Its access token must have provider, player and queue read
+permissions.
+
+**Anyone who can scan the QR code can join your party.** Guest requests are
+governed by the Party plugin's settings, not this app's `read_only` option.
+Opening the view may create a guest join code in Music Assistant, including
+in read-only mode; disabling guest access in Music Assistant revokes it.
+
 **Direct access has no login or TLS.** Only enable it on a trusted LAN;
 do not forward the port to the internet. Anyone who can open that address can
 see the connected account's library and control its available speakers.

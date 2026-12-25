@@ -1,3 +1,5 @@
+import QRCode from "qrcode";
+
 const tabs = new Map([
   ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"],
 ]);
@@ -60,6 +62,8 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   const base = serverUrl(url);
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const known = new Map();
+  let lastJoinUrl = null;
+  let lastQr = null;
 
   async function upstream(path, options) {
     if (!base || !token) throw new RequestError(503, "setup");
@@ -84,6 +88,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
     });
     if (!result.ok) {
       await result.body?.cancel();
+      if (result.status === 400 && command.startsWith("party/")) throw new RequestError(503, "partyUnavailable");
       throw new RequestError(502, "upstream");
     }
     if (result.status === 204) return null;
@@ -106,6 +111,54 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   }
 
   return {
+    async party() {
+      const [joinUrl, target, config] = await Promise.all([
+        call("party/url"), call("party/player"), call("party/config"),
+      ]);
+      if (joinUrl !== null && (typeof joinUrl !== "string" || joinUrl.length > 2000)) {
+        throw new RequestError(502, "upstream");
+      }
+      if (joinUrl) {
+        try {
+          const parsed = new URL(joinUrl);
+          if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+        } catch {
+          throw new RequestError(502, "upstream");
+        }
+      }
+      let qr = lastQr;
+      if (joinUrl !== lastJoinUrl) {
+        qr = joinUrl ? await QRCode.toDataURL(joinUrl, {
+          width: 400, margin: 4, errorCorrectionLevel: "M",
+        }) : null;
+        lastQr = qr;
+        lastJoinUrl = joinUrl;
+      }
+      let queue = null;
+      if (target) {
+        if (typeof target !== "string" || target.length > 256) throw new RequestError(502, "upstream");
+        // The plugin may return a player ID, an active group queue ID, or a virtual queue ID.
+        try { queue = await call("player_queues/get_active_queue", { player_id: target }); }
+        catch (error) {
+          if (!["upstream", "permission"].includes(error.message)) throw error;
+        }
+        if (!queue) queue = await call("player_queues/get", { queue_id: target });
+      }
+      const offset = (queue?.current_index ?? -1) + 1;
+      const upcoming = queue && queue.items > offset
+        ? list(await call("player_queues/items", { queue_id: queue.queue_id, limit: 5, offset })).map(queueItem).filter(Boolean)
+        : [];
+      const started = queue?.elapsed_time_last_updated;
+      const delta = queue?.state === "playing" && started ? Math.max(0, Date.now() / 1000 - started) : 0;
+      return {
+        name: typeof config?.party_name === "string" ? config.party_name : "",
+        qrText: typeof config?.qr_text === "string" ? config.qr_text : "",
+        qr, hasTarget: Boolean(target && queue), speaker: queue?.display_name || "",
+        current: queueItem(queue?.current_item), state: queue?.state || "idle",
+        elapsed: Math.max(0, (queue?.elapsed_time ?? 0) + delta * (queue?.playback_speed ?? 1)),
+        upcoming,
+      };
+    },
     async state(id) {
       const available = await players();
       const player = available.find((entry) => entry.player_id === id) ?? available[0];

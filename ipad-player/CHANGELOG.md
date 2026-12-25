@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Add a Party view with the Music Assistant Party plugin's current track, upcoming queue and guest join QR code.
+
 ## 0.1.0
 
 - Initial iPad Player release targeting Safari on iOS 12.5.8.

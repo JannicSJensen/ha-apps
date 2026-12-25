@@ -1,6 +1,6 @@
 {
   "name": "ipad-player",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,11 @@
     "dev": "node dev/start.js",
     "test": "node --test"
   },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
   "devDependencies": {
-    "acorn": "^8.15.0"
+    "acorn": "^8.15.0",
+    "jsqr": "^1.4.0"
   }
 }

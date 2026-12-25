@@ -3,6 +3,8 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parse } from "acorn";
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
 import { demoArt, demoAssistant, demoToken } from "../dev/fixture.js";
 import { createMusic } from "../src/music.js";
 import { createPlayerServer } from "../src/server.js";
@@ -16,8 +18,9 @@ async function listen(t, server) {
 
 async function setup(t, options = {}) {
   const commands = [];
-  const url = await listen(t, demoAssistant((...call) => commands.push(call)));
-  const base = await listen(t, createPlayerServer(createMusic({ url, token: demoToken, ...options })));
+  const { party, ...musicOptions } = options;
+  const url = await listen(t, demoAssistant((...call) => commands.push(call), party));
+  const base = await listen(t, createPlayerServer(createMusic({ url, token: demoToken, ...musicOptions })));
   return {
     commands, base,
     get: (path) => fetch(base + path),
@@ -113,6 +116,52 @@ test("enforces read-only mode without calling upstream for writes", async (t) =>
   assert.equal(denied.status, 403);
   assert.deepEqual(await denied.json(), { error: "readOnly" });
   assert.equal(commands.length, count);
+});
+
+test("Party follows the plugin queue and returns a scannable local QR, including in read-only mode", async (t) => {
+  const partyOptions = { url: "https://music.example/?remote_id=abc&join=guest-code", target: "queue-kitchen" };
+  const { commands, get } = await setup(t, { party: partyOptions, readOnly: true });
+  const response = await get("/api/party");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const value = await response.json();
+  assert.equal(value.name, "Demo Party");
+  assert.equal(value.speaker, "Kitchen");
+  assert.equal(value.current.title, "After Hours");
+  assert.equal(value.state, "paused");
+  assert.deepEqual(value.upcoming.map((item) => item.title), ["City Lights", "Moonrise"]);
+  const image = PNG.sync.read(Buffer.from(value.qr.split(",")[1], "base64"));
+  const decoded = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+  assert.equal(decoded.data, partyOptions.url);
+  assert.ok(commands.some(([command, args]) => command === "player_queues/get" && args.queue_id === "queue-kitchen"));
+  assert.ok(!JSON.stringify(value).includes(demoToken));
+});
+
+test("Party refreshes changed and disabled guest links and handles missing player", async (t) => {
+  const options = { url: "http://music.local/?join=one", target: null };
+  const { get } = await setup(t, { party: options });
+  const first = await (await get("/api/party")).json();
+  assert.equal(first.hasTarget, false);
+  assert.equal(first.current, null);
+  assert.deepEqual(first.upcoming, []);
+  options.url = "http://music.local/?join=two";
+  const second = await (await get("/api/party")).json();
+  assert.notEqual(first.qr, second.qr);
+  options.url = null;
+  const disabled = await (await get("/api/party")).json();
+  assert.equal(disabled.qr, null);
+  options.missing = true;
+  const unavailable = await get("/api/party");
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { error: "partyUnavailable" });
+});
+
+test("Party rejects unsafe guest links and never exposes them as markup", async (t) => {
+  const options = { url: "javascript:alert(1)" };
+  const { get } = await setup(t, { party: options });
+  const invalid = await get("/api/party");
+  assert.equal(invalid.status, 502);
+  assert.deepEqual(await invalid.json(), { error: "upstream" });
 });
 
 test("shows setup and token errors without exposing upstream details", async (t) => {

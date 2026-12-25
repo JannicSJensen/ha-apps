@@ -11,7 +11,7 @@ function item(type, number, name) {
   };
 }
 
-export function demoAssistant(record = () => {}) {
+export function demoAssistant(record = () => {}, party = {}) {
   const players = [
     { player_id: "kitchen", name: "Kitchen", available: true, volume_level: 35, supported_features: ["volume_set"] },
     { player_id: "living-room", name: "Living Room", available: true, volume_level: 45, supported_features: ["volume_set"] },
@@ -44,10 +44,16 @@ export function demoAssistant(record = () => {}) {
     record(command, args);
     const id = args.player_id ?? args.queue_id?.replace(/^queue-/, "");
     const selected = queues.get(id);
+    if (command.startsWith("party/") && party.missing) return send(res, 400, {});
+    if (command === "party/url") return send(res, 200, party.url === undefined ? "http://music-assistant.local:8095/?join=demo-party" : party.url);
+    if (command === "party/player") return send(res, 200, party.target === undefined ? "kitchen" : party.target);
+    if (command === "party/config") return send(res, 200, { party_name: "Demo Party", qr_text: "Scan to join the party" });
     if (command === "players/all") return send(res, 200, players);
-    if (command === "player_queues/get_active_queue" && selected) {
+    if (command === "player_queues/get_active_queue" && args.player_id?.startsWith("queue-")) return send(res, 403, {});
+    if ((command === "player_queues/get_active_queue" || command === "player_queues/get") && selected) {
       return send(res, 200, {
         queue_id: `queue-${id}`, state: selected.state, items: selected.entries.length,
+        display_name: players.find((player) => player.player_id === id)?.name,
         current_index: selected.index, current_item: toQueueItem(selected.entries[selected.index]), elapsed_time: 42,
       });
     }

@@ -47,6 +47,19 @@ progress { width: 100%; height: 10px; }
 #notice:not(:empty) { margin-top: 8px; color: #ffd3ad; }
 .collection { margin-top: 22px; }
 .section-title { font-size: 24px; margin: 10px 0; }
+.party { display: flex; align-items: flex-start; }
+.party-playing { flex: 1; min-width: 0; margin-right: 24px; }
+.party-current { display: flex; align-items: center; min-width: 0; }
+.party-current h3 { font-size: 28px; line-height: 1.15; word-wrap: break-word; }
+.party-current > div:last-child { min-width: 0; }
+.party-art { flex: 0 0 150px; height: 150px; margin-right: 18px; border-radius: 12px; overflow: hidden; background: #312456 url("./icon.svg") center / cover; }
+.party-art img { width: 100%; height: 100%; object-fit: cover; }
+.party-invite { flex: 0 1 320px; min-width: 200px; text-align: center; }
+.party-invite img { display: block; width: 100%; height: auto; margin: 8px auto; border-radius: 10px; }
+.party-invite p, #party-speaker, #party-artist, #party-status, #party-empty { color: #d0c5df; }
+#party-progress { margin-top: 12px; }
+.party-up-next { margin-top: 18px; }
+#party-queue { list-style: none; padding: 0; margin: 6px 0; }
 #search-form { margin-bottom: 12px; }
 #query { flex: 1; min-width: 0; margin-right: 8px; }
 #results { list-style: none; margin: 0 0 10px; padding: 0; }
@@ -67,4 +80,9 @@ progress { width: 100%; height: 10px; }
   .output select { max-width: 130px; }
   .output span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
   .item button, .transport button { padding-left: 8px; padding-right: 8px; font-size: 15px; }
+  .party { display: block; }
+  .party-playing { margin-right: 0; }
+  .party-invite { max-width: 280px; margin: 20px auto; }
+  .party-art { flex-basis: 90px; height: 90px; margin-right: 12px; }
+  .party-current h3 { font-size: 23px; }
 }

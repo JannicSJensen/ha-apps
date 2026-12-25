@@ -3,9 +3,10 @@ FROM ghcr.io/home-assistant/base:3.23
 ARG BUILD_VERSION
 ARG BUILD_ARCH
 
-RUN apk add --no-cache nodejs
+RUN apk add --no-cache nodejs npm
 WORKDIR /opt/ipad-player
-COPY app/package.json ./
+COPY app/package.json app/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 COPY app/src ./src
 COPY app/web ./web
 

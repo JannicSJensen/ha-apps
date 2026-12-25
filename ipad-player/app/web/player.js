@@ -14,7 +14,11 @@
       readOnly: "Playback controls are disabled in read-only mode.",
       invalid: "Could not perform that action.", loading: "Loading...", empty: "Nothing to show.",
       searchHint: "Search for albums, playlists, tracks or stations.", searchShort: "Enter at least two characters.",
-      queued: "Added to queue.", starting: "Playback requested."
+      queued: "Added to queue.", starting: "Playback requested.",
+      party: "Party", partyUnavailable: "Enable the Party plugin in Music Assistant to use this view.",
+      partyNoPlayer: "The Party plugin has no available player or queue.",
+      partyDisabled: "Enable guest access in the Music Assistant Party plugin to show a join code.",
+      partyJoin: "Scan to join the party", partyPaused: "Paused", partyEmpty: "No upcoming songs."
     },
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause",
@@ -28,7 +32,11 @@
       readOnly: "Afspilningsknapper er slået fra i skrivebeskyttet tilstand.",
       invalid: "Handlingen kunne ikke udføres.", loading: "Indlæser...", empty: "Intet at vise.",
       searchHint: "Søg efter album, playlister, numre eller stationer.", searchShort: "Indtast mindst to tegn.",
-      queued: "Tilføjet til køen.", starting: "Afspilning anmodet."
+      queued: "Tilføjet til køen.", starting: "Afspilning anmodet.",
+      party: "Fest", partyUnavailable: "Aktivér Party-pluginet i Music Assistant for at bruge denne visning.",
+      partyNoPlayer: "Party-pluginet har ingen tilgængelig afspiller eller kø.",
+      partyDisabled: "Aktivér gæsteadgang i Music Assistants Party-plugin for at vise en tilmeldingskode.",
+      partyJoin: "Scan for at deltage i festen", partyPaused: "På pause", partyEmpty: "Ingen kommende numre."
     }
   };
   var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
@@ -43,6 +51,10 @@
   var listRequest = 0;
   var pending = false;
   var nextPage = null;
+  var partyRequest = 0;
+  var partyLoading = false;
+  var partyState = null;
+  var partyAt = 0;
   var nav = document.querySelectorAll("[data-view]");
   var localized = document.querySelectorAll("[data-label]");
   var speakerKey = "ipad-player-speaker";
@@ -99,6 +111,77 @@
     el("progress").value = elapsed;
     label("elapsed", clock(elapsed));
     label("duration", clock(duration));
+  }
+
+  function partyTimeline() {
+    var duration = partyState && partyState.current && Number(partyState.current.duration);
+    var elapsed;
+    el("party-progress").hidden = el("party-times").hidden = !duration;
+    if (!duration) return;
+    elapsed = Math.min(duration, (partyState.elapsed || 0) +
+      (partyState.state === "playing" ? (Date.now() - partyAt) / 1000 : 0));
+    el("party-progress").max = duration;
+    el("party-progress").value = elapsed;
+    label("party-elapsed", clock(elapsed));
+    label("party-duration", clock(duration));
+  }
+
+  function renderParty(value) {
+    var current = value.current;
+    var list = el("party-queue");
+    var i;
+    var row;
+    var title;
+    var subtitle;
+    partyState = value;
+    partyAt = Date.now();
+    label("party-title", current && current.title || text.nothing);
+    label("party-artist", current && current.subtitle || "");
+    label("party-speaker", value.speaker || "");
+    label("party-status", !value.hasTarget ? text.partyNoPlayer : value.state === "paused" ? text.partyPaused : "");
+    label("party-name", value.name || text.party);
+    label("party-qr-text", value.qr ? value.qrText || text.partyJoin : text.partyDisabled);
+    el("party-qr").hidden = !value.qr;
+    el("party-qr").alt = text.partyJoin;
+    if (value.qr) {
+      if (el("party-qr").src !== value.qr) el("party-qr").src = value.qr;
+    } else el("party-qr").removeAttribute("src");
+    art(el("party-cover"), current && current.art);
+    list.textContent = "";
+    for (i = 0; i < value.upcoming.length; i += 1) {
+      row = document.createElement("li");
+      row.className = "item";
+      title = document.createElement("div");
+      title.className = "item-text";
+      title.textContent = value.upcoming[i].title;
+      subtitle = document.createElement("div");
+      subtitle.className = "item-subtitle";
+      subtitle.textContent = value.upcoming[i].subtitle || "";
+      title.appendChild(subtitle);
+      row.appendChild(title);
+      list.appendChild(row);
+    }
+    label("party-empty", value.upcoming.length ? "" : text.partyEmpty);
+    partyTimeline();
+  }
+
+  function refreshParty() {
+    var request = ++partyRequest;
+    partyLoading = true;
+    api("party", null, function (error, value) {
+      if (request !== partyRequest || view !== "party") return;
+      partyLoading = false;
+      if (error) {
+        partyState = null;
+        el("party-panel").hidden = true;
+        label("list-status", message(error));
+        el("party-qr").removeAttribute("src");
+        return;
+      }
+      label("list-status", "");
+      el("party-panel").hidden = false;
+      renderParty(value);
+    });
   }
 
   function controls() {
@@ -259,6 +342,22 @@
     label("section-title", text[view]);
     el("search-form").hidden = view !== "search";
     el("refresh").hidden = view !== "queue";
+    el("now-panel").hidden = view === "party";
+    el("speaker-control").hidden = view === "party";
+    el("connection").hidden = view === "party";
+    el("party-panel").hidden = true;
+    el("results").hidden = view === "party";
+    if (view === "party") {
+      listRequest += 1;
+      el("more").hidden = true;
+      label("list-status", text.loading);
+      refreshParty();
+      return;
+    }
+    partyRequest += 1;
+    partyLoading = false;
+    partyState = null;
+    el("party-qr").removeAttribute("src");
     load(0);
   }
 
@@ -288,5 +387,6 @@
   refreshState();
   switchView(view);
   window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);
-  window.setInterval(timeline, 1000);
+  window.setInterval(function () { if (view === "party" && !partyLoading && !document.hidden) refreshParty(); }, 15000);
+  window.setInterval(function () { timeline(); partyTimeline(); }, 1000);
 }());
