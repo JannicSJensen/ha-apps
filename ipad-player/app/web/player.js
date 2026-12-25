@@ -3,7 +3,7 @@
 
   var labels = {
     en: {
-      speaker: "Speaker", now: "Now playing", previous: "Previous", play: "Play", pause: "Pause",
+      speaker: "Speaker", now: "Now playing", previous: "Previous", play: "Play", pause: "Pause", stop: "Stop",
       nextTrack: "Next", volume: "Volume", volumeDown: "Volume down", volumeUp: "Volume up",
       library: "Library", albums: "Albums", playlists: "Playlists", tracks: "Tracks",
       radio: "Radio", search: "Search", queue: "Up next", more: "Load more", refresh: "Refresh queue",
@@ -22,7 +22,7 @@
       partyJoin: "Scan to join the party", partyPaused: "Paused", partyEmpty: "No upcoming songs."
     },
     da: {
-      speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause",
+      speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause", stop: "Stop",
       nextTrack: "Næste", volume: "Lydstyrke", volumeDown: "Skru ned", volumeUp: "Skru op",
       library: "Bibliotek", albums: "Album", playlists: "Playlister", tracks: "Numre",
       radio: "Radio", search: "Søg", queue: "Næste i køen", more: "Indlæs flere", refresh: "Opdater kø",
@@ -52,6 +52,7 @@
   var stateLoading = false;
   var listRequest = 0;
   var pending = false;
+  var editingVolume = false;
   var nextPage = null;
   var partyRequest = 0;
   var partyLoading = false;
@@ -192,7 +193,10 @@
     var buttons = el("results").querySelectorAll("button");
     var i;
     el("previous").disabled = el("next").disabled = el("playback").disabled = disabled;
-    el("volume").disabled = el("volume-down").disabled = el("volume-up").disabled = disabled || state.volume == null;
+    el("stop").disabled = disabled;
+    el("volume").disabled = disabled || state.volume == null;
+    el("volume-down").disabled = el("volume").disabled || state.volume <= 0;
+    el("volume-up").disabled = el("volume").disabled || state.volume >= 100;
     for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled;
   }
 
@@ -217,11 +221,16 @@
     label("title", current && current.title || text.nothing);
     label("artist", current && current.subtitle || "");
     label("playback-label", value.state === "playing" ? text.pause : text.play);
-    el("play-icon").hidden = value.state === "playing";
-    el("pause-icon").hidden = value.state !== "playing";
+    if (value.state === "playing") {
+      el("play-icon").setAttribute("hidden", "");
+      el("pause-icon").removeAttribute("hidden");
+    } else {
+      el("pause-icon").setAttribute("hidden", "");
+      el("play-icon").removeAttribute("hidden");
+    }
     art(el("cover"), current && current.art);
     el("volume-wrap").hidden = value.volume == null;
-    if (value.volume != null && !pending && document.activeElement !== el("volume")) el("volume").value = value.volume;
+    if (value.volume != null && !pending && !editingVolume) el("volume").value = value.volume;
     timeline();
     controls();
   }
@@ -260,6 +269,10 @@
     label("notice", "");
     api("action", { player: player, action: name, uri: uri, volume: volume }, function (error) {
       pending = false;
+      if (name === "volume" && state) {
+        if (!error) state.volume = volume;
+        el("volume").value = state.volume;
+      }
       label("notice", error ? message(error) : name === "add" ? text.queued : name === "play" ? text.starting : "");
       controls();
       refreshState();
@@ -379,6 +392,7 @@
     try { window.localStorage.setItem(speakerKey, preferred); } catch (ignore) {}
     state = null;
     player = "";
+    editingVolume = false;
     label("notice", "");
     if (view === "queue") load(0);
     controls();
@@ -400,11 +414,20 @@
   el("more").onclick = function () { if (nextPage !== null) load(nextPage); };
   el("refresh").onclick = function () { load(0); };
   el("previous").onclick = function () { action("previous"); };
-  el("playback").onclick = function () { action("play_pause"); };
+  el("playback").onclick = function () { if (state) action(state.state === "playing" ? "pause" : "resume"); };
   el("next").onclick = function () { action("next"); };
-  el("volume").onchange = function () { action("volume", null, Number(el("volume").value)); };
-  el("volume-down").onclick = function () { action("volume", null, Math.max(0, Number(el("volume").value) - 5)); };
-  el("volume-up").onclick = function () { action("volume", null, Math.min(100, Number(el("volume").value) + 5)); };
+  el("stop").onclick = function () { action("stop"); };
+  el("volume").oninput = function () { editingVolume = true; };
+  el("volume").onchange = function () {
+    editingVolume = false;
+    action("volume", null, Number(this.value));
+  };
+  el("volume").onblur = function () {
+    editingVolume = false;
+    if (!pending && state && state.volume != null) this.value = state.volume;
+  };
+  el("volume-down").onclick = function () { if (state && state.volume > 0) action("volume", null, Math.max(0, state.volume - 5)); };
+  el("volume-up").onclick = function () { if (state && state.volume != null && state.volume < 100) action("volume", null, Math.min(100, state.volume + 5)); };
   refreshState();
   switchView(view);
   window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);

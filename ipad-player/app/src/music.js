@@ -7,7 +7,9 @@ const types = [...tabs.values()];
 const pageSize = 24;
 const playableUri = /^[a-z0-9_.-]+:\/\/(?:album|playlist|track|radio)\/\S{1,400}$/i;
 const imageId = /^[a-f0-9]{64}$/i;
-const transport = new Set(["play_pause", "previous", "next"]);
+const transport = new Map([
+  ["resume", "play"], ["pause", "pause"], ["stop", "stop"], ["previous", "previous"], ["next", "next"],
+]);
 
 export class RequestError extends Error {
   constructor(status, code) {
@@ -58,6 +60,23 @@ function queueItem(item) {
   };
 }
 
+function playbackOwner(player, available) {
+  const byId = new Map(available.map((entry) => [entry.player_id, entry]));
+  const leader = byId.get(player.synced_to) ?? player;
+  return byId.get(leader.active_group ?? player.active_group) ?? leader;
+}
+
+function playbackState(player, queue) {
+  if (player.playback_state === "playing" || queue?.state === "playing") return "playing";
+  return player.playback_state === "paused" || queue?.state === "paused" ? "paused" : "idle";
+}
+
+function playerArtwork(media) {
+  if (typeof media?.image_url !== "string") return null;
+  // Rebuild the request using the configured server, never the host in the metadata.
+  return media.image_url.match(/\/imageproxy\/([a-f0-9]{64})(?=[?#]|$)/i)?.[1] ?? null;
+}
+
 export function createMusic({ url, token, readOnly = false, fetchImpl = globalThis.fetch }) {
   const base = serverUrl(url);
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
@@ -96,8 +115,11 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   }
 
   async function players() {
-    return list(await call("players/all", { return_unavailable: false }))
-      .filter((player) => player.available && player.enabled !== false && !player.hide_in_ui && !player.private)
+    return list(await call("players/all", { return_unavailable: false }));
+  }
+
+  function selectable(available) {
+    return available.filter((player) => player.available && player.enabled !== false && !player.hide_in_ui && !player.private)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -161,18 +183,24 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
     },
     async state(id) {
       const available = await players();
-      const player = available.find((entry) => entry.player_id === id) ?? available[0];
-      const selection = available.map((entry) => ({ id: entry.player_id, name: entry.name }));
+      const choices = selectable(available);
+      const player = choices.find((entry) => entry.player_id === id) ?? choices[0];
+      const selection = choices.map((entry) => ({ id: entry.player_id, name: entry.name }));
       if (!player) return { players: selection, player: null, readOnly };
       const queue = await call("player_queues/get_active_queue", { player_id: player.player_id });
-      const media = player.current_media;
+      const owner = playbackOwner(player, available);
+      const media = owner.current_media ?? player.current_media;
       const current = queueItem(queue?.current_item) ?? (media?.title ? {
-        title: media.title, subtitle: media.artist || media.album || "", art: null, duration: media.duration || 0,
+        title: media.title, subtitle: media.artist || media.album || "", art: playerArtwork(media), duration: media.duration || 0,
       } : null);
-      const state = queue?.state ?? player.playback_state;
-      const started = queue?.elapsed_time_last_updated ?? player.elapsed_time_last_updated;
+      if (current && !current.art && media?.queue_item_id && media.queue_item_id === queue?.current_item?.queue_item_id) {
+        current.art = playerArtwork(media);
+      }
+      const state = playbackState(owner, queue);
+      const timing = queue?.state === state && queue.current_item ? queue : owner;
+      const started = timing.elapsed_time_last_updated;
       const delta = state === "playing" && started ? Math.max(0, Date.now() / 1000 - started) : 0;
-      const elapsed = Math.max(0, (queue?.elapsed_time ?? player.elapsed_time ?? 0) + delta * (queue?.playback_speed ?? 1));
+      const elapsed = Math.max(0, (timing.elapsed_time ?? 0) + delta * (timing.playback_speed ?? 1));
       return {
         players: selection, player: player.player_id, state, current, elapsed, readOnly,
         volume: Number.isInteger(player.volume_level) && player.supported_features?.includes("volume_set")
@@ -194,7 +222,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
       return { items: [...tabs.keys()].flatMap((key) => cards(result[key] ?? [])) };
     },
     async queue(id) {
-      const player = (await players()).find((entry) => entry.player_id === id);
+      const player = selectable(await players()).find((entry) => entry.player_id === id);
       if (!player) throw new RequestError(409, "playerUnavailable");
       const queue = await call("player_queues/get_active_queue", { player_id: id });
       const offset = (queue?.current_index ?? -1) + 1;
@@ -205,10 +233,15 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
     async act({ player: id, action, uri, volume }) {
       if (readOnly) throw new RequestError(403, "readOnly");
       if (typeof id !== "string" || !id || id.length > 256) throw new RequestError(400, "invalid");
-      const player = (await players()).find((entry) => entry.player_id === id);
+      const available = await players();
+      const player = selectable(available).find((entry) => entry.player_id === id);
       if (!player) throw new RequestError(409, "playerUnavailable");
       if (transport.has(action)) {
-        await call(`players/cmd/${action}`, { player_id: id });
+        await call(`players/cmd/${transport.get(action)}`, { player_id: id });
+      } else if (action === "play_pause") {
+        const queue = await call("player_queues/get_active_queue", { player_id: id });
+        const command = playbackState(playbackOwner(player, available), queue) === "playing" ? "pause" : "play";
+        await call(`players/cmd/${command}`, { player_id: id });
       } else if (action === "volume" && Number.isInteger(volume) && volume >= 0 && volume <= 100 &&
           player.supported_features?.includes("volume_set")) {
         await call("players/cmd/volume_set", { player_id: id, volume_level: volume });
@@ -224,7 +257,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
     },
     async image(id) {
       if (!imageId.test(id)) throw new RequestError(404, "invalid");
-      const response = await upstream(`/imageproxy/${id}?size=400&fmt=jpeg`);
+      const response = await upstream(`/imageproxy/${id}?size=512&fmt=jpeg`);
       const contentType = response.headers.get("content-type")?.split(";")[0];
       const maxBytes = 2 * 1024 * 1024;
       if (!response.ok || !/^image\/(jpeg|png|gif|webp)$/.test(contentType) ||

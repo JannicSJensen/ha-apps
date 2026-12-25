@@ -103,6 +103,7 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
   .details h2 { font-size: 25px; }
   .transport { margin: 12px 0; }
   .transport-button { margin: 0 8px; }
+  .transport-button:not(.primary) { width: 46px; height: 46px; padding: 10px; }
   .item button { padding-left: 8px; padding-right: 8px; font-size: 15px; }
   .party { display: block; }
   .party-playing { margin-right: 0; }

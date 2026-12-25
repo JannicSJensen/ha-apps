@@ -102,10 +102,54 @@ test("only sends allow-listed playback actions with validated targets and media"
   assert.equal((await post({ ...kitchen, action: "add", uri })).status, 200);
   assert.deepEqual(commands.at(-1), ["player_queues/play_media", { queue_id: "queue-kitchen", media: uri, option: "add" }]);
   assert.equal((await post({ ...kitchen, action: "play_pause" })).status, 200);
-  assert.deepEqual(commands.at(-1), ["players/cmd/play_pause", { player_id: "kitchen" }]);
+  assert.deepEqual(commands.at(-1), ["players/cmd/pause", { player_id: "kitchen" }]);
   assert.equal((await post({ ...kitchen, action: "volume", volume: 65 })).status, 200);
   assert.equal((await (await get("/api/state")).json()).volume, 65);
   assert.equal(commands.filter(([name]) => /^players\/cmd\//.test(name)).length, 2);
+});
+
+test("resume, pause, stop, previous and next drive the selected speaker's queue", async (t) => {
+  const { commands, post, get } = await setup(t);
+  for (const [action, command, state, title] of [
+    ["resume", "play", "playing", "After Hours"],
+    ["next", "next", "playing", "City Lights"],
+    ["previous", "previous", "playing", "After Hours"],
+    ["pause", "pause", "paused", "After Hours"],
+    ["resume", "play", "playing", "After Hours"],
+    ["stop", "stop", "idle", "After Hours"],
+  ]) {
+    assert.equal((await post({ player: "kitchen", action })).status, 200);
+    assert.deepEqual(commands.at(-1), [`players/cmd/${command}`, { player_id: "kitchen" }]);
+    const value = await (await get("/api/state?player=kitchen")).json();
+    assert.equal(value.state, state);
+    assert.equal(value.current.title, title);
+  }
+  assert.equal((await (await get("/api/state?player=living-room")).json()).state, "idle");
+});
+
+test("uses the group owner's playing state when the queue is stale, with same-track artwork fallback", async () => {
+  const commands = [];
+  const queue = { state: "idle", current_item: { name: "Track", queue_item_id: "item" } };
+  const owner = { player_id: "group", name: "Group", available: true, playback_state: "playing",
+    elapsed_time: 12, current_media: { title: "Track", queue_item_id: "item",
+      image_url: `http://stream-host/imageproxy/${demoArt}?size=256` } };
+  const music = createMusic({ url: "http://music.example", token: demoToken, async fetchImpl(url, options) {
+    const { command } = JSON.parse(options.body);
+    commands.push(command);
+    if (command === "players/all") return Response.json([
+      { player_id: "speaker", name: "Speaker", available: true, active_group: "group", playback_state: "idle" }, owner,
+    ]);
+    if (command === "player_queues/get_active_queue") return Response.json(queue);
+    return Response.json(null);
+  } });
+  const value = await music.state("speaker");
+  assert.equal(value.state, "playing");
+  assert.equal(value.elapsed, 12);
+  assert.equal(value.current.art, demoArt);
+  await music.act({ player: "speaker", action: "play_pause" });
+  assert.equal(commands.at(-1), "players/cmd/pause");
+  owner.current_media.queue_item_id = "different";
+  assert.equal((await music.state("speaker")).current.art, null);
 });
 
 test("enforces read-only mode without calling upstream for writes", async (t) => {

@@ -36,7 +36,7 @@ export function demoAssistant(record = () => {}, party = {}) {
 
   return createServer(async (req, res) => {
     if (req.headers.authorization !== `Bearer ${demoToken}`) return send(res, 401, { details: "Wrong demo token" });
-    if (req.url === `/imageproxy/${demoArt}?size=400&fmt=jpeg`) {
+    if (req.url === `/imageproxy/${demoArt}?size=512&fmt=jpeg`) {
       return res.writeHead(200, { "Content-Type": "image/png" }).end(image);
     }
     if (req.method !== "POST" || req.url !== "/api") return send(res, 404, {});
@@ -76,6 +76,9 @@ export function demoAssistant(record = () => {}, party = {}) {
     }
     if (command.startsWith("players/cmd/") && selected) {
       if (command === "players/cmd/play_pause") selected.state = selected.state === "playing" ? "paused" : "playing";
+      if (command === "players/cmd/play") selected.state = "playing";
+      if (command === "players/cmd/pause") selected.state = "paused";
+      if (command === "players/cmd/stop") selected.state = "idle";
       if (command === "players/cmd/previous") selected.index = Math.max(0, selected.index - 1);
       if (command === "players/cmd/next") selected.index = Math.min(selected.entries.length - 1, selected.index + 1);
       if (command === "players/cmd/volume_set") players.find((player) => player.player_id === id).volume_level = args.volume_level;

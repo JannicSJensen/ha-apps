@@ -29,6 +29,8 @@ async function loadPlayer({ readOnly = false } = {}) {
   const actions = [];
   const requests = [];
   let volume = 35;
+  let playback = "paused";
+  const intervals = [];
   const current = { title: "After Hours", subtitle: "The Night Signals", duration: 198, art: null };
   const document = {
     documentElement: {}, hidden: false, activeElement: null,
@@ -43,11 +45,14 @@ async function loadPlayer({ readOnly = false } = {}) {
       requests.push(this.url);
       let response = {};
       if (this.url.startsWith("./api/state")) {
-        response = { player: "kitchen", players: [{ id: "kitchen", name: "Kitchen" }], state: "paused", current, elapsed: 42, volume, readOnly };
+        response = { player: "kitchen", players: [{ id: "kitchen", name: "Kitchen" }], state: playback, current, elapsed: 42, volume, readOnly };
       } else if (this.url === "./api/action") {
         const action = JSON.parse(body);
         actions.push(action);
         if (action.action === "volume") volume = action.volume;
+        if (action.action === "resume") playback = "playing";
+        if (action.action === "pause") playback = "paused";
+        if (action.action === "stop") playback = "idle";
         response = { ok: true };
       } else if (this.url.startsWith("./api/library")) {
         response = { items: [], next: null };
@@ -62,9 +67,10 @@ async function loadPlayer({ readOnly = false } = {}) {
   const source = await readFile(new URL("../web/player.js", import.meta.url), "utf8");
   runInNewContext(source, {
     document, navigator: { language: "en" }, XMLHttpRequest: XHR,
-    window: { localStorage: { getItem: () => "", setItem: () => {} }, setInterval: () => {} },
+    window: { localStorage: { getItem: () => "", setItem: () => {} }, setInterval: (callback) => intervals.push(callback) },
   });
-  return { element, screens, views, requests, actions };
+  return { element, screens, views, requests, actions, document,
+    poll: () => intervals[0](), setVolume: (value) => { volume = value; } };
 }
 
 test("starts in now playing, switches views, and adjusts volume without losing Party", async () => {
@@ -95,4 +101,39 @@ test("volume buttons remain disabled in read-only mode", async () => {
   assert.equal(ui.element("volume-down").disabled, true);
   ui.element("volume-up").onclick();
   assert.equal(ui.actions.length, 0);
+});
+
+test("the visible SVG and action switch between play and pause, with independent stop", async () => {
+  const { element, actions } = await loadPlayer();
+  element("playback").onclick();
+  assert.equal(element("playback-label").textContent, "Pause");
+  assert.equal(element("play-icon").getAttribute("hidden"), "");
+  assert.equal(element("pause-icon").getAttribute("hidden"), null);
+  element("playback").onclick();
+  assert.equal(element("playback-label").textContent, "Play");
+  assert.equal(element("pause-icon").getAttribute("hidden"), "");
+  assert.equal(element("play-icon").getAttribute("hidden"), null);
+  element("playback").onclick();
+  element("stop").onclick();
+  assert.equal(element("playback-label").textContent, "Play");
+  assert.deepEqual(actions.map(({ action }) => action), ["resume", "pause", "resume", "stop"]);
+});
+
+test("volume polling respects a slider drag but updates a focused slider after it ends", async () => {
+  const { document, element, poll, setVolume, actions } = await loadPlayer();
+  const slider = element("volume");
+  document.activeElement = slider;
+  slider.value = "61";
+  slider.oninput();
+  setVolume(78);
+  poll();
+  assert.equal(slider.value, "61");
+  slider.onchange();
+  assert.equal(actions.at(-1).volume, 61);
+  setVolume(99);
+  poll();
+  assert.equal(slider.value, 99);
+  element("volume-up").onclick();
+  assert.equal(actions.at(-1).volume, 100);
+  assert.equal(element("volume-up").disabled, true);
 });

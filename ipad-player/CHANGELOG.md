@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Fix album artwork requests against Music Assistant and keep the play/pause icon in sync.
+- Use explicit playback commands, add a dedicated Stop button, and fix volume updates while the slider has focus.
+
 ## 0.3.0
 
 - Redesign the player around large artwork, centered controls, and a dedicated library view.
