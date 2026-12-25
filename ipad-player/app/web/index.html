@@ -13,8 +13,12 @@
 </head>
 <body>
   <header class="top">
-    <div><p class="eyebrow">MUSIC ASSISTANT</p><h1>iPad Player</h1></div>
-    <label class="output" id="speaker-control"><span data-label="speaker">Speaker</span> <select id="speaker" disabled></select></label>
+    <h1>iPad Player</h1>
+    <nav class="screen-nav" aria-label="Views">
+      <button type="button" data-screen="now" data-label="now" aria-pressed="true">Now playing</button>
+      <button type="button" data-screen="library" data-label="library" aria-pressed="false">Library</button>
+      <button type="button" data-screen="party" data-label="party" aria-pressed="false">Party</button>
+    </nav>
   </header>
   <p id="connection" role="status"></p>
   <main>
@@ -29,17 +33,36 @@
           <div class="times" id="times" hidden><span id="elapsed"></span><span id="duration"></span></div>
         </div>
         <div class="transport">
-          <button type="button" id="previous" data-label="previous" disabled>Previous</button>
-          <button type="button" id="playback" class="accent" data-label="play" disabled>Play</button>
-          <button type="button" id="next" data-label="nextTrack" disabled>Next</button>
+          <button type="button" id="previous" class="transport-button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zm13 1v12L9 12z"/></svg>
+            <span class="sr-only" data-label="previous">Previous</span>
+          </button>
+          <button type="button" id="playback" class="transport-button primary" disabled>
+            <svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+            <svg id="pause-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            <span class="sr-only" id="playback-label">Play</span>
+          </button>
+          <button type="button" id="next" class="transport-button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 6l10 6-10 6z"/></svg>
+            <span class="sr-only" data-label="nextTrack">Next</span>
+          </button>
         </div>
-        <label id="volume-wrap" class="volume" hidden><span data-label="volume">Volume</span>
+        <div class="speaker-row">
+          <span class="speaker-dot" aria-hidden="true"></span>
+          <label class="output" id="speaker-control"><span data-label="speaker">Speaker</span>
+            <select id="speaker" disabled></select>
+          </label>
+        </div>
+        <div id="volume-wrap" class="volume" hidden>
+          <button type="button" id="volume-down" class="volume-button" disabled><span aria-hidden="true">−</span><span class="sr-only" data-label="volumeDown">Volume down</span></button>
+          <label for="volume" class="sr-only" data-label="volume">Volume</label>
           <input id="volume" type="range" min="0" max="100" value="0">
-        </label>
+          <button type="button" id="volume-up" class="volume-button" disabled><span aria-hidden="true">+</span><span class="sr-only" data-label="volumeUp">Volume up</span></button>
+        </div>
         <p id="notice" role="status"></p>
       </div>
     </section>
-    <section class="collection" aria-labelledby="section-title">
+    <section class="collection" id="collection" aria-labelledby="section-title" hidden>
       <nav id="views" aria-label="Music">
         <button type="button" data-view="albums" data-label="albums" aria-pressed="true">Albums</button>
         <button type="button" data-view="playlists" data-label="playlists" aria-pressed="false">Playlists</button>
@@ -47,7 +70,6 @@
         <button type="button" data-view="radio" data-label="radio" aria-pressed="false">Radio</button>
         <button type="button" data-view="search" data-label="search" aria-pressed="false">Search</button>
         <button type="button" data-view="queue" data-label="queue" aria-pressed="false">Up next</button>
-        <button type="button" data-view="party" data-label="party" aria-pressed="false">Party</button>
       </nav>
       <h2 id="section-title" class="section-title"></h2>
       <section id="party-panel" class="party" aria-labelledby="section-title" hidden>

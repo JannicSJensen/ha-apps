@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <defs>
+    <linearGradient id="sky" x2="0.8" y2="1"><stop stop-color="#243b5a"/><stop offset="1" stop-color="#ba6553"/></linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#395978"/><stop offset="1" stop-color="#172638"/></linearGradient>
+  </defs>
+  <rect width="500" height="500" fill="url(#sky)"/>
+  <circle cx="250" cy="210" r="115" fill="#edb981" opacity=".8"/>
+  <path d="M0 315 Q115 270 250 315 T500 315 V500 H0Z" fill="url(#sea)"/>
+  <path d="M0 358 Q125 315 250 358 T500 358 M0 400 Q125 360 250 400 T500 400 M0 445 Q125 410 250 445 T500 445" fill="none" stroke="#d7a694" stroke-width="3" opacity=".35"/>
+  <text x="250" y="85" fill="#fff" font-family="sans-serif" font-size="24" letter-spacing="8" text-anchor="middle">NIGHT SIGNALS</text>
+  <text x="250" y="460" fill="#fff" font-family="sans-serif" font-size="18" letter-spacing="6" text-anchor="middle">AFTER HOURS</text>
+</svg>

@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 
 export const demoToken = "demo-only";
 export const demoArt = "a".repeat(64);
-const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==", "base64");
+const image = readFileSync(new URL("./demo-cover.png", import.meta.url));
 
 function item(type, number, name) {
   return {
@@ -25,6 +26,7 @@ export function demoAssistant(record = () => {}, party = {}) {
     radio: [item("radio", 1, "Midnight FM")],
   };
   catalog.albums[0].metadata = { images: [{ path: "https://example.invalid/cover", proxy_id: demoArt }] };
+  catalog.tracks[0].metadata = catalog.albums[0].metadata;
   const queues = new Map([
     ["kitchen", { entries: [...catalog.tracks], index: 0, state: "paused" }],
     ["living-room", { entries: [], index: null, state: "idle" }],

@@ -1,5 +1,5 @@
 name: iPad Player
-version: "0.2.0"
+version: "0.3.0"
 slug: ipad_player
 url: https://github.com/JannicSJensen/ha-apps/tree/main/ipad-player
 description: Music Assistant remote for older iPads

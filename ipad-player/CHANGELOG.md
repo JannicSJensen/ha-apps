@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Redesign the player around large artwork, centered controls, and a dedicated library view.
+- Add volume up and down buttons alongside the volume slider.
+
 ## 0.2.0
 
 - Add a Party view with the Music Assistant Party plugin's current track, upcoming queue and guest join QR code.

@@ -4,7 +4,8 @@
   var labels = {
     en: {
       speaker: "Speaker", now: "Now playing", previous: "Previous", play: "Play", pause: "Pause",
-      nextTrack: "Next", volume: "Volume", albums: "Albums", playlists: "Playlists", tracks: "Tracks",
+      nextTrack: "Next", volume: "Volume", volumeDown: "Volume down", volumeUp: "Volume up",
+      library: "Library", albums: "Albums", playlists: "Playlists", tracks: "Tracks",
       radio: "Radio", search: "Search", queue: "Up next", more: "Load more", refresh: "Refresh queue",
       add: "Queue", nothing: "Nothing playing", noSpeakers: "No speakers available",
       setup: "Set the Music Assistant URL and token in the app configuration, then restart.",
@@ -22,7 +23,8 @@
     },
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause",
-      nextTrack: "Næste", volume: "Lydstyrke", albums: "Album", playlists: "Playlister", tracks: "Numre",
+      nextTrack: "Næste", volume: "Lydstyrke", volumeDown: "Skru ned", volumeUp: "Skru op",
+      library: "Bibliotek", albums: "Album", playlists: "Playlister", tracks: "Numre",
       radio: "Radio", search: "Søg", queue: "Næste i køen", more: "Indlæs flere", refresh: "Opdater kø",
       add: "Sæt i kø", nothing: "Intet afspilles", noSpeakers: "Ingen højttalere tilgængelige",
       setup: "Angiv Music Assistant-adressen og tokenet i appens konfiguration, og genstart.",
@@ -41,7 +43,7 @@
   };
   var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
   var text = labels[language];
-  var view = "albums";
+  var view = "now";
   var preferred = "";
   var player = "";
   var state;
@@ -56,6 +58,7 @@
   var partyState = null;
   var partyAt = 0;
   var nav = document.querySelectorAll("[data-view]");
+  var screens = document.querySelectorAll("[data-screen]");
   var localized = document.querySelectorAll("[data-label]");
   var speakerKey = "ipad-player-speaker";
   var speakerOptions = "";
@@ -189,7 +192,7 @@
     var buttons = el("results").querySelectorAll("button");
     var i;
     el("previous").disabled = el("next").disabled = el("playback").disabled = disabled;
-    el("volume").disabled = disabled;
+    el("volume").disabled = el("volume-down").disabled = el("volume-up").disabled = disabled || state.volume == null;
     for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled;
   }
 
@@ -213,7 +216,9 @@
     chooser.value = player;
     label("title", current && current.title || text.nothing);
     label("artist", current && current.subtitle || "");
-    label("playback", value.state === "playing" ? text.pause : text.play);
+    label("playback-label", value.state === "playing" ? text.pause : text.play);
+    el("play-icon").hidden = value.state === "playing";
+    el("pause-icon").hidden = value.state !== "playing";
     art(el("cover"), current && current.art);
     el("volume-wrap").hidden = value.volume == null;
     if (value.volume != null && !pending && document.activeElement !== el("volume")) el("volume").value = value.volume;
@@ -337,13 +342,17 @@
 
   function switchView(selected) {
     var i;
+    var screen;
     view = selected;
+    screen = view === "now" ? "now" : view === "party" ? "party" : "library";
     for (i = 0; i < nav.length; i += 1) nav[i].setAttribute("aria-pressed", String(nav[i].getAttribute("data-view") === view));
-    label("section-title", text[view]);
+    for (i = 0; i < screens.length; i += 1) screens[i].setAttribute("aria-pressed", String(screens[i].getAttribute("data-screen") === screen));
+    label("section-title", text[view] || "");
+    el("collection").hidden = view === "now";
+    el("views").hidden = view === "party";
     el("search-form").hidden = view !== "search";
     el("refresh").hidden = view !== "queue";
-    el("now-panel").hidden = view === "party";
-    el("speaker-control").hidden = view === "party";
+    el("now-panel").hidden = view !== "now";
     el("connection").hidden = view === "party";
     el("party-panel").hidden = true;
     el("results").hidden = view === "party";
@@ -358,6 +367,10 @@
     partyLoading = false;
     partyState = null;
     el("party-qr").removeAttribute("src");
+    if (view === "now") {
+      listRequest += 1;
+      return;
+    }
     load(0);
   }
 
@@ -374,6 +387,12 @@
   for (index = 0; index < nav.length; index += 1) {
     nav[index].onclick = function () { switchView(this.getAttribute("data-view")); };
   }
+  for (index = 0; index < screens.length; index += 1) {
+    screens[index].onclick = function () {
+      var selected = this.getAttribute("data-screen");
+      switchView(selected === "library" ? "albums" : selected);
+    };
+  }
   el("search-form").onsubmit = function (event) {
     event.preventDefault();
     load(0);
@@ -384,6 +403,8 @@
   el("playback").onclick = function () { action("play_pause"); };
   el("next").onclick = function () { action("next"); };
   el("volume").onchange = function () { action("volume", null, Number(el("volume").value)); };
+  el("volume-down").onclick = function () { action("volume", null, Math.max(0, Number(el("volume").value) - 5)); };
+  el("volume-up").onclick = function () { action("volume", null, Math.min(100, Number(el("volume").value) + 5)); };
   refreshState();
   switchView(view);
   window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);

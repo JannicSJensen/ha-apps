@@ -6,6 +6,9 @@ framework-free Safari UI using ES5 and XHR. The compatibility target is
 Safari on iOS 12.5.8. Music plays on a selected **Music Assistant speaker**,
 not on the iPad itself.
 
+The Now playing layout is inspired by
+[this iPad music player](https://github.com/caydin21/iPad-1st-gen-picture-frame-and-music-player-over-Home-Assistant).
+
 ## Install and configure
 
 1. Add the [Home Assistant Apps repository](../README.md) to the app store.
@@ -19,8 +22,8 @@ not on the iPad itself.
    ingress link. Set `music_assistant_token` to the token and start or restart
    the app. The server uses the [Music Assistant HTTP API](https://www.music-assistant.io/api/);
    the first release targets the 2.11 API and artwork format.
-4. Select **Open Web UI** in Home Assistant, then choose your speaker. Browse
-   your library or use Search. **Play** plays the selection now;
+4. Select **Open Web UI** in Home Assistant, then choose your speaker on the
+   Now playing screen. Open **Library** to browse or search. **Play** plays the selection now;
    **Queue** adds it to the queue. **Up next** shows the next 30 items.
 
 The app is **ingress-only by default**. If your iPad cannot load the Home
