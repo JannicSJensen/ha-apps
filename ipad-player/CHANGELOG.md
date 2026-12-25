@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+- Fix Radio library loading by using the Music Assistant radios endpoint, restoring station playback and queueing.
+
 ## 0.5.2
 
 - Keep Now playing, Library and Party in the same top navigation across all views.

@@ -239,7 +239,8 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
       if (!tabs.has(tab) || !Number.isInteger(offset) || offset < 0 || offset > 100000) {
         throw new RequestError(400, "invalid");
       }
-      const items = list(await call(`music/${tab}/library_items`, { limit: pageSize, offset }));
+      const endpoint = tab === "radio" ? "radios" : tab;
+      const items = list(await call(`music/${endpoint}/library_items`, { limit: pageSize, offset }));
       return { items: cards(items), next: items.length === pageSize && offset + pageSize <= 100000 ? offset + pageSize : null };
     },
     async search(query) {

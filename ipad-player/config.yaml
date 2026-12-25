@@ -1,5 +1,5 @@
 name: Jukebox
-version: "0.5.2"
+version: "0.5.3"
 slug: ipad_player
 url: https://github.com/JannicSJensen/ha-apps/tree/main/ipad-player
 description: Music Assistant remote for older iPads

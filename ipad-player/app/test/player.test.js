@@ -92,6 +92,30 @@ test("pages the library, searches, and serves only Music Assistant proxy artwork
   assert.equal((await get("/api/art/https:%2F%2Fexample.invalid")).status, 404);
 });
 
+test("loads radio pages from Music Assistant's radios API and plays or queues returned stations", async (t) => {
+  const { commands, get, post } = await setup(t);
+  const firstResponse = await get("/api/library?tab=radio");
+  assert.equal(firstResponse.status, 200);
+  const first = await firstResponse.json();
+  assert.equal(first.items.length, 24);
+  assert.equal(first.next, 24);
+  assert.deepEqual(commands.at(-1), ["music/radios/library_items", { limit: 24, offset: 0 }]);
+  const uri = first.items[0].uri;
+  assert.equal(uri, "radio_browser://radio/example-station");
+  const second = await (await get("/api/library?tab=radio&offset=24")).json();
+  assert.equal(second.items.length, 1);
+  assert.equal(second.next, null);
+  assert.deepEqual(commands.at(-1), ["music/radios/library_items", { limit: 24, offset: 24 }]);
+  assert.equal((await post({ player: "kitchen", action: "play", uri: "radio_browser://radio/unknown" })).status, 400);
+  for (const [action, option] of [["play", "play"], ["add", "add"]]) {
+    assert.equal((await post({ player: "kitchen", action, uri })).status, 200);
+    assert.deepEqual(commands.at(-1), ["player_queues/play_media", { queue_id: "queue-kitchen", media: uri, option }]);
+  }
+  const state = await (await get("/api/state?player=kitchen")).json();
+  assert.equal(state.state, "playing");
+  assert.equal(state.current.title, "Midnight FM");
+});
+
 test("only sends allow-listed playback actions with validated targets and media", async (t) => {
   const { commands, post, get } = await setup(t);
   const kitchen = { player: "kitchen" };

@@ -23,8 +23,10 @@ export function demoAssistant(record = () => {}, party = {}) {
     albums: Array.from({ length: 25 }, (_, index) => item("album", index + 1, index ? `Night Sessions ${index + 1}` : "Night Sessions")),
     playlists: [item("playlist", 1, "Evening Favorites")],
     tracks: [item("track", 1, "After Hours"), item("track", 2, "City Lights"), item("track", 3, "Moonrise")],
-    radio: [item("radio", 1, "Midnight FM")],
+    radio: Array.from({ length: 25 }, (_, index) =>
+      item("radio", index + 1, index ? `Station ${index + 1}` : "Midnight FM")),
   };
+  catalog.radio[0].uri = "radio_browser://radio/example-station";
   catalog.albums[0].metadata = { images: [{ path: "https://example.invalid/cover", proxy_id: demoArt }] };
   catalog.tracks[0].metadata = catalog.albums[0].metadata;
   for (const track of catalog.tracks) track.album = { name: "Night Sessions" };
@@ -101,8 +103,9 @@ export function demoAssistant(record = () => {}, party = {}) {
       return send(res, 200, null);
     }
     const tab = command.split("/")[1];
-    if (command === `music/${tab}/library_items` && catalog[tab]) {
-      return send(res, 200, catalog[tab].slice(args.offset, args.offset + args.limit));
+    const libraryTab = tab === "radios" ? "radio" : tab;
+    if (command === `music/${tab}/library_items` && tab !== "radio" && catalog[libraryTab]) {
+      return send(res, 200, catalog[libraryTab].slice(args.offset, args.offset + args.limit));
     }
     if (command === "music/search") {
       const query = args.search_query.toLowerCase();
