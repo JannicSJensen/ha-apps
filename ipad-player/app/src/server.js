@@ -8,6 +8,7 @@ const files = new Map([
   ["/player.css", ["player.css", "text/css"]],
   ["/player.js", ["player.js", "application/javascript"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
+  ["/vinyl.svg", ["vinyl.svg", "image/svg+xml"]],
   ["/touch-icon.png", ["touch-icon.png", "image/png"]],
 ]);
 

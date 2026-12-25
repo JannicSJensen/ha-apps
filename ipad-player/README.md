@@ -6,8 +6,10 @@ framework-free Safari UI using ES5 and XHR. The compatibility target is
 Safari on iOS 12.5.8. Music plays on a selected **Music Assistant speaker**,
 not on the iPad itself.
 
-The Now playing layout is inspired by
-[this iPad music player](https://github.com/caydin21/iPad-1st-gen-picture-frame-and-music-player-over-Home-Assistant).
+The Now playing screen uses a red turntable with a grooved vinyl record and
+tonearm. Album artwork appears on the record label, with a colorful fallback
+when no artwork is available. The record spins only while playing and the
+screen is visible; reduced-motion preferences disable spinning.
 
 ## Install and configure
 
@@ -25,6 +27,12 @@ The Now playing layout is inspired by
 4. Select **Open Web UI** in Home Assistant, then choose your speaker on the
    Now playing screen. Open **Library** to browse or search. **Play** plays the selection now;
    **Queue** adds it to the queue. **Up next** shows the next 30 items.
+
+The main controls include previous, play/pause, next, shuffle and repeat.
+Repeat cycles through **off → all → one → off**. Shuffle and repeat follow
+the selected speaker's active Music Assistant queue and are disabled for
+dynamic queues. **Stop** remains available beside **Party** and **Library**.
+The volume slider and minus/plus buttons control the selected speaker.
 
 The app is **ingress-only by default**. If your iPad cannot load the Home
 Assistant frontend, optionally enable the `8110/tcp` host mapping under

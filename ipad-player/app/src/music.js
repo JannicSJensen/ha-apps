@@ -54,7 +54,8 @@ function queueItem(item) {
   if (!item) return null;
   return {
     title: item.name || item.media_item?.name || "",
-    subtitle: item.media_item?.artists?.map(({ name }) => name).filter(Boolean).join(", ") || "",
+    subtitle: [item.media_item?.artists?.map(({ name }) => name).filter(Boolean).join(", "),
+      item.media_item?.album?.name].filter(Boolean).join(" · "),
     art: artwork(item.media_item, item.image),
     duration: Math.max(0, Number(item.duration) || 0),
   };
@@ -191,7 +192,8 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
       const owner = playbackOwner(player, available);
       const media = owner.current_media ?? player.current_media;
       const current = queueItem(queue?.current_item) ?? (media?.title ? {
-        title: media.title, subtitle: media.artist || media.album || "", art: playerArtwork(media), duration: media.duration || 0,
+        title: media.title, subtitle: [media.artist, media.album].filter(Boolean).join(" · "),
+        art: playerArtwork(media), duration: media.duration || 0,
       } : null);
       if (current && !current.art && media?.queue_item_id && media.queue_item_id === queue?.current_item?.queue_item_id) {
         current.art = playerArtwork(media);
@@ -203,6 +205,9 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
       const elapsed = Math.max(0, (timing.elapsed_time ?? 0) + delta * (timing.playback_speed ?? 1));
       return {
         players: selection, player: player.player_id, state, current, elapsed, readOnly,
+        shuffle: typeof queue?.shuffle_enabled === "boolean" ? queue.shuffle_enabled : null,
+        repeat: ["off", "all", "one"].includes(queue?.repeat_mode) ? queue.repeat_mode : null,
+        queueLocked: Boolean(queue?.is_dynamic),
         volume: Number.isInteger(player.volume_level) && player.supported_features?.includes("volume_set")
           ? player.volume_level : null,
       };
@@ -242,6 +247,18 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
         const queue = await call("player_queues/get_active_queue", { player_id: id });
         const command = playbackState(playbackOwner(player, available), queue) === "playing" ? "pause" : "play";
         await call(`players/cmd/${command}`, { player_id: id });
+      } else if (action === "shuffle" || action === "repeat") {
+        const queue = await call("player_queues/get_active_queue", { player_id: id });
+        if (!queue?.queue_id) throw new RequestError(409, "invalid");
+        if (queue.is_dynamic) throw new RequestError(409, "queueLocked");
+        if (action === "shuffle" && typeof queue.shuffle_enabled === "boolean") {
+          await call("player_queues/shuffle", { queue_id: queue.queue_id, shuffle_enabled: !queue.shuffle_enabled });
+        } else if (action === "repeat" && ["off", "all", "one"].includes(queue.repeat_mode)) {
+          const next = { off: "all", all: "one", one: "off" };
+          await call("player_queues/repeat", { queue_id: queue.queue_id, repeat_mode: next[queue.repeat_mode] });
+        } else {
+          throw new RequestError(400, "invalid");
+        }
       } else if (action === "volume" && Number.isInteger(volume) && volume >= 0 && volume <= 100 &&
           player.supported_features?.includes("volume_set")) {
         await call("players/cmd/volume_set", { player_id: id, volume_level: volume });

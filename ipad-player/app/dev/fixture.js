@@ -27,9 +27,10 @@ export function demoAssistant(record = () => {}, party = {}) {
   };
   catalog.albums[0].metadata = { images: [{ path: "https://example.invalid/cover", proxy_id: demoArt }] };
   catalog.tracks[0].metadata = catalog.albums[0].metadata;
+  for (const track of catalog.tracks) track.album = { name: "Night Sessions" };
   const queues = new Map([
-    ["kitchen", { entries: [...catalog.tracks], index: 0, state: "paused" }],
-    ["living-room", { entries: [], index: null, state: "idle" }],
+    ["kitchen", { entries: [...catalog.tracks], index: 0, state: "paused", shuffle: false, repeat: "off" }],
+    ["living-room", { entries: [], index: null, state: "idle", shuffle: false, repeat: "off" }],
   ]);
   const toQueueItem = (media) => media ? { name: media.name, media_item: media, duration: 198 } : null;
   const send = (res, status, data) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
@@ -57,10 +58,19 @@ export function demoAssistant(record = () => {}, party = {}) {
         queue_id: `queue-${id}`, state: selected.state, items: selected.entries.length,
         display_name: players.find((player) => player.player_id === id)?.name,
         current_index: selected.index, current_item: toQueueItem(selected.entries[selected.index]), elapsed_time: 42,
+        shuffle_enabled: selected.shuffle, repeat_mode: selected.repeat,
       });
     }
     if (command === "player_queues/items" && selected) {
       return send(res, 200, selected.entries.slice(args.offset, args.offset + args.limit).map(toQueueItem));
+    }
+    if (command === "player_queues/shuffle" && selected) {
+      selected.shuffle = args.shuffle_enabled;
+      return send(res, 200, null);
+    }
+    if (command === "player_queues/repeat" && selected) {
+      selected.repeat = args.repeat_mode;
+      return send(res, 200, null);
     }
     if (command === "player_queues/play_media" && selected) {
       const media = Object.values(catalog).flat().find((entry) => entry.uri === args.media);

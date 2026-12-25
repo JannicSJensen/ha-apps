@@ -5,6 +5,8 @@
     en: {
       speaker: "Speaker", now: "Now playing", previous: "Previous", play: "Play", pause: "Pause", stop: "Stop",
       nextTrack: "Next", volume: "Volume", volumeDown: "Volume down", volumeUp: "Volume up",
+      shuffle: "Shuffle", repeatOff: "Repeat off", repeatAll: "Repeat all", repeatOne: "Repeat one",
+      playingOn: "Playing on", pausedOn: "Paused on", queueLocked: "Shuffle and repeat are fixed for a dynamic queue.",
       library: "Library", albums: "Albums", playlists: "Playlists", tracks: "Tracks",
       radio: "Radio", search: "Search", queue: "Up next", more: "Load more", refresh: "Refresh queue",
       add: "Queue", nothing: "Nothing playing", noSpeakers: "No speakers available",
@@ -24,6 +26,8 @@
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause", stop: "Stop",
       nextTrack: "Næste", volume: "Lydstyrke", volumeDown: "Skru ned", volumeUp: "Skru op",
+      shuffle: "Bland", repeatOff: "Gentagelse fra", repeatAll: "Gentag alle", repeatOne: "Gentag ét",
+      playingOn: "Afspiller på", pausedOn: "På pause på", queueLocked: "Blanding og gentagelse er låst for en dynamisk kø.",
       library: "Bibliotek", albums: "Album", playlists: "Playlister", tracks: "Numre",
       radio: "Radio", search: "Søg", queue: "Næste i køen", more: "Indlæs flere", refresh: "Opdater kø",
       add: "Sæt i kø", nothing: "Intet afspilles", noSpeakers: "Ingen højttalere tilgængelige",
@@ -102,6 +106,17 @@
   function clock(seconds) {
     var s = Math.max(0, Math.floor(seconds || 0));
     return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+  }
+
+  function turntable() {
+    var playing = Boolean(state && state.state === "playing");
+    el("now-panel").setAttribute("data-playing", String(playing));
+    el("record").setAttribute("data-spinning", String(playing && view === "now" && !document.hidden));
+  }
+
+  function volumeFill() {
+    var value = Math.max(0, Math.min(100, Number(el("volume").value) || 0));
+    el("volume").style.background = "linear-gradient(to right, #a52222 " + value + "%, #393e40 " + value + "%)";
   }
 
   function timeline() {
@@ -194,6 +209,8 @@
     var i;
     el("previous").disabled = el("next").disabled = el("playback").disabled = disabled;
     el("stop").disabled = disabled;
+    el("shuffle").disabled = disabled || state.shuffle == null || state.queueLocked;
+    el("repeat").disabled = disabled || state.repeat == null || state.queueLocked;
     el("volume").disabled = disabled || state.volume == null;
     el("volume-down").disabled = el("volume").disabled || state.volume <= 0;
     el("volume-up").disabled = el("volume").disabled || state.volume >= 100;
@@ -220,6 +237,12 @@
     chooser.value = player;
     label("title", current && current.title || text.nothing);
     label("artist", current && current.subtitle || "");
+    label("output-status", value.state === "playing" ? text.playingOn : value.state === "paused" ? text.pausedOn : text.speaker);
+    chooser.setAttribute("aria-label", text.speaker);
+    el("shuffle").setAttribute("aria-pressed", String(value.shuffle === true));
+    el("repeat").setAttribute("aria-pressed", String(value.repeat === "all" || value.repeat === "one"));
+    label("repeat-label", value.repeat === "all" ? text.repeatAll : value.repeat === "one" ? text.repeatOne : text.repeatOff);
+    el("repeat-one").hidden = value.repeat !== "one";
     label("playback-label", value.state === "playing" ? text.pause : text.play);
     if (value.state === "playing") {
       el("play-icon").setAttribute("hidden", "");
@@ -231,6 +254,8 @@
     art(el("cover"), current && current.art);
     el("volume-wrap").hidden = value.volume == null;
     if (value.volume != null && !pending && !editingVolume) el("volume").value = value.volume;
+    volumeFill();
+    turntable();
     timeline();
     controls();
   }
@@ -247,6 +272,7 @@
         player = "";
         label("connection", message(error));
         el("speaker").disabled = true;
+        turntable();
         controls();
         return;
       }
@@ -272,6 +298,7 @@
       if (name === "volume" && state) {
         if (!error) state.volume = volume;
         el("volume").value = state.volume;
+        volumeFill();
       }
       label("notice", error ? message(error) : name === "add" ? text.queued : name === "play" ? text.starting : "");
       controls();
@@ -366,6 +393,8 @@
     el("search-form").hidden = view !== "search";
     el("refresh").hidden = view !== "queue";
     el("now-panel").hidden = view !== "now";
+    el("app-header").hidden = view === "now";
+    turntable();
     el("connection").hidden = view === "party";
     el("party-panel").hidden = true;
     el("results").hidden = view === "party";
@@ -393,6 +422,7 @@
     state = null;
     player = "";
     editingVolume = false;
+    turntable();
     label("notice", "");
     if (view === "queue") load(0);
     controls();
@@ -417,7 +447,9 @@
   el("playback").onclick = function () { if (state) action(state.state === "playing" ? "pause" : "resume"); };
   el("next").onclick = function () { action("next"); };
   el("stop").onclick = function () { action("stop"); };
-  el("volume").oninput = function () { editingVolume = true; };
+  el("shuffle").onclick = function () { action("shuffle"); };
+  el("repeat").onclick = function () { action("repeat"); };
+  el("volume").oninput = function () { editingVolume = true; volumeFill(); };
   el("volume").onchange = function () {
     editingVolume = false;
     action("volume", null, Number(this.value));
@@ -425,9 +457,11 @@
   el("volume").onblur = function () {
     editingVolume = false;
     if (!pending && state && state.volume != null) this.value = state.volume;
+    volumeFill();
   };
   el("volume-down").onclick = function () { if (state && state.volume > 0) action("volume", null, Math.max(0, state.volume - 5)); };
   el("volume-up").onclick = function () { if (state && state.volume != null && state.volume < 100) action("volume", null, Math.min(100, state.volume + 5)); };
+  document.addEventListener("visibilitychange", turntable);
   refreshState();
   switchView(view);
   window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Recreate the red turntable layout with a grooved vinyl record, tonearm, and album artwork on the label.
+- Spin the record during playback, pause it when playback or the view stops, and honor reduced-motion preferences.
+- Add shuffle and repeat controls for the selected Music Assistant queue; keep Stop, Library and Party available.
+
 ## 0.3.1
 
 - Fix album artwork requests against Music Assistant and keep the play/pause icon in sync.

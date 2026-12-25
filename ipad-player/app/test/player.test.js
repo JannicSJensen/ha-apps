@@ -41,6 +41,9 @@ test("serves an ingress-relative UI whose active script parses as ES5", async (t
     assert.equal((await get(asset.slice(1))).status, 200);
   }
   const script = await (await get("/player.js")).text();
+  const vinyl = await get("/vinyl.svg");
+  assert.equal(vinyl.status, 200);
+  assert.equal(vinyl.headers.get("content-type"), "image/svg+xml");
   parse(script, { ecmaVersion: 5 });
   assert.match(script, /"\.\/api\/"/);
   assert.equal((await get("/src/index.js")).status, 404);
@@ -54,6 +57,7 @@ test("selects visible speakers, polls playback and reads the active queue", asyn
   assert.equal(state.player, "kitchen");
   assert.equal(state.state, "paused");
   assert.equal(state.current.title, "After Hours");
+  assert.equal(state.current.subtitle, "The Night Signals · Night Sessions");
   assert.equal(state.elapsed, 42);
   assert.equal(state.volume, 35);
   const upcoming = await (await get("/api/queue?player=kitchen")).json();
@@ -152,13 +156,58 @@ test("uses the group owner's playing state when the queue is stale, with same-tr
   assert.equal((await music.state("speaker")).current.art, null);
 });
 
+test("shuffle toggles and repeat cycles the selected active queue without accepting a queue override", async (t) => {
+  const { commands, post, get } = await setup(t);
+  for (const [action, args, field, value] of [
+    ["shuffle", { shuffle_enabled: true }, "shuffle", true],
+    ["shuffle", { shuffle_enabled: false }, "shuffle", false],
+    ["repeat", { repeat_mode: "all" }, "repeat", "all"],
+    ["repeat", { repeat_mode: "one" }, "repeat", "one"],
+    ["repeat", { repeat_mode: "off" }, "repeat", "off"],
+  ]) {
+    assert.equal((await post({ player: "kitchen", action, queue_id: "queue-living-room" })).status, 200);
+    assert.deepEqual(commands.at(-1), [`player_queues/${action}`, { queue_id: "queue-kitchen", ...args }]);
+    assert.equal((await (await get("/api/state?player=kitchen")).json())[field], value);
+  }
+  const other = await (await get("/api/state?player=living-room")).json();
+  assert.equal(other.shuffle, false);
+  assert.equal(other.repeat, "off");
+});
+
+test("queue modes reject missing, unsupported and dynamic queues without writing upstream", async () => {
+  const writes = [];
+  let queue;
+  const music = createMusic({ url: "http://music.example", token: demoToken, async fetchImpl(url, options) {
+    const { command, args } = JSON.parse(options.body);
+    if (command === "players/all") return Response.json([{ player_id: "speaker", name: "Speaker", available: true }]);
+    if (command === "player_queues/get_active_queue") return Response.json(queue);
+    writes.push([command, args]);
+    return Response.json(null);
+  } });
+  for (const unsupported of [null, { queue_id: "group" }, {
+    queue_id: "group", shuffle_enabled: true, repeat_mode: "off", is_dynamic: true,
+  }]) {
+    queue = unsupported;
+    for (const action of ["shuffle", "repeat"]) {
+      await assert.rejects(music.act({ player: "speaker", action }),
+        (error) => error.message === (queue?.is_dynamic ? "queueLocked" : "invalid"));
+    }
+  }
+  assert.deepEqual(writes, []);
+  queue = { queue_id: "active-group", shuffle_enabled: true, repeat_mode: "one" };
+  await music.act({ player: "speaker", action: "shuffle" });
+  assert.deepEqual(writes.at(-1), ["player_queues/shuffle", { queue_id: "active-group", shuffle_enabled: false }]);
+});
+
 test("enforces read-only mode without calling upstream for writes", async (t) => {
   const { commands, post, get } = await setup(t, { readOnly: true });
   assert.equal((await (await get("/api/state")).json()).readOnly, true);
   const count = commands.length;
-  const denied = await post({ player: "kitchen", action: "next" });
-  assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { error: "readOnly" });
+  for (const action of ["next", "shuffle", "repeat"]) {
+    const denied = await post({ player: "kitchen", action });
+    assert.equal(denied.status, 403);
+    assert.deepEqual(await denied.json(), { error: "readOnly" });
+  }
   assert.equal(commands.length, count);
 });
 

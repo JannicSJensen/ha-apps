@@ -12,7 +12,7 @@
   <script defer src="./player.js"></script>
 </head>
 <body>
-  <header class="top">
+  <header class="top" id="app-header" hidden>
     <h1>iPad Player</h1>
     <nav class="screen-nav" aria-label="Views">
       <button type="button" data-screen="now" data-label="now" aria-pressed="true">Now playing</button>
@@ -23,9 +23,43 @@
   <p id="connection" role="status"></p>
   <main>
     <section class="now" id="now-panel" aria-labelledby="now-label">
-      <div class="hero-art" aria-hidden="true"><img id="cover" alt="" hidden></div>
+      <div class="turntable" aria-hidden="true">
+        <div class="vinyl" id="record" data-spinning="false">
+          <div class="record-label"><img id="cover" alt="" hidden></div>
+        </div>
+        <span class="spindle"></span>
+        <svg class="tonearm" viewBox="0 0 560 560">
+          <defs>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2=".4">
+              <stop stop-color="#e9eded"/><stop offset=".4" stop-color="#adb4b6"/><stop offset=".7" stop-color="#f1f3f3"/><stop offset="1" stop-color="#8a9295"/>
+            </linearGradient>
+            <linearGradient id="arm" x1="0" x2="1">
+              <stop stop-color="#111718"/><stop offset=".45" stop-color="#666e70"/><stop offset=".65" stop-color="#333b3d"/><stop offset="1" stop-color="#101516"/>
+            </linearGradient>
+          </defs>
+          <path d="M413 107l61-72c14-17 33-17 48-4s16 31 4 45l-75 86z" fill="url(#metal)" stroke="#e2e5e5" stroke-width="2"/>
+          <path d="M409 108l62-73c12-14 25-17 38-11" fill="none" stroke="#f1f3f3" stroke-width="2"/>
+          <circle cx="457" cy="104" r="17" fill="#841c1b" stroke="#f1f3f3" stroke-width="2"/>
+          <path d="M516 73l24 38" fill="none" stroke="#d8ddde" stroke-width="3"/>
+          <circle cx="518" cy="76" r="5" fill="#333c3e" stroke="#eef1f1" stroke-width="2"/>
+          <path d="M515 31L389 424" fill="none" stroke="#070b0c" stroke-opacity=".3" stroke-width="13"/>
+          <path d="M511 30L385 420" fill="none" stroke="url(#arm)" stroke-width="9"/>
+          <path d="M509 34L385 414" fill="none" stroke="#899193" stroke-opacity=".45" stroke-width="2"/>
+          <g transform="rotate(18 511 29)">
+            <path d="M502 7h20v27h-20z" fill="url(#arm)"/>
+            <path d="M502 7h20v5h-20z" fill="url(#metal)"/>
+            <rect x="498" y="46" width="24" height="28" rx="4" fill="#192123"/>
+            <circle cx="510" cy="60" r="4" fill="#dfe5e6"/>
+          </g>
+          <g transform="rotate(18 385 420)">
+            <rect x="378" y="397" width="14" height="35" rx="3" fill="#161d1f"/>
+            <path d="M381 400v6m3-6v6m3-6v6" stroke="#467979" stroke-width="1"/>
+            <circle cx="381" cy="427" r="1.5" fill="#d9dddd"/><circle cx="389" cy="427" r="1.5" fill="#d9dddd"/>
+          </g>
+        </svg>
+      </div>
       <div class="details">
-        <p class="eyebrow" id="now-label" data-label="now">Now playing</p>
+        <p class="sr-only" id="now-label" data-label="now">Now playing</p>
         <h2 id="title"></h2>
         <p id="artist"></p>
         <div class="timeline">
@@ -33,6 +67,10 @@
           <div class="times" id="times" hidden><span id="elapsed"></span><span id="duration"></span></div>
         </div>
         <div class="transport">
+          <button type="button" id="shuffle" class="transport-button mode-button" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4l4 4-4 4M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-4-4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="sr-only" data-label="shuffle">Shuffle</span>
+          </button>
           <button type="button" id="previous" class="transport-button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zm13 1v12L9 12z"/></svg>
             <span class="sr-only" data-label="previous">Previous</span>
@@ -46,16 +84,25 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 6l10 6-10 6z"/></svg>
             <span class="sr-only" data-label="nextTrack">Next</span>
           </button>
-          <button type="button" id="stop" class="transport-button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>
-            <span class="sr-only" data-label="stop">Stop</span>
+          <button type="button" id="repeat" class="transport-button mode-button" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h13m-4-4l4 4-4 4M20 13v3a3 3 0 0 1-3 3H4m4-4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="repeat-one" aria-hidden="true" hidden>1</span>
+            <span class="sr-only" id="repeat-label">Repeat off</span>
           </button>
         </div>
         <div class="speaker-row">
           <span class="speaker-dot" aria-hidden="true"></span>
-          <label class="output" id="speaker-control"><span data-label="speaker">Speaker</span>
+          <label class="output" id="speaker-control"><span id="output-status">Speaker</span>
             <select id="speaker" disabled></select>
           </label>
+          <nav class="player-links" aria-label="Player views">
+            <button type="button" id="stop" class="stop-button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>
+              <span class="sr-only" data-label="stop">Stop</span>
+            </button>
+            <button type="button" data-screen="party" data-label="party" aria-pressed="false">Party</button>
+            <button type="button" data-screen="library" aria-pressed="false"><span aria-hidden="true">♪ </span><span data-label="library">Library</span></button>
+          </nav>
         </div>
         <div id="volume-wrap" class="volume" hidden>
           <button type="button" id="volume-down" class="volume-button" disabled><span aria-hidden="true">−</span><span class="sr-only" data-label="volumeDown">Volume down</span></button>
