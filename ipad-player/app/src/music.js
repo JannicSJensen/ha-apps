@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { partyLyrics } from "./lyrics.js";
 
 const tabs = new Map([
   ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"],
@@ -84,6 +85,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   const known = new Map();
   let lastJoinUrl = null;
   let lastQr = null;
+  const lyricsCache = new Map();
 
   async function upstream(path, options) {
     if (!base || !token) throw new RequestError(503, "setup");
@@ -115,6 +117,22 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
     try { return await result.json(); } catch { throw new RequestError(502, "upstream"); }
   }
 
+  function lyrics(track) {
+    if (track?.media_type !== "track" || !track.uri) return null;
+    const cached = lyricsCache.get(track.uri);
+    if (cached?.until > Date.now()) return cached.value;
+    const metadata = track.metadata;
+    const original = partyLyrics(metadata?.lyrics, metadata?.lrc_lyrics);
+    const value = original.lines.length ? Promise.resolve(original) :
+      call("metadata/get_track_lyrics", { track }).then((result) =>
+        Array.isArray(result) ? partyLyrics(result[0] || original.text, result[1]) : original,
+      () => original);
+    lyricsCache.delete(track.uri);
+    lyricsCache.set(track.uri, { until: Date.now() + 5 * 60 * 1000, value });
+    if (lyricsCache.size > 32) lyricsCache.delete(lyricsCache.keys().next().value);
+    return value;
+  }
+
   async function players() {
     return list(await call("players/all", { return_unavailable: false }));
   }
@@ -134,7 +152,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   }
 
   return {
-    async party() {
+    async party(layout) {
       const [joinUrl, target, config] = await Promise.all([
         call("party/url"), call("party/player"), call("party/config"),
       ]);
@@ -167,10 +185,15 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
         }
         if (!queue) queue = await call("player_queues/get", { queue_id: target });
       }
-      const offset = (queue?.current_index ?? -1) + 1;
-      const upcoming = queue && queue.items > offset
-        ? list(await call("player_queues/items", { queue_id: queue.queue_id, limit: 5, offset })).map(queueItem).filter(Boolean)
-        : [];
+      const index = queue?.current_index ?? -1;
+      const offset = index + 1;
+      const queueItems = async (start, limit) =>
+        list(await call("player_queues/items", { queue_id: queue.queue_id, limit, offset: start })).map(queueItem).filter(Boolean);
+      const [upcoming, recent, words] = await Promise.all([
+        queue && queue.items > offset ? queueItems(offset, layout === "queue" ? 2 : layout === "lyrics" ? 1 : 5) : [],
+        layout === "queue" && index > 0 ? queueItems(Math.max(0, index - 2), Math.min(index, 2)) : [],
+        layout === "lyrics" ? lyrics(queue?.current_item?.media_item) : null,
+      ]);
       const started = queue?.elapsed_time_last_updated;
       const delta = queue?.state === "playing" && started ? Math.max(0, Date.now() / 1000 - started) : 0;
       return {
@@ -179,7 +202,7 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
         qr, hasTarget: Boolean(target && queue), speaker: queue?.display_name || "",
         current: queueItem(queue?.current_item), state: queue?.state || "idle",
         elapsed: Math.max(0, (queue?.elapsed_time ?? 0) + delta * (queue?.playback_speed ?? 1)),
-        upcoming,
+        speed: queue?.playback_speed ?? 1, upcoming, recent, lyrics: words,
       };
     },
     async state(id) {

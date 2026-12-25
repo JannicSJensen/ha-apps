@@ -21,7 +21,9 @@
       party: "Party", partyUnavailable: "Enable the Party plugin in Music Assistant to use this view.",
       partyNoPlayer: "The Party plugin has no available player or queue.",
       partyDisabled: "Enable guest access in the Music Assistant Party plugin to show a join code.",
-      partyJoin: "Scan to join the party", partyPaused: "Paused", partyEmpty: "No upcoming songs."
+      partyJoin: "Scan to join the party", partyPaused: "Paused", partyEmpty: "No upcoming songs.",
+      partyLayout: "Party layout", partyClassic: "Classic", partyQueue: "Queue", partyLyrics: "Lyrics",
+      partyRecent: "Previous tracks", partyNoLyrics: "No lyrics available for this track.", partyLyricsSoon: "Lyrics will start shortly."
     },
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause", stop: "Stop",
@@ -42,7 +44,9 @@
       party: "Fest", partyUnavailable: "Aktivér Party-pluginet i Music Assistant for at bruge denne visning.",
       partyNoPlayer: "Party-pluginet har ingen tilgængelig afspiller eller kø.",
       partyDisabled: "Aktivér gæsteadgang i Music Assistants Party-plugin for at vise en tilmeldingskode.",
-      partyJoin: "Scan for at deltage i festen", partyPaused: "På pause", partyEmpty: "Ingen kommende numre."
+      partyJoin: "Scan for at deltage i festen", partyPaused: "På pause", partyEmpty: "Ingen kommende numre.",
+      partyLayout: "Festlayout", partyClassic: "Klassisk", partyQueue: "Kø", partyLyrics: "Sangtekst",
+      partyRecent: "Tidligere numre", partyNoLyrics: "Der er ingen sangtekst til dette nummer.", partyLyricsSoon: "Sangteksten starter snart."
     }
   };
   var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
@@ -62,6 +66,10 @@
   var partyLoading = false;
   var partyState = null;
   var partyAt = 0;
+  var partyLayout = "classic";
+  var partyLayoutKey = "ipad-player-party-layout";
+  var partyLists = "";
+  var lyricIndex = -2;
   var nav = document.querySelectorAll("[data-view]");
   var screens = document.querySelectorAll("[data-screen]");
   var localized = document.querySelectorAll("[data-label]");
@@ -78,6 +86,12 @@
     localized[index].textContent = text[localized[index].getAttribute("data-label")];
   }
   try { preferred = window.localStorage.getItem(speakerKey) || ""; } catch (ignore) {}
+  try { partyLayout = validPartyLayout(window.localStorage.getItem(partyLayoutKey)); } catch (ignore) {}
+  el("party-layout").value = partyLayout;
+
+  function validPartyLayout(value) {
+    return value === "queue" || value === "lyrics" ? value : "classic";
+  }
 
   function api(path, data, done) {
     var xhr = new XMLHttpRequest();
@@ -132,26 +146,98 @@
     label("duration", clock(duration));
   }
 
+  function partyElapsed() {
+    return (partyState.elapsed || 0) + (partyState.state === "playing" ?
+      (Date.now() - partyAt) / 1000 * (partyState.speed || 1) : 0);
+  }
+
   function partyTimeline() {
     var duration = partyState && partyState.current && Number(partyState.current.duration);
     var elapsed;
     el("party-progress").hidden = el("party-times").hidden = !duration;
     if (!duration) return;
-    elapsed = Math.min(duration, (partyState.elapsed || 0) +
-      (partyState.state === "playing" ? (Date.now() - partyAt) / 1000 : 0));
+    elapsed = Math.min(duration, partyElapsed());
     el("party-progress").max = duration;
     el("party-progress").value = elapsed;
     label("party-elapsed", clock(elapsed));
     label("party-duration", clock(duration));
   }
 
-  function renderParty(value) {
-    var current = value.current;
-    var list = el("party-queue");
+  function syncLyrics() {
+    var lines = partyState && partyState.lyrics && partyState.lyrics.lines;
+    var elapsed;
+    var low = 0;
+    var high;
+    var middle;
+    if (partyLayout !== "lyrics" || !lines || !lines.length || document.hidden) return;
+    elapsed = partyElapsed();
+    high = lines.length;
+    while (low < high) {
+      middle = (low + high) >> 1;
+      if (lines[middle].at <= elapsed) low = middle + 1;
+      else high = middle;
+    }
+    if (lyricIndex === low - 1) return;
+    lyricIndex = low - 1;
+    label("party-line-current", low ? lines[low - 1].text : text.partyLyricsSoon);
+    label("party-line-next", lines[low] ? lines[low].text : "");
+    label("party-line-later", lines[low + 1] ? lines[low + 1].text : "");
+  }
+
+  function renderLyrics(words) {
+    var synced = Boolean(words && words.lines.length);
+    var plain = words && words.text || "";
+    var lyrics = partyLayout === "lyrics";
+    var status = lyrics && !synced && !plain ? text.partyNoLyrics : "";
+    el("party-lyrics").hidden = !lyrics;
+    el("party-lines").hidden = !synced;
+    el("party-lyrics-plain").hidden = synced || !plain;
+    if (el("party-lyrics-plain").textContent !== plain) {
+      label("party-lyrics-plain", plain);
+      el("party-lyrics-plain").scrollTop = 0;
+    }
+    if (el("party-lyrics-status").textContent !== status) label("party-lyrics-status", status);
+    lyricIndex = -2;
+    syncLyrics();
+  }
+
+  function renderPartyList(id, items) {
+    var list = el(id);
     var i;
     var row;
+    var thumb;
+    var img;
     var title;
     var subtitle;
+    list.textContent = "";
+    for (i = 0; i < items.length; i += 1) {
+      row = document.createElement("li");
+      row.className = "item";
+      if (partyLayout !== "classic") {
+        thumb = document.createElement("div");
+        thumb.className = "thumb";
+        img = document.createElement("img");
+        img.alt = "";
+        art(img, items[i].art);
+        thumb.appendChild(img);
+        row.appendChild(thumb);
+      }
+      title = document.createElement("div");
+      title.className = "item-text";
+      title.textContent = items[i].title;
+      subtitle = document.createElement("div");
+      subtitle.className = "item-subtitle";
+      subtitle.textContent = items[i].subtitle || "";
+      title.appendChild(subtitle);
+      row.appendChild(title);
+      list.appendChild(row);
+    }
+  }
+
+  function renderParty(value) {
+    var current = value.current;
+    var recent = value.recent || [];
+    var listKey = JSON.stringify([partyLayout, recent, value.upcoming]);
     partyState = value;
     partyAt = Date.now();
     label("party-title", current && current.title || text.nothing);
@@ -166,35 +252,37 @@
       if (el("party-qr").src !== value.qr) el("party-qr").src = value.qr;
     } else el("party-qr").removeAttribute("src");
     art(el("party-cover"), current && current.art);
-    list.textContent = "";
-    for (i = 0; i < value.upcoming.length; i += 1) {
-      row = document.createElement("li");
-      row.className = "item";
-      title = document.createElement("div");
-      title.className = "item-text";
-      title.textContent = value.upcoming[i].title;
-      subtitle = document.createElement("div");
-      subtitle.className = "item-subtitle";
-      subtitle.textContent = value.upcoming[i].subtitle || "";
-      title.appendChild(subtitle);
-      row.appendChild(title);
-      list.appendChild(row);
+    art(el("party-backdrop"), partyLayout !== "classic" && current && current.art);
+    if (listKey !== partyLists) {
+      renderPartyList("party-queue", value.upcoming);
+      renderPartyList("party-recent", recent);
+      partyLists = listKey;
     }
+    el("party-recent").hidden = partyLayout !== "queue" || !recent.length;
+    el("party-recent").setAttribute("aria-label", text.partyRecent);
     label("party-empty", value.upcoming.length ? "" : text.partyEmpty);
+    renderLyrics(value.lyrics);
     partyTimeline();
+  }
+
+  function clearParty() {
+    partyState = null;
+    el("party-panel").hidden = true;
+    el("party-qr").hidden = true;
+    el("party-qr").removeAttribute("src");
+    art(el("party-backdrop"), null);
+    renderLyrics(null);
   }
 
   function refreshParty() {
     var request = ++partyRequest;
     partyLoading = true;
-    api("party", null, function (error, value) {
+    api("party" + (partyLayout === "classic" ? "" : "?layout=" + partyLayout), null, function (error, value) {
       if (request !== partyRequest || view !== "party") return;
       partyLoading = false;
       if (error) {
-        partyState = null;
-        el("party-panel").hidden = true;
+        clearParty();
         label("list-status", message(error));
-        el("party-qr").removeAttribute("src");
         return;
       }
       label("list-status", "");
@@ -383,6 +471,7 @@
   function switchView(selected) {
     var i;
     var screen;
+    if (view === "party" && selected === "party") return;
     view = selected;
     screen = view === "now" ? "now" : view === "party" ? "party" : "library";
     for (i = 0; i < nav.length; i += 1) nav[i].setAttribute("aria-pressed", String(nav[i].getAttribute("data-view") === view));
@@ -396,10 +485,11 @@
     el("app-header").hidden = view === "now";
     turntable();
     el("connection").hidden = view === "party";
-    el("party-panel").hidden = true;
+    el("party-layout-picker").hidden = view !== "party";
     el("results").hidden = view === "party";
     if (view === "party") {
       listRequest += 1;
+      el("party-panel").setAttribute("data-layout", partyLayout);
       el("more").hidden = true;
       label("list-status", text.loading);
       refreshParty();
@@ -407,14 +497,29 @@
     }
     partyRequest += 1;
     partyLoading = false;
-    partyState = null;
-    el("party-qr").removeAttribute("src");
+    clearParty();
     if (view === "now") {
       listRequest += 1;
       return;
     }
     load(0);
   }
+
+  el("party-layout").onchange = function () {
+    partyLayout = validPartyLayout(this.value);
+    try { window.localStorage.setItem(partyLayoutKey, partyLayout); } catch (ignore) {}
+    if (view !== "party") return;
+    el("party-panel").setAttribute("data-layout", partyLayout);
+    if (partyState) {
+      renderPartyList("party-queue", partyState.upcoming);
+      partyLists = "";
+      el("party-recent").hidden = true;
+      art(el("party-backdrop"), partyLayout !== "classic" && partyState.current && partyState.current.art);
+      renderLyrics(null);
+      if (partyLayout === "lyrics") label("party-lyrics-status", text.loading);
+    } else label("list-status", text.loading);
+    refreshParty();
+  };
 
   el("speaker").onchange = function () {
     preferred = el("speaker").value;
@@ -464,7 +569,14 @@
   document.addEventListener("visibilitychange", turntable);
   refreshState();
   switchView(view);
-  window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);
-  window.setInterval(function () { if (view === "party" && !partyLoading && !document.hidden) refreshParty(); }, 15000);
+  window.setInterval(function () {
+    if (document.hidden) return;
+    if (!pending && !stateLoading) refreshState();
+    if (view === "party" && partyLayout === "lyrics" && !partyLoading) refreshParty();
+  }, 5000);
+  window.setInterval(function () {
+    if (view === "party" && partyLayout !== "lyrics" && !partyLoading && !document.hidden) refreshParty();
+  }, 15000);
   window.setInterval(function () { timeline(); partyTimeline(); }, 1000);
+  window.setInterval(syncLyrics, 200);
 }());

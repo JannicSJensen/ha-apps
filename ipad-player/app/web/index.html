@@ -122,10 +122,36 @@
         <button type="button" data-view="search" data-label="search" aria-pressed="false">Search</button>
         <button type="button" data-view="queue" data-label="queue" aria-pressed="false">Up next</button>
       </nav>
-      <h2 id="section-title" class="section-title"></h2>
-      <section id="party-panel" class="party" aria-labelledby="section-title" hidden>
+      <div class="collection-heading">
+        <h2 id="section-title" class="section-title"></h2>
+        <label id="party-layout-picker" hidden>
+          <span data-label="partyLayout">Party layout</span>
+          <select id="party-layout">
+            <option value="classic" data-label="partyClassic">Classic</option>
+            <option value="queue" data-label="partyQueue">Queue</option>
+            <option value="lyrics" data-label="partyLyrics">Lyrics</option>
+          </select>
+        </label>
+      </div>
+      <section id="party-panel" class="party" aria-labelledby="section-title" data-layout="classic" hidden>
+        <img id="party-backdrop" class="party-backdrop" alt="" hidden>
+        <div class="party-invite">
+          <h3 id="party-name"></h3>
+          <img id="party-qr" alt="" hidden>
+          <p id="party-qr-text"></p>
+        </div>
         <div class="party-playing">
-          <p class="eyebrow" data-label="now">Now playing</p>
+          <ol id="party-recent" class="party-list" hidden></ol>
+          <div id="party-lyrics" class="party-lyrics" hidden>
+            <p id="party-lyrics-status" role="status"></p>
+            <div id="party-lines" hidden>
+              <p id="party-line-current"></p>
+              <p id="party-line-next"></p>
+              <p id="party-line-later"></p>
+            </div>
+            <div id="party-lyrics-plain" tabindex="0" hidden></div>
+          </div>
+          <p class="eyebrow party-now" data-label="now">Now playing</p>
           <div class="party-current">
             <div class="party-art"><img id="party-cover" alt="" hidden></div>
             <div>
@@ -138,13 +164,8 @@
           <progress id="party-progress" max="1" value="0" aria-label="Playback progress" hidden></progress>
           <div class="times" id="party-times" hidden><span id="party-elapsed"></span><span id="party-duration"></span></div>
           <h3 class="party-up-next" data-label="queue">Up next</h3>
-          <ul id="party-queue"></ul>
+          <ul id="party-queue" class="party-list"></ul>
           <p id="party-empty"></p>
-        </div>
-        <div class="party-invite">
-          <h3 id="party-name"></h3>
-          <img id="party-qr" alt="" hidden>
-          <p id="party-qr-text"></p>
         </div>
       </section>
       <form id="search-form" role="search" hidden>

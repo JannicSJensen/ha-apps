@@ -51,6 +51,12 @@ export function demoAssistant(record = () => {}, party = {}) {
     if (command === "party/url") return send(res, 200, party.url === undefined ? "http://music-assistant.local:8095/?join=demo-party" : party.url);
     if (command === "party/player") return send(res, 200, party.target === undefined ? "kitchen" : party.target);
     if (command === "party/config") return send(res, 200, { party_name: "Demo Party", qr_text: "Scan to join the party" });
+    if (command === "metadata/get_track_lyrics") {
+      if (args.track.uri === "library://track/1") return send(res, 200, [null,
+        "[offset:100]\n[00:40.00]City lights are fading\n[00:44.00][01:25.00]The last train rolls away\n[00:48.00]Morning finds the river"]);
+      if (args.track.uri === "library://track/2") return send(res, 200, ["Windows glow across the square\nFootsteps echo on the stairs", null]);
+      return send(res, 404, {});
+    }
     if (command === "players/all") return send(res, 200, players);
     if (command === "player_queues/get_active_queue" && args.player_id?.startsWith("queue-")) return send(res, 403, {});
     if ((command === "player_queues/get_active_queue" || command === "player_queues/get") && selected) {

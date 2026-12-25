@@ -19,7 +19,7 @@ class Element {
   querySelectorAll() { return []; }
 }
 
-async function loadPlayer({ readOnly = false, queueLocked = false } = {}) {
+async function loadPlayer({ readOnly = false, queueLocked = false, storage = new Map(), deferParty = false } = {}) {
   const nodes = new Map();
   const element = (id) => {
     if (!nodes.has(id)) nodes.set(id, new Element());
@@ -36,6 +36,8 @@ async function loadPlayer({ readOnly = false, queueLocked = false } = {}) {
   let failed = false;
   const listeners = {};
   const intervals = [];
+  const partyRequests = [];
+  let now = 0;
   const current = { title: "After Hours", subtitle: "The Night Signals", duration: 198, art: null };
   const document = {
     documentElement: {}, hidden: false, activeElement: null,
@@ -65,8 +67,19 @@ async function loadPlayer({ readOnly = false, queueLocked = false } = {}) {
         response = { ok: true };
       } else if (this.url.startsWith("./api/library")) {
         response = { items: [], next: null };
-      } else if (this.url === "./api/party") {
-        response = { name: "Party", hasTarget: true, current, state: "paused", elapsed: 42, upcoming: [], qr: "data:image/png;base64,abc" };
+      } else if (this.url.startsWith("./api/party")) {
+        response = { name: "Party", hasTarget: true, current, state: playback, elapsed: 42, upcoming: [], qr: "data:image/png;base64,abc" };
+        if (this.url.endsWith("layout=lyrics")) {
+          response.lyrics = { lines: [{ at: 42, text: "First line" }, { at: 44, text: "Second line" }], text: "" };
+        }
+        if (deferParty) {
+          partyRequests.push(() => {
+            this.status = 200;
+            this.responseText = JSON.stringify(response);
+            this.onload();
+          });
+          return;
+        }
       }
       this.status = failed && this.url.startsWith("./api/state") ? 502 : 200;
       this.responseText = JSON.stringify(response);
@@ -75,10 +88,12 @@ async function loadPlayer({ readOnly = false, queueLocked = false } = {}) {
   }
   const source = await readFile(new URL("../web/player.js", import.meta.url), "utf8");
   runInNewContext(source, {
-    document, navigator: { language: "en" }, XMLHttpRequest: XHR,
-    window: { localStorage: { getItem: () => "", setItem: () => {} }, setInterval: (callback) => intervals.push(callback) },
+    document, navigator: { language: "en" }, XMLHttpRequest: XHR, Date: { now: () => now },
+    window: { localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+      setInterval: (callback) => intervals.push(callback) },
   });
-  return { element, screens, views, requests, actions, document,
+  return { element, screens, views, requests, actions, document, partyRequests,
+    tick: (ms) => { now += ms; intervals.at(-1)(); },
     poll: () => intervals[0](), setVolume: (value) => { volume = value; },
     failState: () => { failed = true; }, visibility: (hidden) => { document.hidden = hidden; listeners.visibilitychange(); } };
 }
@@ -106,6 +121,37 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.element("collection").hidden, true);
   assert.equal(ui.element("app-header").hidden, true);
   assert.equal(ui.element("party-qr").getAttribute("src"), null);
+});
+
+test("Party layout is local, survives a reload, and ignores late responses from another layout or view", async () => {
+  const storage = new Map();
+  const { element, screens, requests, partyRequests, tick } = await loadPlayer({ storage, deferParty: true });
+  element("playback").onclick();
+  screens[2].onclick();
+  assert.equal(element("party-layout-picker").hidden, false);
+  assert.equal(element("party-layout").value, "classic");
+  const picker = element("party-layout");
+  picker.value = "lyrics";
+  picker.onchange();
+  assert.equal(requests.at(-1), "./api/party?layout=lyrics");
+  partyRequests[1]();
+  assert.equal(element("party-panel").getAttribute("data-layout"), "lyrics");
+  assert.equal(element("party-line-current").textContent, "First line");
+  assert.equal(element("party-line-next").textContent, "Second line");
+  tick(2100);
+  assert.equal(element("party-line-current").textContent, "Second line");
+  partyRequests[0]();
+  assert.equal(element("party-line-current").textContent, "Second line");
+  picker.value = "queue";
+  picker.onchange();
+  screens[0].onclick();
+  partyRequests[2]();
+  assert.equal(element("party-layout-picker").hidden, true);
+  assert.equal(element("party-panel").hidden, true);
+  const restored = await loadPlayer({ storage });
+  restored.screens[2].onclick();
+  assert.equal(restored.element("party-layout").value, "queue");
+  assert.equal(restored.requests.at(-1), "./api/party?layout=queue");
 });
 
 test("volume buttons remain disabled in read-only mode", async () => {

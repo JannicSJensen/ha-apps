@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Choose Classic, Queue or Lyrics in Party and remember the layout on each device.
+- Show recent and upcoming tracks beside a large QR code in Queue, or Music Assistant lyrics with a compact QR code in Lyrics.
+
 ## 0.4.0
 
 - Recreate the red turntable layout with a grooved vinyl record, tonearm, and album artwork on the label.

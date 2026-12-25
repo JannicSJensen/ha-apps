@@ -52,6 +52,14 @@ determines the link's address and expiry, so guests need network access to
 that address. Its access token must have provider, player and queue read
 permissions.
 
+Use **Party layout** to choose **Classic** (the original view), **Queue**
+(a large join code beside recent, current and upcoming tracks), or **Lyrics**
+(a small join code, prominent lyrics and a compact track preview). The
+selection is saved in the browser for that device. Lyrics follow playback
+when Music Assistant provides timestamps; otherwise the view shows plain
+lyrics when available. If neither is available, the track and join code
+remain visible.
+
 **Anyone who can scan the QR code can join your party.** Guest requests are
 governed by the Party plugin's settings, not this app's `read_only` option.
 Opening the view may create a guest join code in Music Assistant, including

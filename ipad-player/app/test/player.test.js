@@ -249,6 +249,42 @@ test("Party refreshes changed and disabled guest links and handles missing playe
   assert.deepEqual(await unavailable.json(), { error: "partyUnavailable" });
 });
 
+test("Party Queue shows the surrounding tracks from the configured queue and keeps the same QR", async (t) => {
+  const { commands, get, post } = await setup(t, { party: { target: "queue-kitchen" } });
+  const classic = await (await get("/api/party")).json();
+  await post({ player: "kitchen", action: "next" });
+  const queue = await (await get("/api/party?layout=queue")).json();
+  assert.equal(queue.qr, classic.qr);
+  assert.equal(queue.current.title, "City Lights");
+  assert.deepEqual(queue.recent.map(({ title, art }) => [title, art]), [["After Hours", demoArt]]);
+  assert.deepEqual(queue.upcoming.map(({ title }) => title), ["Moonrise"]);
+  const count = commands.length;
+  assert.equal((await get("/api/party?layout=unknown")).status, 400);
+  assert.equal(commands.length, count);
+});
+
+test("Party Lyrics uses only the current track, caches lookups, and falls back without hiding the invitation", async (t) => {
+  const { commands, get, post } = await setup(t);
+  const load = async () => (await get("/api/party?layout=lyrics")).json();
+  const first = await load();
+  assert.deepEqual(first.lyrics.lines, [
+    { at: 40.1, text: "City lights are fading" },
+    { at: 44.1, text: "The last train rolls away" },
+    { at: 48.1, text: "Morning finds the river" },
+    { at: 85.1, text: "The last train rolls away" },
+  ]);
+  assert.deepEqual((await load()).lyrics, first.lyrics);
+  assert.equal(commands.filter(([name]) => name === "metadata/get_track_lyrics").length, 1);
+  await post({ player: "kitchen", action: "next" });
+  const plain = await load();
+  assert.deepEqual(plain.lyrics, { lines: [], text: "Windows glow across the square\nFootsteps echo on the stairs" });
+  await post({ player: "kitchen", action: "next" });
+  const missing = await load();
+  assert.deepEqual(missing.lyrics, { lines: [], text: "" });
+  assert.equal(missing.qr, first.qr);
+  assert.equal(missing.current.title, "Moonrise");
+});
+
 test("Party rejects unsafe guest links and never exposes them as markup", async (t) => {
   const options = { url: "javascript:alert(1)" };
   const { get } = await setup(t, { party: options });

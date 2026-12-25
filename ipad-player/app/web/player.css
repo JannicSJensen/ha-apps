@@ -115,8 +115,13 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
 .collection { padding: 22px; }
 #views button { margin: 0 6px 6px 0; }
 .section-title { font-size: 24px; margin: 10px 0; }
+.collection-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#party-layout-picker { margin: 0 0 8px auto; color: #c3cdd1; font-size: 15px; }
+#party-layout { margin-left: 6px; }
 .party { display: flex; align-items: flex-start; }
 .party-playing { flex: 1; min-width: 0; margin-right: 24px; }
+.party[data-layout="classic"] .party-playing { order: -1; }
+.party-backdrop { display: none; }
 .party-current { display: flex; align-items: center; min-width: 0; }
 .party-current h3 { font-size: 28px; line-height: 1.15; word-wrap: break-word; }
 .party-current > div:last-child { min-width: 0; }
@@ -127,7 +132,70 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
 .party-invite p, #party-speaker, #party-artist, #party-status, #party-empty { color: #aab5ba; }
 #party-progress { margin-top: 12px; }
 .party-up-next { margin-top: 18px; }
-#party-queue, #results { list-style: none; padding: 0; margin: 6px 0 10px; }
+.party-list, #results { list-style: none; padding: 0; margin: 6px 0 10px; }
+.party:not([data-layout="classic"]) {
+  position: relative; overflow: hidden; padding: 24px; border-radius: 20px;
+  background: linear-gradient(145deg, #102839, #163c55 52%, #101d26);
+}
+.party:not([data-layout="classic"]) .party-backdrop {
+  display: block; position: absolute; top: -8%; left: -8%; width: 116%; height: 116%;
+  object-fit: cover; opacity: .42; pointer-events: none;
+  -webkit-filter: blur(32px); filter: blur(32px);
+}
+.party:not([data-layout="classic"]) .party-invite,
+.party:not([data-layout="classic"]) .party-playing { position: relative; }
+.party:not([data-layout="classic"]) .party-playing { margin: 0; }
+.party:not([data-layout="classic"]) .party-invite {
+  padding: 14px; background: rgba(5,15,24,.78); border-radius: 16px; word-wrap: break-word;
+}
+.party:not([data-layout="classic"]) .party-list { margin: 8px 0 0; }
+.party:not([data-layout="classic"]) .party-list .item,
+.party:not([data-layout="classic"]) .party-current {
+  padding: 10px; border: 0; border-radius: 13px; background: rgba(9,20,29,.78);
+}
+.party:not([data-layout="classic"]) .party-list .item + .item { margin-top: 6px; }
+.party:not([data-layout="classic"]) .party-list .item-text { font-weight: 600; }
+.party:not([data-layout="classic"]) .item-subtitle { font-weight: 400; }
+.party:not([data-layout="classic"]) #party-artist,
+.party:not([data-layout="classic"]) #party-speaker,
+.party:not([data-layout="classic"]) #party-status { word-wrap: break-word; color: #cad7df; }
+.party[data-layout="queue"] { align-items: center; min-height: 62vh; }
+.party[data-layout="queue"] .party-invite { flex: 0 1 40%; margin-right: 24px; }
+.party[data-layout="queue"] #party-recent { margin: 0 14px 12px; }
+.party[data-layout="queue"] #party-recent .item { background: rgba(9,20,29,.58); }
+.party[data-layout="queue"] .party-list .thumb { flex-basis: 68px; height: 68px; }
+.party[data-layout="queue"] .party-current,
+.party[data-layout="lyrics"] .party-current { background: rgba(73,104,125,.76); }
+.party[data-layout="queue"] #party-queue { margin-right: 8px; margin-left: 8px; }
+.party[data-layout="lyrics"] { display: block; background: linear-gradient(145deg, #2c323d, #363442, #202737); }
+.party[data-layout="lyrics"] .party-invite {
+  position: absolute; top: 16px; left: 16px; width: 134px; min-width: 0; padding: 9px;
+  font-size: 13px; z-index: 1;
+}
+.party[data-layout="lyrics"] .party-invite img { margin: 5px auto; }
+.party[data-layout="lyrics"] .party-playing { max-width: 750px; margin: 0 auto; }
+.party[data-layout="lyrics"] .party-art { flex-basis: 76px; height: 76px; margin-right: 12px; }
+.party[data-layout="lyrics"] .party-current h3 { font-size: 23px; }
+.party-lyrics {
+  display: flex; flex-direction: column; justify-content: center; min-height: 38vh;
+  padding: 32px 0; margin: 0 0 12px; color: #f7f8fa; text-align: center; word-wrap: break-word;
+}
+#party-lines { font-size: 28px; font-size: calc(18px + 1.5vw); font-weight: 650; }
+#party-lines p { margin: 14px 0; }
+#party-line-next, #party-line-later { color: #c7cbd4; font-size: .84em; }
+#party-line-later { color: #b4bac6; }
+#party-lyrics-status { color: #e1e7ec; }
+#party-lyrics-plain { max-height: 42vh; overflow: auto; white-space: pre-wrap; font-size: 23px; }
+@media (min-width: 950px) {
+  .party[data-layout="lyrics"] .party-lyrics { margin-left: 136px; margin-right: 136px; }
+}
+@media (min-width: 950px) and (max-height: 550px) {
+  .party[data-layout="lyrics"] .party-lyrics { min-height: 210px; }
+}
+@media (max-width: 949px) {
+  .party[data-layout="lyrics"] .party-invite { position: relative; top: auto; left: auto; }
+  .party[data-layout="lyrics"] .party-lyrics { min-height: 25vh; }
+}
 #search-form { display: flex; margin-bottom: 12px; }
 #query { flex: 1; min-width: 0; margin-right: 8px; }
 .item { display: flex; align-items: center; padding: 7px 0; min-height: 62px; border-bottom: 1px solid #343a3c; }
@@ -166,9 +234,14 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
   .item button { padding-left: 8px; padding-right: 8px; font-size: 15px; }
   .party { display: block; }
   .party-playing { margin-right: 0; }
-  .party-invite { max-width: 280px; margin: 20px auto; }
+  .party[data-layout="classic"] { display: flex; flex-direction: column; align-items: stretch; }
+  .party-invite { flex: none; max-width: 280px; margin: 20px auto; }
   .party-art { flex-basis: 90px; height: 90px; margin-right: 12px; }
   .party-current h3 { font-size: 23px; }
+  .party:not([data-layout="classic"]) { padding: 14px; }
+  .party[data-layout="queue"] .party-invite { margin: 0 auto 16px; }
+  .party[data-layout="lyrics"] .party-invite { margin: 0; }
+  .party-lyrics { padding: 16px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vinyl { -webkit-animation-play-state: paused !important; animation-play-state: paused !important; }
