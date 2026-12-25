@@ -31,7 +31,8 @@ screen is visible; reduced-motion preferences disable spinning.
 The main controls include previous, play/pause, next, shuffle and repeat.
 Repeat cycles through **off → all → one → off**. Shuffle and repeat follow
 the selected speaker's active Music Assistant queue and are disabled for
-dynamic queues. **Stop** remains available beside **Party** and **Library**.
+dynamic queues. **Stop** remains available beside the speaker selector.
+Use the top navigation to switch between **Now playing**, **Library** and **Party**.
 The volume slider and minus/plus buttons control the selected speaker.
 
 The app is **ingress-only by default**. If your iPad cannot load the Home

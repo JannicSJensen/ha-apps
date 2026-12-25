@@ -12,7 +12,7 @@
   <script defer src="./player.js"></script>
 </head>
 <body>
-  <header class="top" id="app-header" hidden>
+  <header class="top" id="app-header">
     <h1>Jukebox</h1>
     <nav class="screen-nav" aria-label="Views">
       <button type="button" data-screen="now" data-label="now" aria-pressed="true">Now playing</button>
@@ -95,14 +95,10 @@
           <label class="output" id="speaker-control"><span id="output-status">Speaker</span>
             <select id="speaker" disabled></select>
           </label>
-          <nav class="player-links" aria-label="Player views">
-            <button type="button" id="stop" class="stop-button" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>
-              <span class="sr-only" data-label="stop">Stop</span>
-            </button>
-            <button type="button" data-screen="party" data-label="party" aria-pressed="false">Party</button>
-            <button type="button" data-screen="library" aria-pressed="false"><span aria-hidden="true">♪ </span><span data-label="library">Library</span></button>
-          </nav>
+          <button type="button" id="stop" class="stop-button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>
+            <span class="sr-only" data-label="stop">Stop</span>
+          </button>
         </div>
         <div id="volume-wrap" class="volume" hidden>
           <button type="button" id="volume-down" class="volume-button" disabled><span aria-hidden="true">−</span><span class="sr-only" data-label="volumeDown">Volume down</span></button>

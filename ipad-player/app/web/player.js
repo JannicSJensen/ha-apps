@@ -482,7 +482,6 @@
     el("search-form").hidden = view !== "search";
     el("refresh").hidden = view !== "queue";
     el("now-panel").hidden = view !== "now";
-    el("app-header").hidden = view === "now";
     turntable();
     el("connection").hidden = view === "party";
     el("party-layout-picker").hidden = view !== "party";

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Keep Now playing, Library and Party in the same top navigation across all views.
+- Remove duplicate navigation below the player and keep Stop beside the speaker selector.
+
 ## 0.5.1
 
 - Rename the app and Home Assistant panel to Jukebox.

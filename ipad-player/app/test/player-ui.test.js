@@ -103,7 +103,8 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.element("title").textContent, "After Hours");
   assert.equal(ui.element("now-panel").hidden, false);
   assert.equal(ui.element("collection").hidden, true);
-  assert.equal(ui.element("app-header").hidden, true);
+  assert.equal(ui.element("app-header").hidden, false);
+  assert.equal(ui.screens[0].getAttribute("aria-pressed"), "true");
   assert.equal(ui.requests.some((url) => url.startsWith("./api/library")), false);
   ui.element("volume-up").onclick();
   ui.element("volume-down").onclick();
@@ -112,6 +113,8 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.element("now-panel").hidden, true);
   assert.equal(ui.element("collection").hidden, false);
   assert.equal(ui.element("app-header").hidden, false);
+  assert.equal(ui.screens[1].getAttribute("aria-pressed"), "true");
+  assert.equal(ui.screens[0].getAttribute("aria-pressed"), "false");
   assert.ok(ui.requests.some((url) => url.startsWith("./api/library?tab=albums")));
   ui.screens[2].onclick();
   assert.equal(ui.element("party-panel").hidden, false);
@@ -119,7 +122,9 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   ui.screens[0].onclick();
   assert.equal(ui.element("now-panel").hidden, false);
   assert.equal(ui.element("collection").hidden, true);
-  assert.equal(ui.element("app-header").hidden, true);
+  assert.equal(ui.element("app-header").hidden, false);
+  assert.equal(ui.screens[0].getAttribute("aria-pressed"), "true");
+  assert.equal(ui.screens[2].getAttribute("aria-pressed"), "false");
   assert.equal(ui.element("party-qr").getAttribute("src"), null);
 });
 

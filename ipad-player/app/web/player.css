@@ -29,7 +29,7 @@ button:focus, select:focus, input:focus { outline: 2px solid #f1a5a5; outline-of
   border: 1px solid #2e3436; border-radius: 24px;
   background: #101415; background: linear-gradient(160deg, #171c1e, #0d1011);
 }
-.now { max-width: 760px; min-height: calc(100vh - 24px); margin: auto; padding: 40px 30px 34px; text-align: center; }
+.now { max-width: 760px; min-height: calc(100vh - 86px); margin: auto; padding: 40px 30px 34px; text-align: center; }
 .thumb, .party-art { background: #252b2d url("./icon.svg") center / cover; overflow: hidden; }
 .turntable {
   position: relative; width: 82%; max-width: 560px; margin: 0 auto 26px; overflow: hidden;
@@ -99,9 +99,7 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
   color: #aab5ba; -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis;
 }
 .output select option { background: #202526; }
-.player-links { display: flex; align-items: center; margin-left: 8px; }
-.player-links button { margin-left: 6px; border: 0; border-radius: 28px; background: #202526; font-size: 16px; }
-.player-links .stop-button { width: 46px; padding: 10px; background: transparent; }
+.stop-button { flex: 0 0 46px; width: 46px; margin-left: 8px; padding: 10px; border: 0; background: transparent; }
 .stop-button svg { display: block; width: 24px; height: 24px; fill: #aab5ba; }
 .volume { display: flex; align-items: center; justify-content: center; margin: 14px auto 0; max-width: 602px; }
 .volume input {
@@ -209,15 +207,17 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
   .turntable { flex: 0 0 46%; width: 46%; margin: 0 30px 0 0; }
   .details { flex: 1; width: auto; }
   .speaker-row { flex-wrap: wrap; }
-  .player-links { width: 100%; justify-content: center; margin: 6px 0 0; }
   .transport-button { margin: 0 5px; }
+}
+@media (min-width: 621px) and (orientation: portrait) and (max-height: 1100px) {
+  .turntable { max-width: calc(100vh - 526px); }
 }
 @media (max-width: 620px) {
   body { padding: 10px; }
   .top h1 { display: none; }
   .screen-nav button { margin-left: 0; margin-right: 6px; }
   .now, .collection { padding: 16px; border-radius: 18px; }
-  .now { min-height: calc(100vh - 20px); padding-top: 24px; }
+  .now { min-height: calc(100vh - 82px); padding-top: 24px; }
   .turntable { width: 94%; margin-bottom: 20px; }
   .vinyl { border-width: 3px; }
   .details h2 { font-size: 25px; }
@@ -229,7 +229,6 @@ progress::-webkit-progress-value { background: #b52727; border-radius: 5px; }
   .transport-button:not(.primary) { width: 46px; height: 46px; padding: 10px; }
   #repeat-one { top: 12px; left: 19px; }
   .speaker-row { flex-wrap: wrap; font-size: 15px; }
-  .player-links { width: 100%; justify-content: flex-end; margin: 4px 0 0; }
   .volume { margin-top: 10px; }
   .item button { padding-left: 8px; padding-right: 8px; font-size: 15px; }
   .party { display: block; }
