@@ -1,0 +1,192 @@
+const tabs = new Map([
+  ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"],
+]);
+const types = [...tabs.values()];
+const pageSize = 24;
+const playableUri = /^[a-z0-9_.-]+:\/\/(?:album|playlist|track|radio)\/\S{1,400}$/i;
+const imageId = /^[a-f0-9]{64}$/i;
+const transport = new Set(["play_pause", "previous", "next"]);
+
+export class RequestError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+  }
+}
+
+function serverUrl(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash) {
+      return url.origin + url.pathname.replace(/\/+$/, "");
+    }
+  } catch {}
+  throw new Error("Music Assistant URL must be HTTP(S), without credentials, query, or fragment.");
+}
+
+function list(value) {
+  if (!Array.isArray(value)) throw new RequestError(502, "upstream");
+  return value;
+}
+
+function artwork(item, fallback) {
+  const images = [fallback, item?.image, ...(item?.metadata?.images ?? []), ...(item?.album?.metadata?.images ?? [])];
+  return images.find((image) => typeof image?.proxy_id === "string" && imageId.test(image.proxy_id))?.proxy_id ?? null;
+}
+
+function card(item) {
+  const uri = item?.uri;
+  if (!types.includes(item?.media_type) || item.available === false || typeof uri !== "string" ||
+      !playableUri.test(uri) || /^(https?|file|ftp|data|javascript):/i.test(uri)) return null;
+  return {
+    uri, type: item.media_type, title: item.name || "",
+    subtitle: item.artists?.map(({ name }) => name).filter(Boolean).join(", ") || item.album?.name || "",
+    art: artwork(item),
+  };
+}
+
+function queueItem(item) {
+  if (!item) return null;
+  return {
+    title: item.name || item.media_item?.name || "",
+    subtitle: item.media_item?.artists?.map(({ name }) => name).filter(Boolean).join(", ") || "",
+    art: artwork(item.media_item, item.image),
+    duration: Math.max(0, Number(item.duration) || 0),
+  };
+}
+
+export function createMusic({ url, token, readOnly = false, fetchImpl = globalThis.fetch }) {
+  const base = serverUrl(url);
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const known = new Map();
+
+  async function upstream(path, options) {
+    if (!base || !token) throw new RequestError(503, "setup");
+    try {
+      const result = await fetchImpl(`${base}${path}`, {
+        ...options, headers, redirect: "error", signal: AbortSignal.timeout(10_000),
+      });
+      if (result.status === 401 || result.status === 403) {
+        await result.body?.cancel();
+        throw new RequestError(502, "permission");
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof RequestError) throw error;
+      throw new RequestError(502, "upstream");
+    }
+  }
+
+  async function call(command, args = {}) {
+    const result = await upstream("/api", {
+      method: "POST", body: JSON.stringify({ message_id: "ipad-player", command, args }),
+    });
+    if (!result.ok) {
+      await result.body?.cancel();
+      throw new RequestError(502, "upstream");
+    }
+    if (result.status === 204) return null;
+    try { return await result.json(); } catch { throw new RequestError(502, "upstream"); }
+  }
+
+  async function players() {
+    return list(await call("players/all", { return_unavailable: false }))
+      .filter((player) => player.available && player.enabled !== false && !player.hide_in_ui && !player.private)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  function cards(items) {
+    return list(items).map(card).filter(Boolean).map((item) => {
+      known.delete(item.uri);
+      known.set(item.uri, true);
+      if (known.size > 2000) known.delete(known.keys().next().value);
+      return item;
+    });
+  }
+
+  return {
+    async state(id) {
+      const available = await players();
+      const player = available.find((entry) => entry.player_id === id) ?? available[0];
+      const selection = available.map((entry) => ({ id: entry.player_id, name: entry.name }));
+      if (!player) return { players: selection, player: null, readOnly };
+      const queue = await call("player_queues/get_active_queue", { player_id: player.player_id });
+      const media = player.current_media;
+      const current = queueItem(queue?.current_item) ?? (media?.title ? {
+        title: media.title, subtitle: media.artist || media.album || "", art: null, duration: media.duration || 0,
+      } : null);
+      const state = queue?.state ?? player.playback_state;
+      const started = queue?.elapsed_time_last_updated ?? player.elapsed_time_last_updated;
+      const delta = state === "playing" && started ? Math.max(0, Date.now() / 1000 - started) : 0;
+      const elapsed = Math.max(0, (queue?.elapsed_time ?? player.elapsed_time ?? 0) + delta * (queue?.playback_speed ?? 1));
+      return {
+        players: selection, player: player.player_id, state, current, elapsed, readOnly,
+        volume: Number.isInteger(player.volume_level) && player.supported_features?.includes("volume_set")
+          ? player.volume_level : null,
+      };
+    },
+    async library(tab, offset) {
+      if (!tabs.has(tab) || !Number.isInteger(offset) || offset < 0 || offset > 100000) {
+        throw new RequestError(400, "invalid");
+      }
+      const items = list(await call(`music/${tab}/library_items`, { limit: pageSize, offset }));
+      return { items: cards(items), next: items.length === pageSize && offset + pageSize <= 100000 ? offset + pageSize : null };
+    },
+    async search(query) {
+      if (query.length > 100) throw new RequestError(400, "invalid");
+      if (query.trim().length < 2) return { items: [] };
+      const result = await call("music/search", { search_query: query.trim(), media_types: types, limit: 12 });
+      if (!result || Array.isArray(result) || typeof result !== "object") throw new RequestError(502, "upstream");
+      return { items: [...tabs.keys()].flatMap((key) => cards(result[key] ?? [])) };
+    },
+    async queue(id) {
+      const player = (await players()).find((entry) => entry.player_id === id);
+      if (!player) throw new RequestError(409, "playerUnavailable");
+      const queue = await call("player_queues/get_active_queue", { player_id: id });
+      const offset = (queue?.current_index ?? -1) + 1;
+      if (!queue || queue.items <= offset) return { items: [] };
+      const items = list(await call("player_queues/items", { queue_id: queue.queue_id, limit: 30, offset }));
+      return { items: items.map(queueItem).filter(Boolean) };
+    },
+    async act({ player: id, action, uri, volume }) {
+      if (readOnly) throw new RequestError(403, "readOnly");
+      if (typeof id !== "string" || !id || id.length > 256) throw new RequestError(400, "invalid");
+      const player = (await players()).find((entry) => entry.player_id === id);
+      if (!player) throw new RequestError(409, "playerUnavailable");
+      if (transport.has(action)) {
+        await call(`players/cmd/${action}`, { player_id: id });
+      } else if (action === "volume" && Number.isInteger(volume) && volume >= 0 && volume <= 100 &&
+          player.supported_features?.includes("volume_set")) {
+        await call("players/cmd/volume_set", { player_id: id, volume_level: volume });
+      } else if ((action === "play" || action === "add") && known.has(uri)) {
+        const queue = await call("player_queues/get_active_queue", { player_id: id });
+        await call("player_queues/play_media", {
+          queue_id: queue?.queue_id ?? id, media: uri, option: action === "play" ? "play" : "add",
+        });
+      } else {
+        throw new RequestError(400, "invalid");
+      }
+      return { ok: true };
+    },
+    async image(id) {
+      if (!imageId.test(id)) throw new RequestError(404, "invalid");
+      const response = await upstream(`/imageproxy/${id}?size=400&fmt=jpeg`);
+      const contentType = response.headers.get("content-type")?.split(";")[0];
+      const maxBytes = 2 * 1024 * 1024;
+      if (!response.ok || !/^image\/(jpeg|png|gif|webp)$/.test(contentType) ||
+          !response.body || Number(response.headers.get("content-length")) > maxBytes) {
+        await response.body?.cancel();
+        throw new RequestError(404, "invalid");
+      }
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of response.body) {
+        size += chunk.length;
+        if (size > maxBytes) throw new RequestError(404, "invalid");
+        chunks.push(chunk);
+      }
+      return { contentType, body: Buffer.concat(chunks, size) };
+    },
+  };
+}

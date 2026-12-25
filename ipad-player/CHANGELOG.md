@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0
+
+- Initial iPad Player release targeting Safari on iOS 12.5.8.
+- Browse and search Music Assistant albums, playlists, tracks and radio stations.
+- Select a speaker, view current playback and the upcoming queue, and control playback and volume.
+- Install as a Home Assistant app with ingress, optional direct LAN access and a read-only mode.

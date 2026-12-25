@@ -1,0 +1,53 @@
+# iPad Player
+
+A touch-friendly Music Assistant remote for older iPads, built on the same
+approach as [Dasher Apple](../dasher-apple): a small Node server and a
+framework-free Safari UI using ES5 and XHR. The compatibility target is
+Safari on iOS 12.5.8. Music plays on a selected **Music Assistant speaker**,
+not on the iPad itself.
+
+## Install and configure
+
+1. Add the [Home Assistant Apps repository](../README.md) to the app store.
+   Install **iPad Player**.
+2. In Music Assistant, create a long-lived access token under **Settings >
+   Profile**. The token's user needs access to the library, players and queues;
+   playback also requires player and queue control permissions.
+3. In the app's **Configuration** tab, set `music_assistant_url` to the server's
+   reachable base URL, for example `http://192.168.1.10:8095`. Use a direct
+   Music Assistant URL reachable **from the app**, not its Home Assistant
+   ingress link. Set `music_assistant_token` to the token and start or restart
+   the app. The server uses the [Music Assistant HTTP API](https://www.music-assistant.io/api/);
+   the first release targets the 2.11 API and artwork format.
+4. Select **Open Web UI** in Home Assistant, then choose your speaker. Browse
+   your library or use Search. **Play** plays the selection now;
+   **Queue** adds it to the queue. **Up next** shows the next 30 items.
+
+The app is **ingress-only by default**. If your iPad cannot load the Home
+Assistant frontend, optionally enable the `8110/tcp` host mapping under
+**Configuration > Network** and open `http://<home-assistant-ip>:8110/` in
+Safari. For a kiosk shortcut, use Safari's **Add to Home Screen**.
+
+**Direct access has no login or TLS.** Only enable it on a trusted LAN;
+do not forward the port to the internet. Anyone who can open that address can
+see the connected account's library and control its available speakers.
+Set `read_only: true` to disable playback commands server-side as well as in
+the UI. The token is stored in app options and never sent to the browser.
+Use a dedicated Music Assistant user with access limited to the speakers
+you want to expose. Changes to options require an app restart.
+
+## Development
+
+With Node.js 20 or newer:
+
+```sh
+cd ipad-player/app
+npm ci
+npm test
+npm run dev
+```
+
+The demo uses local sample data and is available at `http://127.0.0.1:8110/`;
+override the port with `PORT` when needed. To run against a real server, export
+`MUSIC_ASSISTANT_URL` and `MUSIC_ASSISTANT_TOKEN`, then run `npm start`.
+You can set `HOST=127.0.0.1` to bind a standalone instance to localhost only.

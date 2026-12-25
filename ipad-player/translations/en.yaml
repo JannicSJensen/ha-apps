@@ -1,0 +1,12 @@
+configuration:
+  music_assistant_url:
+    name: Music Assistant URL
+    description: Direct base URL of the Music Assistant server, reachable from this app.
+  music_assistant_token:
+    name: Music Assistant token
+    description: Long-lived access token created in Music Assistant's profile settings.
+  read_only:
+    name: Read-only mode
+    description: Allow browsing and viewing playback but block all playback commands.
+network:
+  8110/tcp: Optional tablet access without login (trusted LAN only)

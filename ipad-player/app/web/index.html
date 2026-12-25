@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>iPad Player</title>
+  <link rel="apple-touch-icon" href="./touch-icon.png">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./player.css">
+  <script defer src="./player.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div><p class="eyebrow">MUSIC ASSISTANT</p><h1>iPad Player</h1></div>
+    <label class="output"><span data-label="speaker">Speaker</span> <select id="speaker" disabled></select></label>
+  </header>
+  <p id="connection" role="status"></p>
+  <main>
+    <section class="now" aria-labelledby="now-label">
+      <div class="hero-art" aria-hidden="true"><img id="cover" alt="" hidden></div>
+      <div class="details">
+        <p class="eyebrow" id="now-label" data-label="now">Now playing</p>
+        <h2 id="title"></h2>
+        <p id="artist"></p>
+        <div class="timeline">
+          <progress id="progress" max="1" value="0" aria-labelledby="now-label" hidden></progress>
+          <div class="times" id="times" hidden><span id="elapsed"></span><span id="duration"></span></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="previous" data-label="previous" disabled>Previous</button>
+          <button type="button" id="playback" class="accent" data-label="play" disabled>Play</button>
+          <button type="button" id="next" data-label="nextTrack" disabled>Next</button>
+        </div>
+        <label id="volume-wrap" class="volume" hidden><span data-label="volume">Volume</span>
+          <input id="volume" type="range" min="0" max="100" value="0">
+        </label>
+        <p id="notice" role="status"></p>
+      </div>
+    </section>
+    <section class="collection" aria-labelledby="section-title">
+      <nav id="views" aria-label="Music">
+        <button type="button" data-view="albums" data-label="albums" aria-pressed="true">Albums</button>
+        <button type="button" data-view="playlists" data-label="playlists" aria-pressed="false">Playlists</button>
+        <button type="button" data-view="tracks" data-label="tracks" aria-pressed="false">Tracks</button>
+        <button type="button" data-view="radio" data-label="radio" aria-pressed="false">Radio</button>
+        <button type="button" data-view="search" data-label="search" aria-pressed="false">Search</button>
+        <button type="button" data-view="queue" data-label="queue" aria-pressed="false">Up next</button>
+      </nav>
+      <h2 id="section-title" class="section-title"></h2>
+      <form id="search-form" role="search" hidden>
+        <label class="sr-only" for="query" data-label="search">Search</label>
+        <input id="query" type="search" maxlength="100" autocomplete="off" required>
+        <button type="submit" data-label="search">Search</button>
+      </form>
+      <p id="list-status" role="status"></p>
+      <ul id="results"></ul>
+      <button type="button" id="more" data-label="more" hidden>Load more</button>
+      <button type="button" id="refresh" data-label="refresh" hidden>Refresh queue</button>
+    </section>
+  </main>
+  <noscript>iPad Player requires JavaScript.</noscript>
+</body>
+</html>

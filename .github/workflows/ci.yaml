@@ -22,6 +22,8 @@ jobs:
             node: 20
           - app: clock-radio
             node: 22
+          - app: ipad-player
+            node: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [dasher, dasher-apple, clock-radio]
+        app: [dasher, dasher-apple, clock-radio, ipad-player]
     steps:
       - uses: actions/checkout@v4
       - uses: frenck/action-addon-linter@v2
@@ -56,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [dasher, dasher-apple, clock-radio]
+        app: [dasher, dasher-apple, clock-radio, ipad-player]
     steps:
       - uses: actions/checkout@v4
       - run: docker build --build-arg BUILD_VERSION=ci --build-arg BUILD_ARCH=amd64 ./${{ matrix.app }}

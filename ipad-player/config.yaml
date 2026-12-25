@@ -1,0 +1,25 @@
+name: iPad Player
+version: "0.1.0"
+slug: ipad_player
+url: https://github.com/JannicSJensen/ha-apps/tree/main/ipad-player
+description: Music Assistant remote for older iPads
+arch:
+  - aarch64
+  - amd64
+init: false
+ingress: true
+ingress_port: 8110
+panel_icon: mdi:music
+panel_title: iPad Player
+ports:
+  8110/tcp: null
+ports_description:
+  8110/tcp: Optional tablet access without login (trusted LAN only)
+options:
+  music_assistant_url: ""
+  music_assistant_token: ""
+  read_only: false
+schema:
+  music_assistant_url: str
+  music_assistant_token: password
+  read_only: bool

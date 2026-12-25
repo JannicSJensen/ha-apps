@@ -1,0 +1,87 @@
+import { createServer } from "node:http";
+
+export const demoToken = "demo-only";
+export const demoArt = "a".repeat(64);
+const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==", "base64");
+
+function item(type, number, name) {
+  return {
+    uri: `library://${type}/${number}`, media_type: type, name,
+    artists: [{ name: "The Night Signals" }],
+  };
+}
+
+export function demoAssistant(record = () => {}) {
+  const players = [
+    { player_id: "kitchen", name: "Kitchen", available: true, volume_level: 35, supported_features: ["volume_set"] },
+    { player_id: "living-room", name: "Living Room", available: true, volume_level: 45, supported_features: ["volume_set"] },
+    { player_id: "private", name: "Private player", available: true, private: true },
+    { player_id: "offline", name: "Offline speaker", available: false },
+  ];
+  const catalog = {
+    albums: Array.from({ length: 25 }, (_, index) => item("album", index + 1, index ? `Night Sessions ${index + 1}` : "Night Sessions")),
+    playlists: [item("playlist", 1, "Evening Favorites")],
+    tracks: [item("track", 1, "After Hours"), item("track", 2, "City Lights"), item("track", 3, "Moonrise")],
+    radio: [item("radio", 1, "Midnight FM")],
+  };
+  catalog.albums[0].metadata = { images: [{ path: "https://example.invalid/cover", proxy_id: demoArt }] };
+  const queues = new Map([
+    ["kitchen", { entries: [...catalog.tracks], index: 0, state: "paused" }],
+    ["living-room", { entries: [], index: null, state: "idle" }],
+  ]);
+  const toQueueItem = (media) => media ? { name: media.name, media_item: media, duration: 198 } : null;
+  const send = (res, status, data) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
+
+  return createServer(async (req, res) => {
+    if (req.headers.authorization !== `Bearer ${demoToken}`) return send(res, 401, { details: "Wrong demo token" });
+    if (req.url === `/imageproxy/${demoArt}?size=400&fmt=jpeg`) {
+      return res.writeHead(200, { "Content-Type": "image/png" }).end(image);
+    }
+    if (req.method !== "POST" || req.url !== "/api") return send(res, 404, {});
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const { command, args } = JSON.parse(Buffer.concat(chunks));
+    record(command, args);
+    const id = args.player_id ?? args.queue_id?.replace(/^queue-/, "");
+    const selected = queues.get(id);
+    if (command === "players/all") return send(res, 200, players);
+    if (command === "player_queues/get_active_queue" && selected) {
+      return send(res, 200, {
+        queue_id: `queue-${id}`, state: selected.state, items: selected.entries.length,
+        current_index: selected.index, current_item: toQueueItem(selected.entries[selected.index]), elapsed_time: 42,
+      });
+    }
+    if (command === "player_queues/items" && selected) {
+      return send(res, 200, selected.entries.slice(args.offset, args.offset + args.limit).map(toQueueItem));
+    }
+    if (command === "player_queues/play_media" && selected) {
+      const media = Object.values(catalog).flat().find((entry) => entry.uri === args.media);
+      if (!media) return send(res, 404, {});
+      if (args.option === "play") {
+        selected.index = (selected.index ?? -1) + 1;
+        selected.entries.splice(selected.index, 0, media);
+        selected.state = "playing";
+      } else {
+        selected.entries.push(media);
+      }
+      return send(res, 200, null);
+    }
+    if (command.startsWith("players/cmd/") && selected) {
+      if (command === "players/cmd/play_pause") selected.state = selected.state === "playing" ? "paused" : "playing";
+      if (command === "players/cmd/previous") selected.index = Math.max(0, selected.index - 1);
+      if (command === "players/cmd/next") selected.index = Math.min(selected.entries.length - 1, selected.index + 1);
+      if (command === "players/cmd/volume_set") players.find((player) => player.player_id === id).volume_level = args.volume_level;
+      return send(res, 200, null);
+    }
+    const tab = command.split("/")[1];
+    if (command === `music/${tab}/library_items` && catalog[tab]) {
+      return send(res, 200, catalog[tab].slice(args.offset, args.offset + args.limit));
+    }
+    if (command === "music/search") {
+      const query = args.search_query.toLowerCase();
+      return send(res, 200, Object.fromEntries(Object.entries(catalog).map(([key, entries]) =>
+        [key, entries.filter((entry) => entry.name.toLowerCase().includes(query)).slice(0, args.limit)])));
+    }
+    return send(res, 404, {});
+  });
+}

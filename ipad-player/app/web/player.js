@@ -1,0 +1,292 @@
+(function () {
+  "use strict";
+
+  var labels = {
+    en: {
+      speaker: "Speaker", now: "Now playing", previous: "Previous", play: "Play", pause: "Pause",
+      nextTrack: "Next", volume: "Volume", albums: "Albums", playlists: "Playlists", tracks: "Tracks",
+      radio: "Radio", search: "Search", queue: "Up next", more: "Load more", refresh: "Refresh queue",
+      add: "Queue", nothing: "Nothing playing", noSpeakers: "No speakers available",
+      setup: "Set the Music Assistant URL and token in the app configuration, then restart.",
+      permission: "Check the Music Assistant token and its permissions.",
+      upstream: "Could not complete the Music Assistant request.",
+      playerUnavailable: "That speaker is no longer available.",
+      readOnly: "Playback controls are disabled in read-only mode.",
+      invalid: "Could not perform that action.", loading: "Loading...", empty: "Nothing to show.",
+      searchHint: "Search for albums, playlists, tracks or stations.", searchShort: "Enter at least two characters.",
+      queued: "Added to queue.", starting: "Playback requested."
+    },
+    da: {
+      speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause",
+      nextTrack: "Næste", volume: "Lydstyrke", albums: "Album", playlists: "Playlister", tracks: "Numre",
+      radio: "Radio", search: "Søg", queue: "Næste i køen", more: "Indlæs flere", refresh: "Opdater kø",
+      add: "Sæt i kø", nothing: "Intet afspilles", noSpeakers: "Ingen højttalere tilgængelige",
+      setup: "Angiv Music Assistant-adressen og tokenet i appens konfiguration, og genstart.",
+      permission: "Kontrollér Music Assistant-tokenet og dets tilladelser.",
+      upstream: "Music Assistant kunne ikke gennemføre anmodningen.",
+      playerUnavailable: "Højttaleren er ikke længere tilgængelig.",
+      readOnly: "Afspilningsknapper er slået fra i skrivebeskyttet tilstand.",
+      invalid: "Handlingen kunne ikke udføres.", loading: "Indlæser...", empty: "Intet at vise.",
+      searchHint: "Søg efter album, playlister, numre eller stationer.", searchShort: "Indtast mindst to tegn.",
+      queued: "Tilføjet til køen.", starting: "Afspilning anmodet."
+    }
+  };
+  var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
+  var text = labels[language];
+  var view = "albums";
+  var preferred = "";
+  var player = "";
+  var state;
+  var stateAt = 0;
+  var stateRequest = 0;
+  var stateLoading = false;
+  var listRequest = 0;
+  var pending = false;
+  var nextPage = null;
+  var nav = document.querySelectorAll("[data-view]");
+  var localized = document.querySelectorAll("[data-label]");
+  var speakerKey = "ipad-player-speaker";
+  var speakerOptions = "";
+  var index;
+
+  function el(id) { return document.getElementById(id); }
+  function label(id, content) { el(id).textContent = content; }
+  function message(code) { return Object.prototype.hasOwnProperty.call(text, code) ? text[code] : text.upstream; }
+
+  document.documentElement.lang = language;
+  for (index = 0; index < localized.length; index += 1) {
+    localized[index].textContent = text[localized[index].getAttribute("data-label")];
+  }
+  try { preferred = window.localStorage.getItem(speakerKey) || ""; } catch (ignore) {}
+
+  function api(path, data, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(data ? "POST" : "GET", "./api/" + path, true);
+    xhr.timeout = 15000;
+    xhr.onload = function () {
+      var value;
+      try { value = JSON.parse(xhr.responseText); } catch (ignore) {}
+      if (xhr.status < 200 || xhr.status >= 300 || !value) return done((value && value.error) || "upstream");
+      done(null, value);
+    };
+    xhr.onerror = xhr.ontimeout = function () { done("upstream"); };
+    if (data) xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(data ? JSON.stringify(data) : null);
+  }
+
+  function art(img, id) {
+    if (img.getAttribute("data-art") === (id || "")) return;
+    img.setAttribute("data-art", id || "");
+    img.hidden = !id;
+    img.onerror = function () { img.hidden = true; };
+    if (id) img.src = "./api/art/" + encodeURIComponent(id);
+    else img.removeAttribute("src");
+  }
+
+  function clock(seconds) {
+    var s = Math.max(0, Math.floor(seconds || 0));
+    return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+  }
+
+  function timeline() {
+    var current = state && state.current;
+    var duration = current && Number(current.duration);
+    var elapsed;
+    el("progress").hidden = el("times").hidden = !duration;
+    if (!duration) return;
+    elapsed = Math.min(duration, (state.elapsed || 0) + (state.state === "playing" ? (Date.now() - stateAt) / 1000 : 0));
+    el("progress").max = duration;
+    el("progress").value = elapsed;
+    label("elapsed", clock(elapsed));
+    label("duration", clock(duration));
+  }
+
+  function controls() {
+    var disabled = !player || !state || state.readOnly || pending;
+    var buttons = el("results").querySelectorAll("button");
+    var i;
+    el("previous").disabled = el("next").disabled = el("playback").disabled = disabled;
+    el("volume").disabled = disabled;
+    for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled;
+  }
+
+  function renderState(value) {
+    var serialized = JSON.stringify(value.players);
+    var chooser = el("speaker");
+    var current = value.current;
+    var option;
+    var i;
+    if (serialized !== speakerOptions) {
+      chooser.textContent = "";
+      for (i = 0; i < value.players.length; i += 1) {
+        option = document.createElement("option");
+        option.value = value.players[i].id;
+        option.textContent = value.players[i].name;
+        chooser.appendChild(option);
+      }
+      speakerOptions = serialized;
+    }
+    chooser.disabled = !player || pending;
+    chooser.value = player;
+    label("title", current && current.title || text.nothing);
+    label("artist", current && current.subtitle || "");
+    label("playback", value.state === "playing" ? text.pause : text.play);
+    art(el("cover"), current && current.art);
+    el("volume-wrap").hidden = value.volume == null;
+    if (value.volume != null && !pending && document.activeElement !== el("volume")) el("volume").value = value.volume;
+    timeline();
+    controls();
+  }
+
+  function refreshState() {
+    var request = ++stateRequest;
+    stateLoading = true;
+    api("state?player=" + encodeURIComponent(preferred), null, function (error, value) {
+      var previous = player;
+      if (request !== stateRequest) return;
+      stateLoading = false;
+      if (error) {
+        state = null;
+        player = "";
+        label("connection", message(error));
+        el("speaker").disabled = true;
+        controls();
+        return;
+      }
+      state = value;
+      stateAt = Date.now();
+      player = value.player || "";
+      if (!preferred) preferred = player;
+      label("connection", !player ? text.noSpeakers : value.readOnly ? text.readOnly : "");
+      renderState(value);
+      if (view === "queue" && previous !== player) load(0);
+    });
+  }
+
+  function action(name, uri, volume) {
+    if (!player || !state || state.readOnly || pending) return;
+    pending = true;
+    stateRequest += 1;
+    controls();
+    el("speaker").disabled = true;
+    label("notice", "");
+    api("action", { player: player, action: name, uri: uri, volume: volume }, function (error) {
+      pending = false;
+      label("notice", error ? message(error) : name === "add" ? text.queued : name === "play" ? text.starting : "");
+      controls();
+      refreshState();
+      if (view === "queue") load(0);
+    });
+  }
+
+  function itemButton(row, item, name) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text[name];
+    button.setAttribute("aria-label", text[name] + ": " + item.title);
+    button.onclick = function () { action(name, item.uri); };
+    row.appendChild(button);
+  }
+
+  function renderItems(items) {
+    var i;
+    for (i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      var row = document.createElement("li");
+      var thumb = document.createElement("div");
+      var img = document.createElement("img");
+      var heading = document.createElement("div");
+      var subtitle = document.createElement("div");
+      row.className = "item";
+      thumb.className = "thumb";
+      thumb.setAttribute("aria-hidden", "true");
+      img.alt = "";
+      art(img, item.art);
+      thumb.appendChild(img);
+      row.appendChild(thumb);
+      heading.className = "item-text";
+      heading.textContent = item.title;
+      subtitle.className = "item-subtitle";
+      subtitle.textContent = item.subtitle || "";
+      heading.appendChild(subtitle);
+      row.appendChild(heading);
+      if (item.uri) {
+        itemButton(row, item, "play");
+        itemButton(row, item, "add");
+      }
+      el("results").appendChild(row);
+    }
+    controls();
+  }
+
+  function load(offset) {
+    var request = ++listRequest;
+    var path;
+    var query;
+    var priorPage = nextPage;
+    if (!offset) el("results").textContent = "";
+    nextPage = null;
+    el("more").hidden = true;
+    if (view === "search") {
+      query = el("query").value.trim();
+      if (query.length < 2) return label("list-status", query ? text.searchShort : text.searchHint);
+      path = "search?q=" + encodeURIComponent(query);
+    } else if (view === "queue") {
+      if (!player) return label("list-status", text.noSpeakers);
+      path = "queue?player=" + encodeURIComponent(player);
+    } else {
+      path = "library?tab=" + view + "&offset=" + offset;
+    }
+    label("list-status", text.loading);
+    api(path, null, function (error, value) {
+      if (request !== listRequest) return;
+      if (error) {
+        nextPage = offset ? priorPage : null;
+        el("more").hidden = nextPage === null;
+        return label("list-status", message(error));
+      }
+      renderItems(value.items);
+      nextPage = value.next == null ? null : value.next;
+      el("more").hidden = nextPage === null;
+      label("list-status", el("results").children.length ? "" : text.empty);
+    });
+  }
+
+  function switchView(selected) {
+    var i;
+    view = selected;
+    for (i = 0; i < nav.length; i += 1) nav[i].setAttribute("aria-pressed", String(nav[i].getAttribute("data-view") === view));
+    label("section-title", text[view]);
+    el("search-form").hidden = view !== "search";
+    el("refresh").hidden = view !== "queue";
+    load(0);
+  }
+
+  el("speaker").onchange = function () {
+    preferred = el("speaker").value;
+    try { window.localStorage.setItem(speakerKey, preferred); } catch (ignore) {}
+    state = null;
+    player = "";
+    label("notice", "");
+    if (view === "queue") load(0);
+    controls();
+    refreshState();
+  };
+  for (index = 0; index < nav.length; index += 1) {
+    nav[index].onclick = function () { switchView(this.getAttribute("data-view")); };
+  }
+  el("search-form").onsubmit = function (event) {
+    event.preventDefault();
+    load(0);
+  };
+  el("more").onclick = function () { if (nextPage !== null) load(nextPage); };
+  el("refresh").onclick = function () { load(0); };
+  el("previous").onclick = function () { action("previous"); };
+  el("playback").onclick = function () { action("play_pause"); };
+  el("next").onclick = function () { action("next"); };
+  el("volume").onchange = function () { action("volume", null, Number(el("volume").value)); };
+  refreshState();
+  switchView(view);
+  window.setInterval(function () { if (!pending && !stateLoading && !document.hidden) refreshState(); }, 5000);
+  window.setInterval(timeline, 1000);
+}());

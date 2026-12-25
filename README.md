@@ -18,6 +18,7 @@ locally on amd64 or aarch64; no external image registry is needed.
 | [Dasher](dasher) | Card-based wall-tablet dashboard | [Guide](docs/dasher/README.md), [settings](dasher/DOCS.md) |
 | [Dasher Apple](dasher-apple) | Apple-inspired dashboard targeting older iPads | [Guide](docs/dasher-apple/README.md), [settings](dasher-apple/DOCS.md) |
 | [Clock Radio](clock-radio) | Bedside clock, music and alarms | [Guide](docs/clock-radio/README.md), [settings](clock-radio/DOCS.md) |
+| [iPad Player](ipad-player) | Dedicated Music Assistant remote for older iPads | [Guide and settings](ipad-player/README.md) |
 | [HUB75 Album Artwork](hub75) | Music Assistant artwork on a WLED matrix | [Guide](docs/hub75/README.md), [settings](hub75/DOCS.md) |
 
 **Already installed from an older repository?** Adding this repository does
@@ -27,6 +28,7 @@ uninstalling anything. Back up options, app configuration and private data.
 Dasher uses host port 8099. Dasher Apple and Clock Radio both default to 8100;
 assign different host ports or disable a host mapping for ingress-only access.
 Direct dashboard ports have no login and must stay on a trusted LAN.
+iPad Player is ingress-only by default; its optional direct port is 8110.
 
 ## Other project
 
@@ -38,8 +40,8 @@ Its source retains the GitHub Spark template's MIT license.
 
 ## Development and releases
 
-Run Node commands separately in `dasher/app`, `dasher-apple/app` or
-`clock-radio/app`. Use `npm ci` and `npm test`; Clock Radio also has
+Run Node commands separately in `dasher/app`, `dasher-apple/app`,
+`clock-radio/app` or `ipad-player/app`. Use `npm ci` and `npm test`; Clock Radio also has
 `npm run check`. For HUB75, create a virtual environment at the repository root,
 install `requirements-dev.txt` and run `python -m unittest discover -s tests -v`.
 FFmpeg and Node.js are required for the real video-decoder tests.
@@ -50,8 +52,8 @@ matching `config.yaml`, and add a release heading in that app's `CHANGELOG.md`.
 For HUB75, update `hub75/config.yaml` and `hub75/CHANGELOG.md`.
 Commit the change and version together, then push to `main`.
 
-CI preserves each project's checks: tests, Home Assistant app linting for the
-three dashboards, and container builds. HUB75 validates its manifest in its
+CI runs tests, Home Assistant app linting for the Node apps, and container builds.
+HUB75 validates its manifest in its
 Python tests and builds both CPU architectures. App folders stay at the
 repository root so Home Assistant can discover and build them independently.
 

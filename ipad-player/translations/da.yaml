@@ -1,0 +1,12 @@
+configuration:
+  music_assistant_url:
+    name: Music Assistant-adresse
+    description: Den direkte adresse til Music Assistant-serveren, som denne app kan tilgå.
+  music_assistant_token:
+    name: Music Assistant-token
+    description: Langtidsholdbart adgangstoken oprettet i profilindstillingerne i Music Assistant.
+  read_only:
+    name: Skrivebeskyttet tilstand
+    description: Tillad visning af bibliotek og afspilning, men blokér afspilningskommandoer.
+network:
+  8110/tcp: Valgfri tabletadgang uden login (kun betroet lokalnetværk)
