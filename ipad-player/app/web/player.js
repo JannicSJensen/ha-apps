@@ -14,6 +14,7 @@
       recently_added_tracks: "Recently added tracks", in_progress_items: "In progress",
       favorite_playlists: "Favorite playlists", artists: "Artists",
       radio: "Radio", search: "Search", queue: "Up next", more: "Load more", refresh: "Refresh queue",
+      libraryLayout: "Library layout", listView: "List", gridView: "Grid",
       add: "Queue", nothing: "Nothing playing", noSpeakers: "No speakers available",
       setup: "Set the Music Assistant URL and token in the app configuration, then restart.",
       permission: "Check the Music Assistant token and its permissions.",
@@ -42,6 +43,7 @@
       recently_added_tracks: "Senest tilføjede numre", in_progress_items: "I gang",
       favorite_playlists: "Favoritplaylister", artists: "Kunstnere",
       radio: "Radio", search: "Søg", queue: "Næste i køen", more: "Indlæs flere", refresh: "Opdater kø",
+      libraryLayout: "Bibliotekslayout", listView: "Liste", gridView: "Gitter",
       add: "Sæt i kø", nothing: "Intet afspilles", noSpeakers: "Ingen højttalere tilgængelige",
       setup: "Angiv Music Assistant-adressen og tokenet i appens konfiguration, og genstart.",
       permission: "Kontrollér Music Assistant-tokenet og dets tilladelser.",
@@ -78,6 +80,7 @@
   var partyAt = 0;
   var partyLayout = "classic";
   var partyLayoutKey = "ipad-player-party-layout";
+  var libraryLayoutKey = "ipad-player-library-layout";
   var partyLists = "";
   var lyricIndex = -2;
   var exploreFeatured = {};
@@ -101,7 +104,21 @@
   }
   try { preferred = window.localStorage.getItem(speakerKey) || ""; } catch (ignore) {}
   try { partyLayout = validPartyLayout(window.localStorage.getItem(partyLayoutKey)); } catch (ignore) {}
+  try { setLibraryLayout(window.localStorage.getItem(libraryLayoutKey)); } catch (ignore) { setLibraryLayout("list"); }
+  el("library-layout").setAttribute("aria-label", text.libraryLayout);
   el("party-layout").value = partyLayout;
+
+  function setLibraryLayout(value) {
+    var layout = value === "grid" ? "grid" : "list";
+    el("results").setAttribute("data-layout", layout);
+    el("layout-list").setAttribute("aria-pressed", String(layout === "list"));
+    el("layout-grid").setAttribute("aria-pressed", String(layout === "grid"));
+  }
+
+  function chooseLibraryLayout(value) {
+    setLibraryLayout(value);
+    try { window.localStorage.setItem(libraryLayoutKey, value); } catch (ignore) {}
+  }
 
   function validPartyLayout(value) {
     return value === "queue" || value === "lyrics" ? value : "classic";
@@ -703,6 +720,7 @@
     turntable();
     el("connection").hidden = view === "party";
     el("party-layout-picker").hidden = view !== "party";
+    el("library-layout").hidden = view === "now" || view === "party" || view === "explore";
     el("results").hidden = view === "party";
     el("explore-panel").hidden = view !== "explore";
     if (view === "party") {
@@ -772,6 +790,8 @@
   };
   el("more").onclick = function () { if (nextPage !== null) load(nextPage); };
   el("refresh").onclick = function () { load(0); };
+  el("layout-list").onclick = function () { chooseLibraryLayout("list"); };
+  el("layout-grid").onclick = function () { chooseLibraryLayout("grid"); };
   el("explore-back").onclick = loadExplore;
   el("explore-more").onclick = function () { if (exploreDetail && exploreOffset !== null) loadExploreSection(exploreOffset); };
   el("previous").onclick = function () { action("previous"); };

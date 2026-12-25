@@ -27,6 +27,8 @@ screen is visible; reduced-motion preferences disable spinning.
 4. Select **Open Web UI** in Home Assistant, then choose your speaker on the
    Now playing screen. Open **Library** to browse or search. **Play** plays the selection now;
    **Queue** adds it to the queue. **Up next** shows the next 30 items.
+   In Library, choose **List** or **Grid** for the browsing, search and queue
+   views. The choice is saved on the device.
 
 The main controls include previous, play/pause, next, shuffle and repeat.
 Repeat cycles through **off → all → one → off**. Shuffle and repeat follow

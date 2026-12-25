@@ -121,6 +121,10 @@
       </nav>
       <div class="collection-heading">
         <h2 id="section-title" class="section-title"></h2>
+        <div id="library-layout" class="library-layout" role="group" aria-label="Library layout" hidden>
+          <button type="button" id="layout-list" data-label="listView" aria-pressed="true">List</button>
+          <button type="button" id="layout-grid" data-label="gridView" aria-pressed="false">Grid</button>
+        </div>
         <label id="party-layout-picker" hidden>
           <span data-label="partyLayout">Party layout</span>
           <select id="party-layout">
@@ -188,7 +192,7 @@
         <button type="submit" data-label="search">Search</button>
       </form>
       <p id="list-status" role="status"></p>
-      <ul id="results"></ul>
+      <ul id="results" data-layout="list"></ul>
       <button type="button" id="more" data-label="more" hidden>Load more</button>
       <button type="button" id="refresh" data-label="refresh" hidden>Refresh queue</button>
     </section>

@@ -4,8 +4,9 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 class Element {
-  constructor(attributes = {}) {
+  constructor(attributes = {}, tagName = "") {
     this.attributes = attributes;
+    this.tagName = tagName;
     this.children = [];
     this.hidden = false;
     this.value = "";
@@ -21,7 +22,8 @@ class Element {
   querySelectorAll(selector) {
     const result = [];
     for (const child of this.children) {
-      if (selector.startsWith(".") && (child.className || "").split(" ").includes(selector.slice(1))) result.push(child);
+      if ((selector === "button" && child.tagName === "button") ||
+          (selector.startsWith(".") && (child.className || "").split(" ").includes(selector.slice(1)))) result.push(child);
       result.push(...child.querySelectorAll(selector));
     }
     return result;
@@ -30,7 +32,7 @@ class Element {
 }
 
 async function loadPlayer({ readOnly = false, queueLocked = false, storage = new Map(), deferParty = false,
-  exploreData = null, deferExplore = false } = {}) {
+  exploreData = null, deferExplore = false, libraryData = null } = {}) {
   const nodes = new Map();
   const element = (id) => {
     if (!nodes.has(id)) nodes.set(id, new Element());
@@ -54,7 +56,7 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
   const document = {
     documentElement: {}, hidden: false, activeElement: null,
     getElementById: element,
-    createElement: () => new Element(),
+    createElement: (tagName) => new Element({}, tagName),
     addEventListener: (name, callback) => { listeners[name] = callback; },
     querySelectorAll: (selector) => selector === "[data-screen]" ? screens : selector === "[data-view]" ? views : [],
   };
@@ -95,7 +97,9 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
       } else if (this.url.startsWith("./api/explore/genre")) {
         response = exploreData.genre;
       } else if (this.url.startsWith("./api/library")) {
-        response = { items: [], next: null };
+        response = libraryData || { items: [], next: null };
+      } else if (this.url.startsWith("./api/queue") || this.url.startsWith("./api/search")) {
+        response = libraryData || { items: [], next: null };
       } else if (this.url.startsWith("./api/party")) {
         response = { name: "Party", hasTarget: true, current, state: playback, elapsed: 42, upcoming: [], qr: "data:image/png;base64,abc" };
         if (this.url.endsWith("layout=lyrics")) {
@@ -159,6 +163,45 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.screens[0].getAttribute("aria-pressed"), "true");
   assert.equal(ui.screens[2].getAttribute("aria-pressed"), "false");
   assert.equal(ui.element("party-qr").getAttribute("src"), null);
+});
+
+test("Library layout switches without refetching, survives navigation and reload, and preserves controls", async () => {
+  const storage = new Map();
+  const libraryData = { items: [{ uri: "library://album/1", title: "Record", subtitle: "Artist", art: null }], next: 24 };
+  const ui = await loadPlayer({ storage, libraryData });
+  assert.equal(ui.element("results").getAttribute("data-layout"), "list");
+  ui.screens[1].onclick();
+  assert.equal(ui.element("library-layout").hidden, true);
+  ui.views[1].onclick();
+  assert.equal(ui.element("library-layout").hidden, false);
+  const row = ui.element("results").children[0];
+  const requests = ui.requests.length;
+  ui.element("layout-grid").onclick();
+  assert.equal(ui.requests.length, requests);
+  assert.equal(ui.element("results").children[0], row);
+  assert.equal(ui.element("results").getAttribute("data-layout"), "grid");
+  assert.equal(ui.element("layout-grid").getAttribute("aria-pressed"), "true");
+  assert.equal(ui.element("layout-list").getAttribute("aria-pressed"), "false");
+  assert.equal(ui.element("more").hidden, false);
+  row.querySelectorAll("button")[0].onclick();
+  row.querySelectorAll("button")[1].onclick();
+  assert.deepEqual(ui.actions.map(({ action }) => action), ["play", "add"]);
+  ui.views[3].onclick();
+  assert.equal(ui.element("results").getAttribute("data-layout"), "grid");
+  ui.views[6].onclick();
+  assert.equal(ui.element("library-layout").hidden, false);
+  ui.screens[2].onclick();
+  assert.equal(ui.element("library-layout").hidden, true);
+  const restored = await loadPlayer({ storage, libraryData, readOnly: true });
+  restored.screens[1].onclick();
+  restored.views[1].onclick();
+  assert.equal(restored.element("results").getAttribute("data-layout"), "grid");
+  assert.ok(restored.element("results").querySelectorAll("button").every((button) => button.disabled));
+  restored.element("layout-list").onclick();
+  assert.equal(restored.element("results").getAttribute("data-layout"), "list");
+  assert.equal(storage.get("ipad-player-library-layout"), "list");
+  const invalid = await loadPlayer({ storage: new Map([["ipad-player-library-layout", "unexpected"]]) });
+  assert.equal(invalid.element("results").getAttribute("data-layout"), "list");
 });
 
 test("Explore navigates recommendations and genres, queues media, and ignores stale responses", async () => {

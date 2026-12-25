@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Add a selectable, device-persistent grid layout with large artwork for Library views.
+
 ## 0.6.0
 
 - Add an Explore landing page with Music Assistant recommendations, featured picks, and browseable genres.
