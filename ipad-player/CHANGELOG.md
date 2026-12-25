@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Add an Explore landing page with Music Assistant recommendations, featured picks, and browseable genres.
+
 ## 0.5.3
 
 - Fix Radio library loading by using the Music Assistant radios endpoint, restoring station playback and queueing.

@@ -92,6 +92,62 @@ test("pages the library, searches, and serves only Music Assistant proxy artwork
   assert.equal((await get("/api/art/https:%2F%2Fexample.invalid")).status, 404);
 });
 
+test("Explore loads enabled Music Assistant recommendations, paginates playable rows and browses genres", async (t) => {
+  const { get, post, commands } = await setup(t);
+  const response = await get("/api/explore");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const explore = await response.json();
+  assert.deepEqual(explore.sections.map(({ title }) => title), [
+    "Recently played", "Playlists Made for You", "Recently added albums",
+  ]);
+  assert.deepEqual(explore.genres.map(({ title }) => title), ["Pop", "Rock"]);
+  const id = explore.sections[2].id;
+  const first = await (await get(`/api/explore/section?id=${id}`)).json();
+  assert.equal(first.items.length, 24);
+  assert.equal(first.next, 24);
+  assert.ok(commands.some(([name, args]) => name === "music/recommendations/items" &&
+    args.provider === "recommendations" && args.item_id === "recently_added_albums"));
+  const second = await (await get(`/api/explore/section?id=${id}&offset=24`)).json();
+  assert.equal(second.items.length, 1);
+  assert.equal(second.next, null);
+  const uri = first.items[0].uri;
+  assert.equal((await post({ player: "kitchen", action: "play", uri })).status, 200);
+  assert.deepEqual(commands.at(-1), ["player_queues/play_media", { queue_id: "queue-kitchen", media: uri, option: "play" }]);
+  const genre = await (await get("/api/explore/genre?id=1")).json();
+  assert.deepEqual(genre.sections.map(({ title }) => title), ["Albums", "Tracks"]);
+  assert.equal(genre.sections[0].items[0].title, "Night Sessions");
+  assert.equal((await post({ player: "kitchen", action: "add", uri: genre.sections[1].items[0].uri })).status, 200);
+  assert.equal(commands.at(-1)[1].option, "add");
+  const before = commands.length;
+  assert.equal((await get("/api/explore/section?id=forged")).status, 400);
+  assert.equal((await get("/api/explore/genre?id=999")).status, 400);
+  assert.equal((await get(`/api/explore/section?id=${id}&offset=-1`)).status, 400);
+  assert.equal(commands.length, before);
+});
+
+test("Explore remains usable when one data source fails and playback stays read-only", async (t) => {
+  const { get, post } = await setup(t, { readOnly: true, async fetchImpl(url, options) {
+    const body = JSON.parse(options.body);
+    if (body.command === "music/genres/library_items") return new Response(null, { status: 500 });
+    if (body.command === "music/recommendations") return Response.json([
+      { provider: "recommendations", item_id: "recently_played", name: "Recent", enabled_by_default: true },
+    ]);
+    if (body.command === "music/recommendations/items") return Response.json([
+      { media_type: "track", uri: "library://track/1", name: "Track" },
+      { media_type: "track", uri: "https://unsafe.example/track/1", name: "Unsafe" },
+      { media_type: "podcast", uri: "library://podcast/1", name: "Unsupported" },
+    ]);
+    throw new Error("Unexpected upstream call");
+  } });
+  const explore = await (await get("/api/explore")).json();
+  assert.equal(explore.partial, true);
+  assert.deepEqual(explore.genres, []);
+  const section = await (await get(`/api/explore/section?id=${explore.sections[0].id}`)).json();
+  assert.deepEqual(section.items.map(({ title }) => title), ["Track"]);
+  assert.equal((await post({ player: "kitchen", action: "play", uri: section.items[0].uri })).status, 403);
+});
+
 test("loads radio pages from Music Assistant's radios API and plays or queues returned stations", async (t) => {
   const { commands, get, post } = await setup(t);
   const firstResponse = await get("/api/library?tab=radio");

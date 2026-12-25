@@ -1,12 +1,14 @@
 import QRCode from "qrcode";
+import { randomUUID } from "node:crypto";
 import { partyLyrics } from "./lyrics.js";
 
 const tabs = new Map([
   ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"],
 ]);
 const types = [...tabs.values()];
+const playableTypes = [...types, "artist"];
 const pageSize = 24;
-const playableUri = /^[a-z0-9_.-]+:\/\/(?:album|playlist|track|radio)\/\S{1,400}$/i;
+const playableUri = /^[a-z0-9_.-]+:\/\/(?:artist|album|playlist|track|radio)\/\S{1,400}$/i;
 const imageId = /^[a-f0-9]{64}$/i;
 const transport = new Map([
   ["resume", "play"], ["pause", "pause"], ["stop", "stop"], ["previous", "previous"], ["next", "next"],
@@ -42,7 +44,7 @@ function artwork(item, fallback) {
 
 function card(item) {
   const uri = item?.uri;
-  if (!types.includes(item?.media_type) || item.available === false || typeof uri !== "string" ||
+  if (!playableTypes.includes(item?.media_type) || item.available === false || typeof uri !== "string" ||
       !playableUri.test(uri) || /^(https?|file|ftp|data|javascript):/i.test(uri)) return null;
   return {
     uri, type: item.media_type, title: item.name || "",
@@ -86,6 +88,8 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   let lastJoinUrl = null;
   let lastQr = null;
   const lyricsCache = new Map();
+  const recommendationRows = new Map();
+  const knownGenres = new Map();
 
   async function upstream(path, options) {
     if (!base || !token) throw new RequestError(503, "setup");
@@ -143,7 +147,11 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   }
 
   function cards(items) {
-    return list(items).map(card).filter(Boolean).map((item) => {
+    return registerCards(list(items).map(card).filter(Boolean));
+  }
+
+  function registerCards(items) {
+    return items.map((item) => {
       known.delete(item.uri);
       known.set(item.uri, true);
       if (known.size > 2000) known.delete(known.keys().next().value);
@@ -152,6 +160,55 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
   }
 
   return {
+    async explore() {
+      const [rows, genres] = await Promise.allSettled([
+        call("music/recommendations"), call("music/genres/library_items", { limit: 100, offset: 0 }),
+      ]);
+      const rowsOk = rows.status === "fulfilled" && Array.isArray(rows.value);
+      const genresOk = genres.status === "fulfilled" && Array.isArray(genres.value);
+      if (!rowsOk && !genresOk) throw new RequestError(502, "upstream");
+      const sections = [];
+      if (rowsOk) {
+        for (const row of rows.value) {
+          if (sections.length >= 16) break;
+          if (!row || row.enabled_by_default === false || typeof row.name !== "string" ||
+              typeof row.provider !== "string" || !row.provider || row.provider.length > 256 ||
+              typeof row.item_id !== "string" || !row.item_id || row.item_id.length > 512) continue;
+          const id = randomUUID();
+          recommendationRows.set(id, { provider: row.provider, item_id: row.item_id });
+          if (recommendationRows.size > 2000) recommendationRows.delete(recommendationRows.keys().next().value);
+          sections.push({ id, title: row.name.slice(0, 200),
+            key: typeof row.translation_key === "string" ? row.translation_key : "" });
+        }
+      }
+      const genreCards = [];
+      if (genresOk) {
+        for (const genre of genres.value.slice(0, 100)) {
+          const id = String(genre?.item_id ?? "");
+          if (!/^\d{1,12}$/.test(id) || typeof genre?.name !== "string" || !genre.name) continue;
+          knownGenres.set(id, true);
+          if (knownGenres.size > 2000) knownGenres.delete(knownGenres.keys().next().value);
+          genreCards.push({ id, title: genre.name.slice(0, 200) });
+        }
+      }
+      return { sections, genres: genreCards, partial: !rowsOk || !genresOk };
+    },
+    async exploreSection(id, offset) {
+      if (!Number.isInteger(offset) || offset < 0 || offset > 10000) throw new RequestError(400, "invalid");
+      const row = recommendationRows.get(id);
+      if (!row) throw new RequestError(400, "invalid");
+      const items = list(await call("music/recommendations/items", row)).map(card).filter(Boolean);
+      return { items: registerCards(items.slice(offset, offset + pageSize)),
+        next: offset + pageSize < items.length ? offset + pageSize : null };
+    },
+    async exploreGenre(id) {
+      if (!knownGenres.has(id)) throw new RequestError(400, "invalid");
+      const rows = list(await call("music/genres/overview", { item_id: id, limit: 25 }));
+      return { sections: rows.slice(0, 12).filter((row) => row && typeof row.name === "string" && Array.isArray(row.items))
+        .map((row) => ({ title: row.name.slice(0, 200),
+          key: typeof row.translation_key === "string" ? row.translation_key : "", items: cards(row.items.slice(0, 25)) }))
+        .filter((row) => row.items.length) };
+    },
     async party(layout) {
       const [joinUrl, target, config] = await Promise.all([
         call("party/url"), call("party/player"), call("party/config"),

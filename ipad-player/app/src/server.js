@@ -47,6 +47,13 @@ export function createPlayerServer(music) {
           return send(res, 200, body, file[1]);
         }
         if (path === "/api/state") return send(res, 200, await music.state(params.get("player")));
+        if (path === "/api/explore") return send(res, 200, await music.explore());
+        if (path === "/api/explore/section") {
+          const offset = params.get("offset") ?? "0";
+          if (!/^\d{1,5}$/.test(offset)) throw new RequestError(400, "invalid");
+          return send(res, 200, await music.exploreSection(params.get("id"), Number(offset)));
+        }
+        if (path === "/api/explore/genre") return send(res, 200, await music.exploreGenre(params.get("id")));
         if (path === "/api/party") {
           const layout = params.get("layout") ?? "classic";
           if (!["classic", "queue", "lyrics"].includes(layout)) throw new RequestError(400, "invalid");

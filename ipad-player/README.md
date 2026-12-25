@@ -35,6 +35,11 @@ dynamic queues. **Stop** remains available beside the speaker selector.
 Use the top navigation to switch between **Now playing**, **Library** and **Party**.
 The volume slider and minus/plus buttons control the selected speaker.
 
+**Library → Explore** shows Music Assistant's enabled recommendation rows,
+featured picks and library genres. Tap a cover to play or use **Queue** to add
+it. Rows and genres depend on the configured providers and library; unsupported
+media types are omitted. Explore is available in read-only mode for browsing.
+
 The app is **ingress-only by default**. If your iPad cannot load the Home
 Assistant frontend, optionally enable the `8110/tcp` host mapping under
 **Configuration > Network** and open `http://<home-assistant-ip>:8110/` in

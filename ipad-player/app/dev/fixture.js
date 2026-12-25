@@ -53,6 +53,28 @@ export function demoAssistant(record = () => {}, party = {}) {
     if (command === "party/url") return send(res, 200, party.url === undefined ? "http://music-assistant.local:8095/?join=demo-party" : party.url);
     if (command === "party/player") return send(res, 200, party.target === undefined ? "kitchen" : party.target);
     if (command === "party/config") return send(res, 200, { party_name: "Demo Party", qr_text: "Scan to join the party" });
+    if (command === "music/recommendations") return send(res, 200, [
+      { provider: "recommendations", item_id: "recently_played", name: "Recently played", translation_key: "recently_played", enabled_by_default: true },
+      { provider: "sample-music", item_id: "made_for_you", name: "Playlists Made for You", enabled_by_default: true },
+      { provider: "recommendations", item_id: "recently_added_albums", name: "Recently added albums", translation_key: "recently_added_albums", enabled_by_default: true },
+      { provider: "recommendations", item_id: "disabled", name: "Disabled", enabled_by_default: false },
+    ]);
+    if (command === "music/recommendations/items") {
+      if (args.provider === "recommendations" && args.item_id === "recently_played") {
+        return send(res, 200, [catalog.tracks[0], catalog.radio[0], catalog.albums[0], catalog.playlists[0]]);
+      }
+      if (args.provider === "sample-music" && args.item_id === "made_for_you") return send(res, 200, catalog.playlists);
+      if (args.provider === "recommendations" && args.item_id === "recently_added_albums") return send(res, 200, catalog.albums);
+      return send(res, 404, {});
+    }
+    if (command === "music/genres/library_items") return send(res, 200, [
+      { item_id: "1", name: "Pop" }, { item_id: "2", name: "Rock" },
+    ]);
+    if (command === "music/genres/overview" && args.item_id === "1") return send(res, 200, [
+      { name: "Albums", translation_key: "albums", items: catalog.albums.slice(0, 3) },
+      { name: "Tracks", translation_key: "tracks", items: catalog.tracks },
+    ]);
+    if (command === "music/genres/overview" && args.item_id === "2") return send(res, 200, []);
     if (command === "metadata/get_track_lyrics") {
       if (args.track.uri === "library://track/1") return send(res, 200, [null,
         "[offset:100]\n[00:40.00]City lights are fading\n[00:44.00][01:25.00]The last train rolls away\n[00:48.00]Morning finds the river"]);

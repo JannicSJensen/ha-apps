@@ -9,24 +9,35 @@ class Element {
     this.children = [];
     this.hidden = false;
     this.value = "";
-    this.textContent = "";
+    this._textContent = "";
     this.style = {};
   }
   getAttribute(name) { return this.attributes[name] ?? null; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   removeAttribute(name) { delete this.attributes[name]; }
   appendChild(child) { this.children.push(child); }
-  querySelectorAll() { return []; }
+  set textContent(value) { this._textContent = value; this.children = []; }
+  get textContent() { return this._textContent; }
+  querySelectorAll(selector) {
+    const result = [];
+    for (const child of this.children) {
+      if (selector.startsWith(".") && (child.className || "").split(" ").includes(selector.slice(1))) result.push(child);
+      result.push(...child.querySelectorAll(selector));
+    }
+    return result;
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
 }
 
-async function loadPlayer({ readOnly = false, queueLocked = false, storage = new Map(), deferParty = false } = {}) {
+async function loadPlayer({ readOnly = false, queueLocked = false, storage = new Map(), deferParty = false,
+  exploreData = null, deferExplore = false } = {}) {
   const nodes = new Map();
   const element = (id) => {
     if (!nodes.has(id)) nodes.set(id, new Element());
     return nodes.get(id);
   };
   const screens = ["now", "library", "party"].map((screen) => new Element({ "data-screen": screen }));
-  const views = ["albums", "playlists", "tracks", "radio", "search", "queue"].map((view) => new Element({ "data-view": view }));
+  const views = ["explore", "albums", "playlists", "tracks", "radio", "search", "queue"].map((view) => new Element({ "data-view": view }));
   const actions = [];
   const requests = [];
   let volume = 35;
@@ -37,6 +48,7 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
   const listeners = {};
   const intervals = [];
   const partyRequests = [];
+  const exploreRequests = [];
   let now = 0;
   const current = { title: "After Hours", subtitle: "The Night Signals", duration: 198, art: null };
   const document = {
@@ -46,6 +58,9 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
     addEventListener: (name, callback) => { listeners[name] = callback; },
     querySelectorAll: (selector) => selector === "[data-screen]" ? screens : selector === "[data-view]" ? views : [],
   };
+  for (const id of ["explore-picks", "explore-sections", "explore-genre-list"]) {
+    element("explore-panel").appendChild(element(id));
+  }
   class XHR {
     open(method, url) { this.method = method; this.url = url; }
     setRequestHeader() {}
@@ -65,6 +80,20 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
         if (action.action === "shuffle") shuffle = !shuffle;
         if (action.action === "repeat") repeat = { off: "all", all: "one", one: "off" }[repeat];
         response = { ok: true };
+      } else if (this.url === "./api/explore") {
+        response = exploreData?.overview || { sections: [], genres: [], partial: false };
+        if (deferExplore) {
+          exploreRequests.push(() => {
+            this.status = 200;
+            this.responseText = JSON.stringify(response);
+            this.onload();
+          });
+          return;
+        }
+      } else if (this.url.startsWith("./api/explore/section")) {
+        response = this.url.includes("offset=24") ? exploreData.second : exploreData.first;
+      } else if (this.url.startsWith("./api/explore/genre")) {
+        response = exploreData.genre;
       } else if (this.url.startsWith("./api/library")) {
         response = { items: [], next: null };
       } else if (this.url.startsWith("./api/party")) {
@@ -92,7 +121,7 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
     window: { localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
       setInterval: (callback) => intervals.push(callback) },
   });
-  return { element, screens, views, requests, actions, document, partyRequests,
+  return { element, screens, views, requests, actions, document, partyRequests, exploreRequests,
     tick: (ms) => { now += ms; intervals.at(-1)(); },
     poll: () => intervals[0](), setVolume: (value) => { volume = value; },
     failState: () => { failed = true; }, visibility: (hidden) => { document.hidden = hidden; listeners.visibilitychange(); } };
@@ -115,6 +144,10 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.element("app-header").hidden, false);
   assert.equal(ui.screens[1].getAttribute("aria-pressed"), "true");
   assert.equal(ui.screens[0].getAttribute("aria-pressed"), "false");
+  assert.ok(ui.requests.includes("./api/explore"));
+  assert.equal(ui.element("explore-panel").hidden, false);
+  ui.views[1].onclick();
+  assert.equal(ui.element("explore-panel").hidden, true);
   assert.ok(ui.requests.some((url) => url.startsWith("./api/library?tab=albums")));
   ui.screens[2].onclick();
   assert.equal(ui.element("party-panel").hidden, false);
@@ -126,6 +159,40 @@ test("starts in now playing, switches views, and adjusts volume without losing P
   assert.equal(ui.screens[0].getAttribute("aria-pressed"), "true");
   assert.equal(ui.screens[2].getAttribute("aria-pressed"), "false");
   assert.equal(ui.element("party-qr").getAttribute("src"), null);
+});
+
+test("Explore navigates recommendations and genres, queues media, and ignores stale responses", async () => {
+  const item = { uri: "library://album/1", title: "Record", type: "album", art: null };
+  const exploreData = {
+    overview: { sections: [{ id: "row", title: "Albums" }], genres: [{ id: "1", title: "Pop" }] },
+    first: { items: [item], next: 24 }, second: { items: [item], next: null },
+    genre: { sections: [{ title: "Albums", items: [item] }] },
+  };
+  const ui = await loadPlayer({ exploreData });
+  ui.screens[1].onclick();
+  assert.equal(ui.element("explore-featured").hidden, false);
+  assert.equal(ui.element("explore-genre-list").children[0].textContent, "Pop");
+  ui.element("explore-genre-list").children[0].onclick();
+  assert.equal(ui.element("section-title").textContent, "Pop");
+  assert.equal(ui.element("explore-sections").querySelectorAll(".explore-card").length, 1);
+  ui.element("explore-back").onclick();
+  const row = ui.element("explore-sections").children[0].children[0];
+  row.children[0].children[1].onclick();
+  assert.equal(ui.element("section-title").textContent, "Albums");
+  ui.element("explore-more").onclick();
+  assert.equal(ui.element("explore-sections").querySelectorAll(".explore-card").length, 2);
+  ui.element("explore-sections").querySelectorAll(".explore-add")[0].onclick();
+  assert.equal(ui.actions.at(-1).action, "add");
+  assert.equal(ui.actions.at(-1).uri, item.uri);
+  const readOnly = await loadPlayer({ exploreData, readOnly: true });
+  readOnly.screens[1].onclick();
+  assert.equal(readOnly.element("explore-picks").querySelector(".explore-play").disabled, true);
+  const stale = await loadPlayer({ exploreData, deferExplore: true });
+  stale.screens[1].onclick();
+  stale.views[1].onclick();
+  stale.exploreRequests[0]();
+  assert.equal(stale.element("explore-genre-list").children.length, 0);
+  assert.equal(stale.element("explore-panel").hidden, true);
 });
 
 test("Party layout is local, survives a reload, and ignores late responses from another layout or view", async () => {

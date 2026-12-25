@@ -111,7 +111,8 @@
     </section>
     <section class="collection" id="collection" aria-labelledby="section-title" hidden>
       <nav id="views" aria-label="Music">
-        <button type="button" data-view="albums" data-label="albums" aria-pressed="true">Albums</button>
+        <button type="button" data-view="explore" data-label="explore" aria-pressed="true">Explore</button>
+        <button type="button" data-view="albums" data-label="albums" aria-pressed="false">Albums</button>
         <button type="button" data-view="playlists" data-label="playlists" aria-pressed="false">Playlists</button>
         <button type="button" data-view="tracks" data-label="tracks" aria-pressed="false">Tracks</button>
         <button type="button" data-view="radio" data-label="radio" aria-pressed="false">Radio</button>
@@ -128,6 +129,23 @@
             <option value="lyrics" data-label="partyLyrics">Lyrics</option>
           </select>
         </label>
+      </div>
+      <div id="explore-panel" hidden>
+        <p id="explore-action-status" role="status"></p>
+        <button type="button" id="explore-back" data-label="exploreBack" hidden>Back to Explore</button>
+        <div id="explore-featured" hidden>
+          <div class="explore-heading"><h3 data-label="topPicks">Top picks for you</h3></div>
+          <div id="explore-picks" class="explore-picks"></div>
+        </div>
+        <div id="explore-sections"></div>
+        <section id="explore-genres" hidden>
+          <div class="explore-heading">
+            <h3 data-label="browseGenres">Browse by genre</h3>
+            <button type="button" id="explore-genres-more" data-label="showAll" hidden>Show all</button>
+          </div>
+          <div id="explore-genre-list" class="explore-genre-list"></div>
+        </section>
+        <button type="button" id="explore-more" data-label="more" hidden>Load more</button>
       </div>
       <section id="party-panel" class="party" aria-labelledby="section-title" data-layout="classic" hidden>
         <img id="party-backdrop" class="party-backdrop" alt="" hidden>
