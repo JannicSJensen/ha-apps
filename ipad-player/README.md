@@ -1,6 +1,6 @@
-# iPad Player
+# Jukebox
 
-A touch-friendly Music Assistant remote for older iPads, built on the same
+A touch-friendly Music Assistant jukebox for older iPads, built on the same
 approach as [Dasher Apple](../dasher-apple): a small Node server and a
 framework-free Safari UI using ES5 and XHR. The compatibility target is
 Safari on iOS 12.5.8. Music plays on a selected **Music Assistant speaker**,
@@ -14,7 +14,7 @@ screen is visible; reduced-motion preferences disable spinning.
 ## Install and configure
 
 1. Add the [Home Assistant Apps repository](../README.md) to the app store.
-   Install **iPad Player**.
+   Install **Jukebox**.
 2. In Music Assistant, create a long-lived access token under **Settings >
    Profile**. The token's user needs access to the library, players and queues;
    playback also requires player and queue control permissions.
@@ -43,7 +43,7 @@ Safari. For a kiosk shortcut, use Safari's **Add to Home Screen**.
 
 Enable the [Music Assistant Party plugin](https://www.music-assistant.io/plugins/party/)
 and its **Enable Guest Access via QR Code** option, then open **Party** in
-iPad Player. The view follows the player or queue configured in the plugin
+Jukebox. The view follows the player or queue configured in the plugin
 (including Auto mode), not the speaker selected elsewhere in this app. It
 shows the current track, upcoming songs and the plugin's guest invitation.
 The QR is generated locally and refreshed periodically; the Music Assistant

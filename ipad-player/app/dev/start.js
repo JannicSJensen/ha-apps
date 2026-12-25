@@ -8,5 +8,5 @@ await once(assistant, "listening");
 const url = `http://127.0.0.1:${assistant.address().port}`;
 const server = createPlayerServer(createMusic({ url, token: demoToken }));
 server.listen(Number(process.env.PORT ?? 8110), "127.0.0.1", () => {
-  console.log(`iPad Player demo: http://127.0.0.1:${server.address().port}/`);
+  console.log(`Jukebox demo: http://127.0.0.1:${server.address().port}/`);
 });

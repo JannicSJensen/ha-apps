@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Rename the app and Home Assistant panel to Jukebox.
+
 ## 0.5.0
 
 - Choose Classic, Queue or Lyrics in Party and remember the layout on each device.

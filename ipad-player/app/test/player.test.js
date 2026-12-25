@@ -33,6 +33,8 @@ async function setup(t, options = {}) {
 test("serves an ingress-relative UI whose active script parses as ES5", async (t) => {
   const { get } = await setup(t);
   const html = await (await get("/")).text();
+  assert.match(html, /<title>Jukebox<\/title>/);
+  assert.match(html, /<h1>Jukebox<\/h1>/);
   const relative = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map((match) => match[1]);
   assert.ok(relative.includes("./player.js"));
   for (const asset of relative) {
@@ -307,6 +309,8 @@ test("shows setup and token errors without exposing upstream details", async (t)
 test("keeps initial release metadata in sync", async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
   const manifest = await read("../../config.yaml");
+  assert.match(manifest, /^name: Jukebox$/m);
+  assert.match(manifest, /^panel_title: Jukebox$/m);
   const version = manifest.match(/^version: "([^"]+)"$/m)[1];
   const pkg = JSON.parse(await read("../package.json"));
   const lock = JSON.parse(await read("../package-lock.json"));

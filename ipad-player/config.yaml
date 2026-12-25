@@ -1,5 +1,5 @@
-name: iPad Player
-version: "0.5.0"
+name: Jukebox
+version: "0.5.1"
 slug: ipad_player
 url: https://github.com/JannicSJensen/ha-apps/tree/main/ipad-player
 description: Music Assistant remote for older iPads
@@ -10,7 +10,7 @@ init: false
 ingress: true
 ingress_port: 8110
 panel_icon: mdi:music
-panel_title: iPad Player
+panel_title: Jukebox
 ports:
   8110/tcp: null
 ports_description:

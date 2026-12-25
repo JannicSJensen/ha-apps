@@ -6,7 +6,7 @@ let options = {};
 try {
   options = JSON.parse(readFileSync("/data/options.json", "utf8"));
 } catch (error) {
-  if (error.code !== "ENOENT") throw new Error("Could not read iPad Player app options.");
+  if (error.code !== "ENOENT") throw new Error("Could not read Jukebox app options.");
 }
 
 const music = createMusic({
@@ -16,5 +16,5 @@ const music = createMusic({
 });
 const server = createPlayerServer(music);
 server.listen(Number(process.env.PORT ?? 8110), process.env.HOST ?? "0.0.0.0", () => {
-  console.log(`iPad Player listening on port ${server.address().port}`);
+  console.log(`Jukebox listening on port ${server.address().port}`);
 });
