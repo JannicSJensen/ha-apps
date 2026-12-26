@@ -11,9 +11,16 @@
   <link rel="stylesheet" href="./player.css">
   <script defer src="./player.js"></script>
 </head>
-<body>
+<body data-player-layout="record">
   <header class="top" id="app-header">
     <h1>Jukebox</h1>
+    <label class="player-layout-picker" for="player-layout">
+      <span data-label="playerLayout">Player layout</span>
+      <select id="player-layout">
+        <option value="record" data-label="recordLayout">Record</option>
+        <option value="lounge" data-label="loungeLayout">Music &amp; speakers</option>
+      </select>
+    </label>
     <nav class="screen-nav" aria-label="Views">
       <button type="button" data-screen="now" data-label="now" aria-pressed="true">Now playing</button>
       <button type="button" data-screen="library" data-label="library" aria-pressed="false">Library</button>
@@ -60,8 +67,10 @@
       </div>
       <div class="details">
         <p class="sr-only" id="now-label" data-label="now">Now playing</p>
-        <h2 id="title"></h2>
-        <p id="artist"></p>
+        <div class="track-summary">
+          <div class="square-cover" aria-hidden="true"><span>♫</span><img id="square-cover" alt="" hidden></div>
+          <div class="track-text"><h2 id="title"></h2><p id="artist"></p></div>
+        </div>
         <div class="timeline">
           <progress id="progress" max="1" value="0" aria-labelledby="now-label" hidden></progress>
           <div class="times" id="times" hidden><span id="elapsed"></span><span id="duration"></span></div>
@@ -95,25 +104,41 @@
           <label class="output" id="speaker-control"><span id="output-status">Speaker</span>
             <select id="speaker" disabled></select>
           </label>
+          <button type="button" id="open-play-on" class="open-play-on" hidden><span data-label="playOn">Play on</span></button>
           <button type="button" id="stop" class="stop-button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>
             <span class="sr-only" data-label="stop">Stop</span>
           </button>
         </div>
         <div id="volume-wrap" class="volume" hidden>
-          <button type="button" id="volume-down" class="volume-button" disabled><span aria-hidden="true">−</span><span class="sr-only" data-label="volumeDown">Volume down</span></button>
+          <button type="button" id="volume-down" class="volume-button" disabled><span class="volume-minus" aria-hidden="true">−</span><svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9zm12-1c3 2 3 6 0 8m3-11c5 4 5 10 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="sr-only" data-label="volumeDown">Volume down</span></button>
           <label for="volume" class="sr-only" data-label="volume">Volume</label>
           <input id="volume" type="range" min="0" max="100" value="0">
           <button type="button" id="volume-up" class="volume-button" disabled><span aria-hidden="true">+</span><span class="sr-only" data-label="volumeUp">Volume up</span></button>
+          <span id="volume-value" aria-hidden="true"></span>
         </div>
+        <button type="button" id="move-music" class="move-music" hidden disabled></button>
         <p id="notice" role="status"></p>
       </div>
     </section>
     <section class="collection" id="collection" aria-labelledby="section-title" hidden>
+      <nav id="lounge-tabs" class="lounge-tabs" aria-label="Music and speakers" hidden>
+        <button type="button" id="lounge-music" data-label="music" aria-pressed="true">Music</button>
+        <button type="button" id="lounge-speakers" data-label="speakers" aria-pressed="false">Speakers</button>
+      </nav>
+      <div id="speaker-panel" hidden><div id="speaker-list"></div><p id="speaker-status" role="status"></p></div>
+      <div class="collection-content" id="collection-content">
+      <div id="lounge-picks" class="lounge-picks" hidden></div>
+      <form id="search-form" role="search" hidden>
+        <label class="sr-only" for="query" data-label="search">Search</label>
+        <input id="query" type="search" maxlength="100" autocomplete="off" required>
+        <button type="submit"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="search-button-text" data-label="search">Search</span></button>
+      </form>
       <nav id="views" aria-label="Music">
         <button type="button" data-view="explore" data-label="explore" aria-pressed="true">Explore</button>
         <button type="button" data-view="albums" data-label="albums" aria-pressed="false">Albums</button>
         <button type="button" data-view="playlists" data-label="playlists" aria-pressed="false">Playlists</button>
+        <button type="button" data-view="artists" data-label="artists" aria-pressed="false">Artists</button>
         <button type="button" data-view="tracks" data-label="tracks" aria-pressed="false">Tracks</button>
         <button type="button" data-view="radio" data-label="radio" aria-pressed="false">Radio</button>
         <button type="button" data-view="search" data-label="search" aria-pressed="false">Search</button>
@@ -186,17 +211,20 @@
           <p id="party-empty"></p>
         </div>
       </section>
-      <form id="search-form" role="search" hidden>
-        <label class="sr-only" for="query" data-label="search">Search</label>
-        <input id="query" type="search" maxlength="100" autocomplete="off" required>
-        <button type="submit" data-label="search">Search</button>
-      </form>
       <p id="list-status" role="status"></p>
       <ul id="results" data-layout="list"></ul>
       <button type="button" id="more" data-label="more" hidden>Load more</button>
       <button type="button" id="refresh" data-label="refresh" hidden>Refresh queue</button>
+      </div>
     </section>
   </main>
+  <div id="play-on-overlay" class="play-on-overlay" hidden>
+    <section id="play-on-dialog" class="play-on-dialog" role="dialog" aria-modal="true" aria-labelledby="play-on-title" tabindex="-1">
+      <div class="play-on-heading"><h2 id="play-on-title" data-label="playOn">Play on</h2><button type="button" id="play-on-close"><span aria-hidden="true">×</span><span class="sr-only" data-label="close">Close</span></button></div>
+      <div id="play-on-list"></div>
+      <p id="play-on-status" role="status"></p>
+    </section>
+  </div>
   <noscript>Jukebox requires JavaScript.</noscript>
 </body>
 </html>

@@ -29,7 +29,13 @@
       partyDisabled: "Enable guest access in the Music Assistant Party plugin to show a join code.",
       partyJoin: "Scan to join the party", partyPaused: "Paused", partyEmpty: "No upcoming songs.",
       partyLayout: "Party layout", partyClassic: "Classic", partyQueue: "Queue", partyLyrics: "Lyrics",
-      partyRecent: "Previous tracks", partyNoLyrics: "No lyrics available for this track.", partyLyricsSoon: "Lyrics will start shortly."
+      partyRecent: "Previous tracks", partyNoLyrics: "No lyrics available for this track.", partyLyricsSoon: "Lyrics will start shortly.",
+      playerLayout: "Player layout", recordLayout: "Record", loungeLayout: "Music & speakers",
+      music: "Music", speakers: "Speakers", playOn: "Play on", close: "Close", ready: "Ready",
+      pickMusic: "Pick something to play", moveHere: "Move the music here", transfer: "Move here",
+      joinSpeaker: "Add speaker", leaveSpeaker: "Remove speaker", selectedSpeaker: "Selected speaker",
+      groupingUnavailable: "These speakers cannot be grouped.", transferUnavailable: "No active queue to move.",
+      moved: "Music moved.", joined: "Speaker added.", left: "Speaker removed."
     },
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause", stop: "Stop",
@@ -58,7 +64,13 @@
       partyDisabled: "Aktivér gæsteadgang i Music Assistants Party-plugin for at vise en tilmeldingskode.",
       partyJoin: "Scan for at deltage i festen", partyPaused: "På pause", partyEmpty: "Ingen kommende numre.",
       partyLayout: "Festlayout", partyClassic: "Klassisk", partyQueue: "Kø", partyLyrics: "Sangtekst",
-      partyRecent: "Tidligere numre", partyNoLyrics: "Der er ingen sangtekst til dette nummer.", partyLyricsSoon: "Sangteksten starter snart."
+      partyRecent: "Tidligere numre", partyNoLyrics: "Der er ingen sangtekst til dette nummer.", partyLyricsSoon: "Sangteksten starter snart.",
+      playerLayout: "Afspillerlayout", recordLayout: "Pladespiller", loungeLayout: "Musik og højttalere",
+      music: "Musik", speakers: "Højttalere", playOn: "Afspil på", close: "Luk", ready: "Klar",
+      pickMusic: "Vælg noget at afspille", moveHere: "Flyt musikken hertil", transfer: "Flyt hertil",
+      joinSpeaker: "Tilføj højttaler", leaveSpeaker: "Fjern højttaler", selectedSpeaker: "Valgt højttaler",
+      groupingUnavailable: "Disse højttalere kan ikke grupperes.", transferUnavailable: "Ingen aktiv kø at flytte.",
+      moved: "Musikken er flyttet.", joined: "Højttaleren er tilføjet.", left: "Højttaleren er fjernet."
     }
   };
   var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
@@ -92,6 +104,17 @@
   var localized = document.querySelectorAll("[data-label]");
   var speakerKey = "ipad-player-speaker";
   var speakerOptions = "";
+  var playerLayout = "record";
+  var playerLayoutKey = "ipad-player-layout";
+  var speakerState = null;
+  var speakerRequest = 0;
+  var speakerLoading = false;
+  var speakerPending = false;
+  var speakerEditing = null;
+  var speakerSignature = "";
+  var loungeRequest = 0;
+  var loungePicksLoaded = false;
+  var dialogFocus = null;
   var index;
 
   function el(id) { return document.getElementById(id); }
@@ -107,6 +130,13 @@
   try { setLibraryLayout(window.localStorage.getItem(libraryLayoutKey)); } catch (ignore) { setLibraryLayout("list"); }
   el("library-layout").setAttribute("aria-label", text.libraryLayout);
   el("party-layout").value = partyLayout;
+  el("query").placeholder = text.search;
+  el("lounge-tabs").setAttribute("aria-label", text.music + " / " + text.speakers);
+  try { playerLayout = validPlayerLayout(window.localStorage.getItem(playerLayoutKey)); } catch (ignore) {}
+  document.body.setAttribute("data-player-layout", playerLayout);
+  el("player-layout").value = playerLayout;
+
+  function validPlayerLayout(value) { return value === "lounge" ? "lounge" : "record"; }
 
   function setLibraryLayout(value) {
     var layout = value === "grid" ? "grid" : "list";
@@ -156,12 +186,13 @@
   function turntable() {
     var playing = Boolean(state && state.state === "playing");
     el("now-panel").setAttribute("data-playing", String(playing));
-    el("record").setAttribute("data-spinning", String(playing && view === "now" && !document.hidden));
+    el("record").setAttribute("data-spinning", String(playing && playerLayout === "record" && view === "now" && !document.hidden));
   }
 
   function volumeFill() {
     var value = Math.max(0, Math.min(100, Number(el("volume").value) || 0));
-    el("volume").style.background = "linear-gradient(to right, #a52222 " + value + "%, #393e40 " + value + "%)";
+    el("volume").style.background = "linear-gradient(to right, " + (playerLayout === "lounge" ? "#ed604d" : "#a52222") + " " + value + "%, #393e40 " + value + "%)";
+    label("volume-value", value);
   }
 
   function timeline() {
@@ -323,10 +354,12 @@
   }
 
   function controls() {
-    var disabled = !player || !state || state.readOnly || pending;
+    var disabled = !player || !state || state.readOnly || pending || speakerPending;
     var buttons = el("results").querySelectorAll("button");
     var i;
     var exploreButtons = el("explore-panel").querySelectorAll(".explore-play");
+    el("speaker").disabled = !player || pending || speakerPending;
+    el("open-play-on").disabled = !player || pending || speakerPending;
     el("previous").disabled = el("next").disabled = el("playback").disabled = disabled;
     el("stop").disabled = disabled;
     el("shuffle").disabled = disabled || state.shuffle == null || state.queueLocked;
@@ -336,6 +369,9 @@
     el("volume-up").disabled = el("volume").disabled || state.volume >= 100;
     for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled;
     for (i = 0; i < exploreButtons.length; i += 1) exploreButtons[i].disabled = disabled;
+    buttons = el("lounge-picks").querySelectorAll("button");
+    for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled;
+    speakerControls();
   }
 
   function renderState(value) {
@@ -357,7 +393,7 @@
     chooser.disabled = !player || pending;
     chooser.value = player;
     label("title", current && current.title || text.nothing);
-    label("artist", current && current.subtitle || "");
+    label("artist", current && current.subtitle || (playerLayout === "lounge" && !current ? text.pickMusic : ""));
     label("output-status", value.state === "playing" ? text.playingOn : value.state === "paused" ? text.pausedOn : text.speaker);
     chooser.setAttribute("aria-label", text.speaker);
     el("shuffle").setAttribute("aria-pressed", String(value.shuffle === true));
@@ -373,6 +409,7 @@
       el("play-icon").removeAttribute("hidden");
     }
     art(el("cover"), current && current.art);
+    art(el("square-cover"), current && current.art);
     el("volume-wrap").hidden = value.volume == null;
     if (value.volume != null && !pending && !editingVolume) el("volume").value = value.volume;
     volumeFill();
@@ -393,6 +430,9 @@
         player = "";
         label("connection", message(error));
         el("speaker").disabled = true;
+        speakerRequest += 1;
+        speakerLoading = false;
+        speakerState = null;
         turntable();
         controls();
         return;
@@ -404,11 +444,12 @@
       label("connection", !player ? text.noSpeakers : value.readOnly ? text.readOnly : "");
       renderState(value);
       if (view === "queue" && previous !== player) load(0);
+      if (playerLayout === "lounge" && view !== "party" && previous !== player) refreshSpeakers();
     });
   }
 
   function action(name, uri, volume) {
-    if (!player || !state || state.readOnly || pending) return;
+    if (!player || !state || state.readOnly || pending || speakerPending) return;
     pending = true;
     stateRequest += 1;
     controls();
@@ -435,6 +476,7 @@
     button.type = "button";
     button.textContent = text[name];
     button.setAttribute("aria-label", text[name] + ": " + item.title);
+    button.className = "item-" + name;
     button.onclick = function () { action(name, item.uri); };
     row.appendChild(button);
   }
@@ -644,13 +686,17 @@
     for (i = 0; i < items.length; i += 1) {
       var item = items[i];
       var row = document.createElement("li");
-      var thumb = document.createElement("div");
+      var thumb = document.createElement(playerLayout === "lounge" && item.uri ? "button" : "div");
       var img = document.createElement("img");
       var heading = document.createElement("div");
       var subtitle = document.createElement("div");
-      row.className = "item";
+      row.className = "item" + (view === "artists" ? " artist-item" : "");
       thumb.className = "thumb";
-      thumb.setAttribute("aria-hidden", "true");
+      if (playerLayout === "lounge" && item.uri) {
+        thumb.type = "button";
+        thumb.setAttribute("aria-label", text.play + ": " + item.title);
+        thumb.onclick = (function (media) { return function () { action("play", media.uri); }; }(item));
+      } else thumb.setAttribute("aria-hidden", "true");
       img.alt = "";
       art(img, item.art);
       thumb.appendChild(img);
@@ -703,26 +749,350 @@
     });
   }
 
+  function loadLoungePicks() {
+    var request = ++loungeRequest;
+    loungePicksLoaded = true;
+    el("lounge-picks").textContent = "";
+    api("explore", null, function (error, value) {
+      var remaining;
+      var rows = [];
+      var seen = {};
+      var count = 0;
+      var i;
+      if (request !== loungeRequest || playerLayout !== "lounge") return;
+      if (error) { loungePicksLoaded = false; return; }
+      remaining = Math.min(3, value.sections.length);
+      function finish() {
+        var j;
+        var k;
+        var item;
+        var button;
+        if (remaining) return;
+        for (j = 0; j < rows.length && count < 3; j += 1) {
+          for (k = 0; rows[j] && k < rows[j].length && count < 3; k += 1) {
+            item = rows[j][k];
+            if (Object.prototype.hasOwnProperty.call(seen, item.uri)) continue;
+            seen[item.uri] = true;
+            count += 1;
+            button = document.createElement("button");
+            button.type = "button";
+            button.textContent = item.title;
+            button.setAttribute("aria-label", text.play + ": " + item.title);
+            button.onclick = (function (media) { return function () { action("play", media.uri); }; }(item));
+            el("lounge-picks").appendChild(button);
+          }
+        }
+        controls();
+      }
+      function loadRow(row, position) {
+        api("explore/section?id=" + encodeURIComponent(row.id), null, function (rowError, result) {
+          if (request !== loungeRequest || playerLayout !== "lounge") return;
+          rows[position] = rowError ? [] : result.items;
+          remaining -= 1;
+          finish();
+        });
+      }
+      for (i = 0; i < Math.min(3, value.sections.length); i += 1) loadRow(value.sections[i], i);
+      finish();
+    });
+  }
+
+  function speakerControls() {
+    var disabled = !state || !player || state.readOnly || pending || speakerPending || !speakerState || speakerState.readOnly;
+    var buttons = el("speaker-list").querySelectorAll(".speaker-action");
+    var dialogButtons = el("play-on-list").querySelectorAll(".speaker-action");
+    var sliders = el("speaker-list").querySelectorAll(".speaker-volume");
+    var dialogSliders = el("play-on-list").querySelectorAll(".speaker-volume");
+    var source = null;
+    var i;
+    for (i = 0; i < buttons.length; i += 1) buttons[i].disabled = disabled || buttons[i].getAttribute("data-allowed") !== "true";
+    for (i = 0; i < dialogButtons.length; i += 1) dialogButtons[i].disabled = disabled || dialogButtons[i].getAttribute("data-allowed") !== "true";
+    for (i = 0; i < sliders.length; i += 1) sliders[i].disabled = disabled;
+    for (i = 0; i < dialogSliders.length; i += 1) dialogSliders[i].disabled = disabled;
+    if (speakerState && state && state.state !== "playing") {
+      for (i = 0; i < speakerState.players.length; i += 1) {
+        if (speakerState.players[i].state === "playing" && speakerState.players[i].canTransfer) {
+          source = speakerState.players[i];
+          break;
+        }
+      }
+    }
+    label("move-music", text.moveHere + (source ? " (" + source.name + ")" : ""));
+    el("move-music").hidden = playerLayout !== "lounge" || view === "party" || !source;
+    el("move-music").disabled = disabled || !source;
+    el("move-music").onclick = function () { if (source) speakerAction(source.id, "transfer", player); };
+  }
+
+  function speakerAction(id, name, target, volume) {
+    if (!state || !player || state.readOnly || !speakerState || speakerState.readOnly || pending || speakerPending) return;
+    speakerPending = true;
+    stateRequest += 1;
+    speakerRequest += 1;
+    speakerLoading = false;
+    controls();
+    label("play-on-status", "");
+    label("speaker-status", "");
+    api("action", { player: id, action: name, target: target, volume: volume }, function (error) {
+      var notice = error ? message(error) : name === "transfer" ? text.moved : name === "group" ? text.joined : name === "ungroup" ? text.left : "";
+      speakerPending = false;
+      speakerEditing = null;
+      speakerSignature = "";
+      label("notice", notice);
+      label("play-on-status", notice);
+      label("speaker-status", notice);
+      controls();
+      refreshState();
+      refreshSpeakers();
+    });
+  }
+
+  function speakerCard(entry, dialog) {
+    var card = document.createElement("article");
+    var heading = document.createElement("div");
+    var icon = document.createElement("span");
+    var name = document.createElement("button");
+    var title = document.createElement("strong");
+    var subtitle = document.createElement("span");
+    var join = document.createElement("button");
+    var volume;
+    var slider;
+    var amount;
+    var move;
+    card.className = "speaker-card";
+    heading.className = "speaker-card-heading";
+    icon.className = "speaker-symbol";
+    icon.innerHTML = entry.state === "playing" ?
+      '<svg viewBox="0 0 24 24"><rect x="2" y="13" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="11" rx="1"/><rect x="18" y="4" width="4" height="16" rx="1"/></svg>' :
+      '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="15" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("data-playing", String(entry.state === "playing"));
+    heading.appendChild(icon);
+    name.type = "button";
+    name.className = "speaker-name";
+    name.setAttribute("aria-label", text.speaker + ": " + entry.name);
+    title.textContent = entry.name;
+    subtitle.textContent = entry.title && entry.state !== "idle" ? entry.title : text.ready;
+    name.appendChild(title);
+    name.appendChild(subtitle);
+    name.onclick = function () {
+      if (pending || speakerPending) return;
+      el("speaker").value = entry.id;
+      el("speaker").onchange();
+      closePlayOn();
+    };
+    heading.appendChild(name);
+    join.type = "button";
+    join.className = "speaker-action speaker-join";
+    join.textContent = entry.grouped ? "−" : "+";
+    join.setAttribute("aria-label", (entry.grouped ? text.leaveSpeaker : text.joinSpeaker) + ": " + entry.name);
+    join.setAttribute("data-allowed", String(entry.grouped ? entry.canUngroup : entry.canGroup));
+    join.onclick = function () {
+      if (entry.grouped ? entry.canUngroup : entry.canGroup) speakerAction(player, entry.grouped ? "ungroup" : "group", entry.id);
+    };
+    if (entry.id !== player) heading.appendChild(join);
+    else {
+      join.textContent = "✓";
+      join.setAttribute("aria-label", text.selectedSpeaker);
+      join.setAttribute("data-allowed", "false");
+      heading.appendChild(join);
+    }
+    card.appendChild(heading);
+    if (entry.volume != null) {
+      volume = document.createElement("div");
+      volume.className = "speaker-card-volume";
+      slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "0";
+      slider.max = "100";
+      slider.value = entry.volume;
+      slider.className = "speaker-volume";
+      slider.setAttribute("aria-label", text.volume + ": " + entry.name);
+      amount = document.createElement("span");
+      amount.textContent = entry.volume;
+      amount.setAttribute("aria-hidden", "true");
+      function fill() {
+        var value = Math.max(0, Math.min(100, Number(slider.value) || 0));
+        slider.style.background = "linear-gradient(to right, #ed604d " + value + "%, #444 " + value + "%)";
+        amount.textContent = value;
+      }
+      slider.oninput = function () { speakerEditing = entry.id; fill(); };
+      slider.onchange = function () {
+        speakerEditing = null;
+        speakerAction(entry.id, "volume", null, Number(slider.value));
+      };
+      slider.onblur = function () { speakerEditing = null; };
+      fill();
+      volume.appendChild(slider);
+      volume.appendChild(amount);
+      card.appendChild(volume);
+    }
+    if (entry.canTransfer && state && state.state !== "playing") {
+      move = document.createElement("button");
+      move.type = "button";
+      move.className = "speaker-action speaker-transfer";
+      move.textContent = text.transfer;
+      move.setAttribute("aria-label", text.moveHere + ": " + entry.name);
+      move.setAttribute("data-allowed", "true");
+      move.onclick = function () { speakerAction(entry.id, "transfer", player); };
+      card.appendChild(move);
+    }
+    if (dialog) card.setAttribute("data-dialog", "true");
+    return card;
+  }
+
+  function renderSpeakers() {
+    var i;
+    var focused = !el("play-on-overlay").hidden && document.activeElement &&
+      document.activeElement.getAttribute && document.activeElement.getAttribute("aria-label");
+    el("speaker-list").textContent = "";
+    el("play-on-list").textContent = "";
+    if (speakerState) {
+      for (i = 0; i < speakerState.players.length; i += 1) {
+        el("speaker-list").appendChild(speakerCard(speakerState.players[i], false));
+        if (speakerState.players[i].id !== player) el("play-on-list").appendChild(speakerCard(speakerState.players[i], true));
+      }
+    }
+    speakerControls();
+    if (focused) {
+      var buttons = el("play-on-list").querySelectorAll("button");
+      var restored = false;
+      for (i = 0; i < buttons.length; i += 1) {
+        if (buttons[i].getAttribute("aria-label") === focused && buttons[i].focus) {
+          buttons[i].focus();
+          restored = true;
+          break;
+        }
+      }
+      if (!restored && el("play-on-close").focus) el("play-on-close").focus();
+    }
+  }
+
+  function refreshSpeakers() {
+    var request;
+    if (playerLayout !== "lounge" || view === "party" || !player || speakerPending || speakerEditing) return;
+    request = ++speakerRequest;
+    speakerLoading = true;
+    if (!speakerState) label("speaker-status", text.loading);
+    api("speakers?player=" + encodeURIComponent(player), null, function (error, value) {
+      var signature;
+      if (request !== speakerRequest || playerLayout !== "lounge" || view === "party") return;
+      speakerLoading = false;
+      if (error) {
+        speakerState = null;
+        speakerSignature = "";
+        renderSpeakers();
+        label("speaker-status", message(error));
+        label("play-on-status", message(error));
+        return;
+      }
+      speakerState = value;
+      if (el("speaker-status").textContent === text.loading) label("speaker-status", "");
+      if (el("play-on-status").textContent === text.loading) label("play-on-status", "");
+      signature = JSON.stringify(value);
+      if (!speakerEditing && signature !== speakerSignature) {
+        speakerSignature = signature;
+        renderSpeakers();
+      }
+      speakerControls();
+    });
+  }
+
+  function closePlayOn() {
+    if (el("play-on-overlay").hidden) return;
+    el("play-on-overlay").hidden = true;
+    if (dialogFocus && dialogFocus.focus) dialogFocus.focus();
+    dialogFocus = null;
+  }
+
+  el("player-layout").onchange = function () {
+    playerLayout = validPlayerLayout(this.value);
+    this.value = playerLayout;
+    try { window.localStorage.setItem(playerLayoutKey, playerLayout); } catch (ignore) {}
+    document.body.setAttribute("data-player-layout", playerLayout);
+    speakerRequest += 1;
+    speakerLoading = false;
+    speakerState = null;
+    speakerSignature = "";
+    loungeRequest += 1;
+    loungePicksLoaded = false;
+    el("lounge-picks").textContent = "";
+    volumeFill();
+    if (state) renderState(state);
+    switchView(view === "party" ? "party" : "now");
+  };
+  el("lounge-music").onclick = function () { switchView("playlists"); };
+  el("lounge-speakers").onclick = function () { switchView("speakers"); };
+  el("open-play-on").onclick = function () {
+    if (!player || playerLayout !== "lounge") return;
+    dialogFocus = document.activeElement || this;
+    el("play-on-overlay").hidden = false;
+    label("play-on-status", speakerState ? "" : text.loading);
+    renderSpeakers();
+    if (el("play-on-close").focus) el("play-on-close").focus();
+    refreshSpeakers();
+  };
+  el("play-on-close").onclick = closePlayOn;
+  el("play-on-overlay").onclick = function (event) { if (event.target === this) closePlayOn(); };
+  document.addEventListener("keydown", function (event) {
+    var focusable;
+    var first;
+    var last;
+    if (el("play-on-overlay").hidden) return;
+    if (event.key === "Escape" || event.keyCode === 27) { event.preventDefault(); closePlayOn(); }
+    if (event.key === "Tab" || event.keyCode === 9) {
+      focusable = el("play-on-dialog").querySelectorAll("button:not(:disabled), input:not(:disabled)");
+      first = focusable[0];
+      last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === el("play-on-dialog"))) {
+        event.preventDefault(); if (last) last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); if (first) first.focus();
+      }
+    }
+  });
+
   function switchView(selected) {
     var i;
     var screen;
+    var lounge = playerLayout === "lounge" && selected !== "party";
+    if (lounge && selected === "now") selected = "playlists";
     if (view === "party" && selected === "party") return;
     view = selected;
     screen = view === "now" ? "now" : view === "party" ? "party" : "library";
+    document.body.setAttribute("data-screen", screen);
     for (i = 0; i < nav.length; i += 1) nav[i].setAttribute("aria-pressed", String(nav[i].getAttribute("data-view") === view));
     for (i = 0; i < screens.length; i += 1) screens[i].setAttribute("aria-pressed", String(screens[i].getAttribute("data-screen") === screen));
     label("section-title", text[view] || "");
     el("collection").hidden = view === "now";
-    el("views").hidden = view === "party";
-    el("search-form").hidden = view !== "search";
+    el("views").hidden = view === "party" || view === "speakers";
+    el("search-form").hidden = view === "party" || view === "speakers" || (!lounge && view !== "search");
     el("refresh").hidden = view !== "queue";
-    el("now-panel").hidden = view !== "now";
+    el("now-panel").hidden = view !== "now" && !lounge;
     turntable();
     el("connection").hidden = view === "party";
     el("party-layout-picker").hidden = view !== "party";
-    el("library-layout").hidden = view === "now" || view === "party" || view === "explore";
+    el("library-layout").hidden = lounge || view === "now" || view === "party" || view === "explore";
     el("results").hidden = view === "party";
     el("explore-panel").hidden = view !== "explore";
+    el("lounge-tabs").hidden = !lounge;
+    el("speaker-panel").hidden = view !== "speakers";
+    el("collection-content").hidden = view === "speakers";
+    el("lounge-music").setAttribute("aria-pressed", String(view !== "speakers"));
+    el("lounge-speakers").setAttribute("aria-pressed", String(view === "speakers"));
+    el("lounge-picks").hidden = !lounge;
+    el("open-play-on").hidden = !lounge;
+    el("move-music").hidden = !lounge;
+    if (lounge) {
+      if (!loungePicksLoaded) loadLoungePicks();
+      if (!speakerState && !speakerLoading) refreshSpeakers();
+      speakerControls();
+    } else {
+      speakerRequest += 1;
+      speakerLoading = false;
+      speakerState = null;
+      speakerSignature = "";
+      closePlayOn();
+    }
     if (view === "party") {
       listRequest += 1;
       el("party-panel").setAttribute("data-layout", partyLayout);
@@ -734,6 +1104,10 @@
     partyRequest += 1;
     partyLoading = false;
     clearParty();
+    if (view === "speakers") {
+      listRequest += 1;
+      return;
+    }
     if (view === "now") {
       listRequest += 1;
       return;
@@ -764,10 +1138,15 @@
   };
 
   el("speaker").onchange = function () {
+    if (pending || speakerPending) return;
     preferred = el("speaker").value;
     try { window.localStorage.setItem(speakerKey, preferred); } catch (ignore) {}
     state = null;
     player = "";
+    speakerState = null;
+    speakerSignature = "";
+    speakerRequest += 1;
+    speakerLoading = false;
     editingVolume = false;
     turntable();
     label("notice", "");
@@ -781,12 +1160,13 @@
   for (index = 0; index < screens.length; index += 1) {
     screens[index].onclick = function () {
       var selected = this.getAttribute("data-screen");
-      switchView(selected === "library" ? "explore" : selected);
+      switchView(selected === "library" ? playerLayout === "lounge" ? "playlists" : "explore" : selected);
     };
   }
   el("search-form").onsubmit = function (event) {
     event.preventDefault();
-    load(0);
+    if (view === "search") load(0);
+    else switchView("search");
   };
   el("more").onclick = function () { if (nextPage !== null) load(nextPage); };
   el("refresh").onclick = function () { load(0); };
@@ -819,6 +1199,7 @@
     if (document.hidden) return;
     if (!pending && !stateLoading) refreshState();
     if (view === "party" && partyLayout === "lyrics" && !partyLoading) refreshParty();
+    if (playerLayout === "lounge" && view !== "party" && !speakerLoading && !speakerPending) refreshSpeakers();
   }, 5000);
   window.setInterval(function () {
     if (view === "party" && partyLayout !== "lyrics" && !partyLoading && !document.hidden) refreshParty();

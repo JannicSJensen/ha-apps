@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Keep the original record player and add a device-persistent Player layout dropdown.
+- Add Music & speakers: a split-screen player, recommendation shortcuts, search and artwork browsing with circular artist covers.
+- Add speaker cards and a Play on dialog with independent volume, supported speaker grouping and queue transfer to the selected room.
+
 ## 0.7.0
 
 - Add a selectable, device-persistent grid layout with large artwork for Library views.

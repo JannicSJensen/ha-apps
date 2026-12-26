@@ -32,14 +32,15 @@ class Element {
 }
 
 async function loadPlayer({ readOnly = false, queueLocked = false, storage = new Map(), deferParty = false,
-  exploreData = null, deferExplore = false, libraryData = null } = {}) {
+  exploreData = null, deferExplore = false, libraryData = null, speakerData = null, deferSpeakers = false,
+  stateData = null, storageBlocked = false } = {}) {
   const nodes = new Map();
   const element = (id) => {
     if (!nodes.has(id)) nodes.set(id, new Element());
     return nodes.get(id);
   };
   const screens = ["now", "library", "party"].map((screen) => new Element({ "data-screen": screen }));
-  const views = ["explore", "albums", "playlists", "tracks", "radio", "search", "queue"].map((view) => new Element({ "data-view": view }));
+  const views = ["explore", "albums", "playlists", "tracks", "radio", "search", "queue", "artists"].map((view) => new Element({ "data-view": view }));
   const actions = [];
   const requests = [];
   let volume = 35;
@@ -51,10 +52,11 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
   const intervals = [];
   const partyRequests = [];
   const exploreRequests = [];
+  const speakerRequests = [];
   let now = 0;
   const current = { title: "After Hours", subtitle: "The Night Signals", duration: 198, art: null };
   const document = {
-    documentElement: {}, hidden: false, activeElement: null,
+    documentElement: {}, body: new Element(), hidden: false, activeElement: null,
     getElementById: element,
     createElement: (tagName) => new Element({}, tagName),
     addEventListener: (name, callback) => { listeners[name] = callback; },
@@ -63,6 +65,7 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
   for (const id of ["explore-picks", "explore-sections", "explore-genre-list"]) {
     element("explore-panel").appendChild(element(id));
   }
+  element("play-on-overlay").hidden = true;
   class XHR {
     open(method, url) { this.method = method; this.url = url; }
     setRequestHeader() {}
@@ -72,6 +75,17 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
       if (this.url.startsWith("./api/state")) {
         response = { player: "kitchen", players: [{ id: "kitchen", name: "Kitchen" }], state: playback, current, elapsed: 42,
           volume, readOnly, shuffle, repeat, queueLocked };
+        if (stateData) Object.assign(response, stateData);
+      } else if (this.url.startsWith("./api/speakers")) {
+        response = speakerData || { readOnly, players: [] };
+        if (deferSpeakers) {
+          speakerRequests.push((status = 200) => {
+            this.status = status;
+            this.responseText = JSON.stringify(status === 200 ? response : { error: "upstream" });
+            this.onload();
+          });
+          return;
+        }
       } else if (this.url === "./api/action") {
         const action = JSON.parse(body);
         actions.push(action);
@@ -122,10 +136,11 @@ async function loadPlayer({ readOnly = false, queueLocked = false, storage = new
   const source = await readFile(new URL("../web/player.js", import.meta.url), "utf8");
   runInNewContext(source, {
     document, navigator: { language: "en" }, XMLHttpRequest: XHR, Date: { now: () => now },
-    window: { localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+    window: { localStorage: { getItem: (key) => { if (storageBlocked) throw new Error(); return storage.get(key); },
+      setItem: (key, value) => { if (storageBlocked) throw new Error(); storage.set(key, value); } },
       setInterval: (callback) => intervals.push(callback) },
   });
-  return { element, screens, views, requests, actions, document, partyRequests, exploreRequests,
+  return { element, screens, views, requests, actions, document, partyRequests, exploreRequests, speakerRequests,
     tick: (ms) => { now += ms; intervals.at(-1)(); },
     poll: () => intervals[0](), setVolume: (value) => { volume = value; },
     failState: () => { failed = true; }, visibility: (hidden) => { document.hidden = hidden; listeners.visibilitychange(); } };
@@ -363,4 +378,150 @@ test("volume polling respects a slider drag but updates a focused slider after i
   element("volume-up").onclick();
   assert.equal(actions.at(-1).volume, 100);
   assert.equal(element("volume-up").disabled, true);
+});
+
+test("player layout preserves the record default, persists locally, and keeps playback and Party usable", async () => {
+  const storage = new Map([["ipad-player-library-layout", "grid"]]);
+  const ui = await loadPlayer({ storage });
+  assert.equal(ui.document.body.getAttribute("data-player-layout"), "record");
+  ui.element("playback").onclick();
+  ui.element("player-layout").value = "lounge";
+  ui.element("player-layout").onchange();
+  assert.equal(ui.document.body.getAttribute("data-player-layout"), "lounge");
+  assert.equal(ui.element("now-panel").hidden, false);
+  assert.equal(ui.element("collection").hidden, false);
+  assert.equal(ui.element("lounge-tabs").hidden, false);
+  assert.equal(ui.element("search-form").hidden, false);
+  assert.equal(ui.element("record").getAttribute("data-spinning"), "false");
+  assert.ok(ui.requests.includes("./api/library?tab=playlists&offset=0"));
+  ui.element("next").onclick();
+  assert.equal(ui.actions.at(-1).action, "next");
+  ui.screens[2].onclick();
+  assert.equal(ui.element("party-panel").hidden, false);
+  assert.equal(ui.element("now-panel").hidden, true);
+  ui.screens[1].onclick();
+  assert.equal(ui.element("now-panel").hidden, false);
+  const restored = await loadPlayer({ storage });
+  assert.equal(restored.document.body.getAttribute("data-player-layout"), "lounge");
+  restored.element("player-layout").value = "record";
+  restored.element("player-layout").onchange();
+  assert.equal(restored.element("collection").hidden, true);
+  assert.equal(restored.element("record").getAttribute("data-spinning"), "false");
+  assert.equal(restored.element("results").getAttribute("data-layout"), "grid");
+  assert.equal(storage.get("ipad-player-layout"), "record");
+  const invalid = await loadPlayer({ storage: new Map([["ipad-player-layout", "bad"]]) });
+  assert.equal(invalid.document.body.getAttribute("data-player-layout"), "record");
+  const blocked = await loadPlayer({ storageBlocked: true });
+  blocked.element("player-layout").value = "lounge";
+  blocked.element("player-layout").onchange();
+  assert.equal(blocked.element("now-panel").hidden, false);
+});
+
+test("lounge browses artists, plays artwork, queues items and searches from any music tab", async () => {
+  const item = { uri: "library://artist/1", title: "Artist", subtitle: "", art: null };
+  const ui = await loadPlayer({ storage: new Map([["ipad-player-layout", "lounge"]]),
+    libraryData: { items: [item], next: 24 },
+    exploreData: { overview: { sections: [{ id: "row", title: "Picks" }], genres: [] },
+      first: { items: [item], next: null } } });
+  assert.equal(ui.element("lounge-picks").children[0].textContent, "Artist");
+  ui.views.find((node) => node.getAttribute("data-view") === "artists").onclick();
+  const row = ui.element("results").children[0];
+  assert.ok(row.className.includes("artist-item"));
+  row.querySelector(".thumb").onclick();
+  row.querySelector(".item-add").onclick();
+  assert.deepEqual(ui.actions.map(({ action }) => action), ["play", "add"]);
+  ui.element("query").value = "Artist";
+  ui.element("search-form").onsubmit({ preventDefault() {} });
+  assert.ok(ui.requests.includes("./api/search?q=Artist"));
+  assert.equal(ui.element("now-panel").hidden, false);
+  assert.equal(ui.element("search-form").hidden, false);
+  assert.equal(ui.element("more").hidden, false);
+});
+
+const speakerData = {
+  readOnly: false,
+  players: [
+    { id: "kitchen", name: "Kitchen", volume: 35, state: "idle" },
+    { id: "living-room", name: "Living room", volume: 42, state: "playing", title: "Track",
+      canGroup: true, canUngroup: false, grouped: false, canTransfer: true },
+  ],
+};
+
+test("lounge speaker cards and Play on control specific speakers, volume and queue transfer", async () => {
+  const ui = await loadPlayer({ speakerData, storage: new Map([["ipad-player-layout", "lounge"]]),
+    stateData: { state: "idle", current: null } });
+  assert.equal(ui.element("artist").textContent, "Pick something to play");
+  assert.equal(ui.element("move-music").textContent, "Move the music here (Living room)");
+  ui.element("lounge-speakers").onclick();
+  assert.equal(ui.element("speaker-panel").hidden, false);
+  assert.equal(ui.element("collection-content").hidden, true);
+  assert.equal(ui.element("now-panel").hidden, false);
+  ui.element("open-play-on").onclick();
+  assert.equal(ui.element("play-on-overlay").hidden, false);
+  const card = ui.element("play-on-list").children[0];
+  card.querySelector(".speaker-join").onclick();
+  assert.equal(ui.actions.at(-1).action, "group");
+  assert.equal(ui.actions.at(-1).player, "kitchen");
+  assert.equal(ui.actions.at(-1).target, "living-room");
+  const slider = ui.element("speaker-list").children[1].querySelector(".speaker-volume");
+  slider.value = "67";
+  slider.oninput();
+  ui.poll();
+  assert.equal(slider.value, "67");
+  slider.onchange();
+  assert.equal(ui.actions.at(-1).action, "volume");
+  assert.equal(ui.actions.at(-1).player, "living-room");
+  assert.equal(ui.actions.at(-1).volume, 67);
+  ui.element("move-music").onclick();
+  assert.equal(ui.actions.at(-1).action, "transfer");
+  assert.equal(ui.actions.at(-1).player, "living-room");
+  assert.equal(ui.actions.at(-1).target, "kitchen");
+  ui.element("play-on-close").onclick();
+  assert.equal(ui.element("play-on-overlay").hidden, true);
+  ui.element("lounge-music").onclick();
+  assert.equal(ui.element("collection-content").hidden, false);
+});
+
+test("lounge respects read-only mode and discards late speaker responses after changing layouts", async () => {
+  const ui = await loadPlayer({ readOnly: true, speakerData,
+    storage: new Map([["ipad-player-layout", "lounge"]]) });
+  ui.element("lounge-speakers").onclick();
+  assert.ok(ui.element("speaker-list").querySelectorAll(".speaker-action").every((button) => button.disabled));
+  assert.ok(ui.element("speaker-list").querySelectorAll(".speaker-volume").every((slider) => slider.disabled));
+  ui.element("speaker-list").children[1].querySelector(".speaker-join").onclick();
+  ui.element("move-music").onclick();
+  assert.equal(ui.actions.length, 0);
+  const stale = await loadPlayer({ speakerData, deferSpeakers: true,
+    storage: new Map([["ipad-player-layout", "lounge"]]) });
+  stale.element("player-layout").value = "record";
+  stale.element("player-layout").onchange();
+  for (const reply of stale.speakerRequests) reply();
+  assert.equal(stale.element("speaker-list").children.length, 0);
+  assert.equal(stale.element("move-music").hidden, true);
+  assert.equal(stale.element("collection").hidden, true);
+});
+
+test("failed speaker refreshes remove stale controls and a late Party response cannot reopen speakers", async () => {
+  const ui = await loadPlayer({ speakerData, deferSpeakers: true,
+    storage: new Map([["ipad-player-layout", "lounge"]]) });
+  ui.speakerRequests[0]();
+  ui.element("lounge-speakers").onclick();
+  assert.equal(ui.element("speaker-list").children.length, 2);
+  ui.poll();
+  ui.speakerRequests.at(-1)(502);
+  assert.equal(ui.element("speaker-list").children.length, 0);
+  assert.equal(ui.element("move-music").hidden, true);
+  assert.equal(ui.element("speaker-status").textContent, "Could not complete the Music Assistant request.");
+  ui.poll();
+  const late = ui.speakerRequests.at(-1);
+  ui.screens[2].onclick();
+  late();
+  assert.equal(ui.element("speaker-list").children.length, 0);
+  assert.equal(ui.element("speaker-panel").hidden, true);
+  assert.equal(ui.element("party-panel").hidden, false);
+  const count = ui.speakerRequests.length;
+  ui.screens[1].onclick();
+  assert.equal(ui.speakerRequests.length, count + 1);
+  ui.speakerRequests.at(-1)();
+  assert.equal(ui.element("speaker-list").children.length, 2);
 });

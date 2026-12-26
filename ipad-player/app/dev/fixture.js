@@ -14,14 +14,15 @@ function item(type, number, name) {
 
 export function demoAssistant(record = () => {}, party = {}) {
   const players = [
-    { player_id: "kitchen", name: "Kitchen", available: true, volume_level: 35, supported_features: ["volume_set"] },
-    { player_id: "living-room", name: "Living Room", available: true, volume_level: 45, supported_features: ["volume_set"] },
+    { player_id: "kitchen", name: "Kitchen", available: true, volume_level: 35, supported_features: ["volume_set"], can_group_with: ["living-room"] },
+    { player_id: "living-room", name: "Living Room", available: true, volume_level: 45, supported_features: ["volume_set"], can_group_with: ["kitchen"] },
     { player_id: "private", name: "Private player", available: true, private: true },
     { player_id: "offline", name: "Offline speaker", available: false },
   ];
   const catalog = {
     albums: Array.from({ length: 25 }, (_, index) => item("album", index + 1, index ? `Night Sessions ${index + 1}` : "Night Sessions")),
     playlists: [item("playlist", 1, "Evening Favorites")],
+    artists: [item("artist", 1, "The Night Signals")],
     tracks: [item("track", 1, "After Hours"), item("track", 2, "City Lights"), item("track", 3, "Moonrise")],
     radio: Array.from({ length: 25 }, (_, index) =>
       item("radio", index + 1, index ? `Station ${index + 1}` : "Midnight FM")),
@@ -48,7 +49,9 @@ export function demoAssistant(record = () => {}, party = {}) {
     const { command, args } = JSON.parse(Buffer.concat(chunks));
     record(command, args);
     const id = args.player_id ?? args.queue_id?.replace(/^queue-/, "");
-    const selected = queues.get(id);
+    const selectedPlayer = players.find((player) => player.player_id === id);
+    const owner = selectedPlayer?.synced_to ?? id;
+    const selected = queues.get(owner);
     if (command.startsWith("party/") && party.missing) return send(res, 400, {});
     if (command === "party/url") return send(res, 200, party.url === undefined ? "http://music-assistant.local:8095/?join=demo-party" : party.url);
     if (command === "party/player") return send(res, 200, party.target === undefined ? "kitchen" : party.target);
@@ -81,11 +84,18 @@ export function demoAssistant(record = () => {}, party = {}) {
       if (args.track.uri === "library://track/2") return send(res, 200, ["Windows glow across the square\nFootsteps echo on the stairs", null]);
       return send(res, 404, {});
     }
-    if (command === "players/all") return send(res, 200, players);
+    if (command === "players/all") {
+      for (const player of players) {
+        const queue = queues.get(player.synced_to ?? player.player_id);
+        player.playback_state = queue?.state ?? "idle";
+        player.current_media = queue?.entries[queue.index] ? { title: queue.entries[queue.index].name } : null;
+      }
+      return send(res, 200, players);
+    }
     if (command === "player_queues/get_active_queue" && args.player_id?.startsWith("queue-")) return send(res, 403, {});
     if ((command === "player_queues/get_active_queue" || command === "player_queues/get") && selected) {
       return send(res, 200, {
-        queue_id: `queue-${id}`, state: selected.state, items: selected.entries.length,
+        queue_id: `queue-${owner}`, state: selected.state, items: selected.entries.length,
         display_name: players.find((player) => player.player_id === id)?.name,
         current_index: selected.index, current_item: toQueueItem(selected.entries[selected.index]), elapsed_time: 42,
         shuffle_enabled: selected.shuffle, repeat_mode: selected.repeat,
@@ -100,6 +110,22 @@ export function demoAssistant(record = () => {}, party = {}) {
     }
     if (command === "player_queues/repeat" && selected) {
       selected.repeat = args.repeat_mode;
+      return send(res, 200, null);
+    }
+    if (command === "player_queues/transfer") {
+      const source = queues.get(args.source_queue_id.replace(/^queue-/, ""));
+      const target = queues.get(args.target_queue_id.replace(/^queue-/, ""));
+      if (!source || !target || source === target || !source.entries.length) return send(res, 400, {});
+      Object.assign(target, source);
+      Object.assign(source, { entries: [], index: null, state: "idle", shuffle: false, repeat: "off" });
+      return send(res, 200, null);
+    }
+    if (command === "players/cmd/group" && selectedPlayer) {
+      selectedPlayer.synced_to = args.target_player;
+      return send(res, 200, null);
+    }
+    if (command === "players/cmd/ungroup" && selectedPlayer) {
+      selectedPlayer.synced_to = null;
       return send(res, 200, null);
     }
     if (command === "player_queues/play_media" && selected) {

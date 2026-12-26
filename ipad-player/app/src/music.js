@@ -3,10 +3,9 @@ import { randomUUID } from "node:crypto";
 import { partyLyrics } from "./lyrics.js";
 
 const tabs = new Map([
-  ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"],
+  ["albums", "album"], ["playlists", "playlist"], ["tracks", "track"], ["radio", "radio"], ["artists", "artist"],
 ]);
 const types = [...tabs.values()];
-const playableTypes = [...types, "artist"];
 const pageSize = 24;
 const playableUri = /^[a-z0-9_.-]+:\/\/(?:artist|album|playlist|track|radio)\/\S{1,400}$/i;
 const imageId = /^[a-f0-9]{64}$/i;
@@ -44,7 +43,7 @@ function artwork(item, fallback) {
 
 function card(item) {
   const uri = item?.uri;
-  if (!playableTypes.includes(item?.media_type) || item.available === false || typeof uri !== "string" ||
+  if (!types.includes(item?.media_type) || item.available === false || typeof uri !== "string" ||
       !playableUri.test(uri) || /^(https?|file|ftp|data|javascript):/i.test(uri)) return null;
   return {
     uri, type: item.media_type, title: item.name || "",
@@ -79,6 +78,25 @@ function playerArtwork(media) {
   if (typeof media?.image_url !== "string") return null;
   // Rebuild the request using the configured server, never the host in the metadata.
   return media.image_url.match(/\/imageproxy\/([a-f0-9]{64})(?=[?#]|$)/i)?.[1] ?? null;
+}
+
+function playerVolume(player) {
+  return Number.isInteger(player.volume_level) && player.supported_features?.includes("volume_set")
+    ? player.volume_level : null;
+}
+
+function grouping(selected, member, available) {
+  const leader = playbackOwner(selected, available);
+  const owner = playbackOwner(member, available);
+  const grouped = member.player_id !== selected.player_id && owner.player_id === leader.player_id;
+  return {
+    grouped,
+    canGroup: !grouped && member.player_id !== leader.player_id &&
+      Boolean(leader.can_group_with?.includes(member.player_id)),
+    canUngroup: grouped && member.player_id !== leader.player_id &&
+      !leader.static_group_members?.includes(member.player_id),
+    leader,
+  };
 }
 
 export function createMusic({ url, token, readOnly = false, fetchImpl = globalThis.fetch }) {
@@ -288,9 +306,39 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
         shuffle: typeof queue?.shuffle_enabled === "boolean" ? queue.shuffle_enabled : null,
         repeat: ["off", "all", "one"].includes(queue?.repeat_mode) ? queue.repeat_mode : null,
         queueLocked: Boolean(queue?.is_dynamic),
-        volume: Number.isInteger(player.volume_level) && player.supported_features?.includes("volume_set")
-          ? player.volume_level : null,
+        volume: playerVolume(player),
       };
+    },
+    async speakers(id) {
+      const available = await players();
+      const choices = selectable(available);
+      const selected = choices.find((entry) => entry.player_id === id);
+      if (!selected) throw new RequestError(409, "playerUnavailable");
+      const queues = new Map();
+      function queueFor(entry) {
+        const owner = playbackOwner(entry, available);
+        if (!queues.has(owner.player_id)) {
+          queues.set(owner.player_id, call("player_queues/get_active_queue", { player_id: owner.player_id })
+            .catch(() => null));
+        }
+        return queues.get(owner.player_id);
+      }
+      const targetQueue = await queueFor(selected);
+      return { readOnly, players: await Promise.all(choices.map(async (entry) => {
+        const queue = await queueFor(entry);
+        const owner = playbackOwner(entry, available);
+        const group = grouping(selected, entry, available);
+        const state = playbackState(owner, queue);
+        return {
+          id: entry.player_id, name: entry.name, state,
+          title: queue?.current_item?.name || owner.current_media?.title || "",
+          volume: playerVolume(entry), grouped: group.grouped,
+          canGroup: group.canGroup, canUngroup: group.canUngroup,
+          canTransfer: entry.player_id !== id && owner.player_id !== playbackOwner(selected, available).player_id &&
+            Boolean(queue?.queue_id && queue.items > 0 && queue.queue_id !== targetQueue?.queue_id &&
+              ["playing", "paused"].includes(state)),
+        };
+      })) };
     },
     async library(tab, offset) {
       if (!tabs.has(tab) || !Number.isInteger(offset) || offset < 0 || offset > 100000) {
@@ -316,13 +364,38 @@ export function createMusic({ url, token, readOnly = false, fetchImpl = globalTh
       const items = list(await call("player_queues/items", { queue_id: queue.queue_id, limit: 30, offset }));
       return { items: items.map(queueItem).filter(Boolean) };
     },
-    async act({ player: id, action, uri, volume }) {
+    async act({ player: id, action, uri, volume, target }) {
       if (readOnly) throw new RequestError(403, "readOnly");
       if (typeof id !== "string" || !id || id.length > 256) throw new RequestError(400, "invalid");
       const available = await players();
       const player = selectable(available).find((entry) => entry.player_id === id);
       if (!player) throw new RequestError(409, "playerUnavailable");
-      if (transport.has(action)) {
+      if (["transfer", "group", "ungroup"].includes(action)) {
+        if (typeof target !== "string" || target === id || target.length > 256) throw new RequestError(400, "invalid");
+        const destination = selectable(available).find((entry) => entry.player_id === target);
+        if (!destination) throw new RequestError(409, "playerUnavailable");
+        if (action === "transfer") {
+          const [sourceQueue, targetQueue] = await Promise.all([
+            call("player_queues/get_active_queue", { player_id: id }),
+            call("player_queues/get_active_queue", { player_id: target }),
+          ]);
+          if (!sourceQueue?.queue_id || !sourceQueue.items || !targetQueue?.queue_id ||
+              sourceQueue.queue_id === targetQueue.queue_id ||
+              playbackOwner(player, available).player_id === playbackOwner(destination, available).player_id) {
+            throw new RequestError(409, "transferUnavailable");
+          }
+          await call("player_queues/transfer", {
+            source_queue_id: sourceQueue.queue_id, target_queue_id: targetQueue.queue_id,
+          });
+        } else {
+          const group = grouping(player, destination, available);
+          if (action === "group" && group.canGroup) {
+            await call("players/cmd/group", { player_id: target, target_player: group.leader.player_id });
+          } else if (action === "ungroup" && group.canUngroup) {
+            await call("players/cmd/ungroup", { player_id: target });
+          } else throw new RequestError(409, "groupingUnavailable");
+        }
+      } else if (transport.has(action)) {
         await call(`players/cmd/${transport.get(action)}`, { player_id: id });
       } else if (action === "play_pause") {
         const queue = await call("player_queues/get_active_queue", { player_id: id });

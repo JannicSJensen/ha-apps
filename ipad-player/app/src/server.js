@@ -47,6 +47,7 @@ export function createPlayerServer(music) {
           return send(res, 200, body, file[1]);
         }
         if (path === "/api/state") return send(res, 200, await music.state(params.get("player")));
+        if (path === "/api/speakers") return send(res, 200, await music.speakers(params.get("player")));
         if (path === "/api/explore") return send(res, 200, await music.explore());
         if (path === "/api/explore/section") {
           const offset = params.get("offset") ?? "0";

@@ -92,6 +92,96 @@ test("pages the library, searches, and serves only Music Assistant proxy artwork
   assert.equal((await get("/api/art/https:%2F%2Fexample.invalid")).status, 404);
 });
 
+test("artist browsing registers playable items and speaker cards expose only selectable players", async (t) => {
+  const { get, post, commands } = await setup(t);
+  const artists = await (await get("/api/library?tab=artists")).json();
+  assert.equal(artists.items[0].type, "artist");
+  assert.deepEqual(commands.at(-1), ["music/artists/library_items", { limit: 24, offset: 0 }]);
+  assert.equal((await post({ player: "kitchen", action: "play", uri: artists.items[0].uri })).status, 200);
+  assert.equal(commands.at(-1)[1].media, artists.items[0].uri);
+  const speakers = await (await get("/api/speakers?player=living-room")).json();
+  assert.deepEqual(speakers.players.map(({ id }) => id), ["kitchen", "living-room"]);
+  assert.equal(speakers.players[0].volume, 35);
+  assert.equal(speakers.players[0].canGroup, true);
+  assert.equal(speakers.players[0].canTransfer, true);
+  assert.equal((await get("/api/speakers?player=private")).status, 409);
+});
+
+test("speaker grouping, independent volume and transfer use validated Music Assistant targets", async (t) => {
+  const { get, post, commands } = await setup(t);
+  assert.equal((await post({ player: "kitchen", action: "group", target: "living-room" })).status, 200);
+  assert.deepEqual(commands.at(-1), ["players/cmd/group", { player_id: "living-room", target_player: "kitchen" }]);
+  let cards = await (await get("/api/speakers?player=kitchen")).json();
+  assert.equal(cards.players[1].grouped, true);
+  assert.equal(cards.players[1].canUngroup, true);
+  assert.equal(cards.players[1].canTransfer, false);
+  assert.equal((await post({ player: "kitchen", action: "transfer", target: "living-room" })).status, 409);
+  assert.equal((await post({ player: "kitchen", action: "ungroup", target: "living-room" })).status, 200);
+  assert.deepEqual(commands.at(-1), ["players/cmd/ungroup", { player_id: "living-room" }]);
+  assert.equal((await post({ player: "living-room", action: "volume", volume: 62 })).status, 200);
+  assert.equal((await (await get("/api/state?player=kitchen")).json()).volume, 35);
+  assert.equal((await (await get("/api/state?player=living-room")).json()).volume, 62);
+  await post({ player: "kitchen", action: "resume" });
+  assert.equal((await post({ player: "kitchen", action: "transfer", target: "living-room",
+    source_queue_id: "forged", target_queue_id: "forged" })).status, 200);
+  assert.deepEqual(commands.at(-1), ["player_queues/transfer", {
+    source_queue_id: "queue-kitchen", target_queue_id: "queue-living-room",
+  }]);
+  const source = await (await get("/api/state?player=kitchen")).json();
+  const target = await (await get("/api/state?player=living-room")).json();
+  assert.equal(source.state, "idle");
+  assert.equal(source.current, null);
+  assert.equal(target.state, "playing");
+  assert.equal(target.current.title, "After Hours");
+  assert.equal(target.elapsed, 42);
+  cards = await (await get("/api/speakers?player=kitchen")).json();
+  assert.equal(cards.players[1].canTransfer, true);
+  const writeCount = commands.filter(([name]) => /transfer|cmd\/(group|ungroup)/.test(name)).length;
+  for (const [player, target] of [["kitchen", "private"], ["kitchen", "offline"], ["kitchen", "kitchen"], ["kitchen", "missing"]]) {
+    assert.notEqual((await post({ player, target, action: "group" })).status, 200);
+  }
+  assert.equal((await post({ player: "kitchen", target: "living-room", action: "transfer" })).status, 409);
+  assert.equal(commands.filter(([name]) => /transfer|cmd\/(group|ungroup)/.test(name)).length, writeCount);
+});
+
+test("speaker actions respect read-only and grouping capabilities, including static members", async (t) => {
+  const readOnly = await setup(t, { readOnly: true });
+  for (const action of ["group", "ungroup", "transfer", "volume"]) {
+    assert.equal((await readOnly.post({ player: "kitchen", target: "living-room", action, volume: 40 })).status, 403);
+  }
+  assert.equal(readOnly.commands.length, 0);
+  assert.equal((await (await readOnly.get("/api/speakers?player=kitchen")).json()).readOnly, true);
+  const leader = { player_id: "leader", name: "Leader", available: true, can_group_with: [], static_group_members: ["member"] };
+  const member = { player_id: "member", name: "Member", available: true };
+  const writes = [];
+  const music = createMusic({ url: "http://music.example", token: demoToken, async fetchImpl(url, options) {
+    const { command, args } = JSON.parse(options.body);
+    if (command === "players/all") return Response.json([leader, member]);
+    if (command === "player_queues/get_active_queue") return Response.json(null);
+    writes.push([command, args]);
+    return Response.json(null);
+  } });
+  await assert.rejects(music.act({ player: "leader", target: "member", action: "group" }), /groupingUnavailable/);
+  member.synced_to = "leader";
+  await assert.rejects(music.act({ player: "leader", target: "member", action: "ungroup" }), /groupingUnavailable/);
+  assert.equal(writes.length, 0);
+});
+
+test("queue transfer preserves a paused source, queue modes and upcoming tracks", async (t) => {
+  const { post, get } = await setup(t);
+  await post({ player: "kitchen", action: "shuffle" });
+  await post({ player: "kitchen", action: "repeat" });
+  assert.equal((await post({ player: "kitchen", target: "living-room", action: "transfer" })).status, 200);
+  const state = await (await get("/api/state?player=living-room")).json();
+  assert.equal(state.state, "paused");
+  assert.equal(state.current.title, "After Hours");
+  assert.equal(state.elapsed, 42);
+  assert.equal(state.shuffle, true);
+  assert.equal(state.repeat, "all");
+  const queue = await (await get("/api/queue?player=living-room")).json();
+  assert.deepEqual(queue.items.map(({ title }) => title), ["City Lights", "Moonrise"]);
+});
+
 test("Explore loads enabled Music Assistant recommendations, paginates playable rows and browses genres", async (t) => {
   const { get, post, commands } = await setup(t);
   const response = await get("/api/explore");

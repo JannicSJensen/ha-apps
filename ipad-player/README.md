@@ -10,6 +10,23 @@ The Now playing screen uses a red turntable with a grooved vinyl record and
 tonearm. Album artwork appears on the record label, with a colorful fallback
 when no artwork is available. The record spins only while playing and the
 screen is visible; reduced-motion preferences disable spinning.
+Use **Player layout** to keep this **Record** layout or select **Music & speakers**.
+The choice is saved on each device; Record remains the default.
+
+**Music & speakers** keeps the player visible beside the library in landscape.
+It includes recommendation shortcuts, search, artwork grids for playlists,
+albums, artists, tracks and radio, and a **Speakers** tab. Tap a cover to play
+or **Queue** to add it. In portrait on narrow screens, the library appears below
+the player. **Party** remains available in both layouts.
+
+Use **Play on** beside the room selector to open speaker controls without
+leaving the music. Speaker cards have independent volume sliders; **+** joins
+a compatible speaker to the selected room and **−** removes a joined speaker.
+Music Assistant determines grouping compatibility; unsupported grouping and
+fixed group members cannot be changed here. When another room is playing,
+**Move the music here** transfers its queue and playback position to the
+selected room, replacing that room's queue and clearing the source queue.
+Read-only mode disables all volume, grouping and transfer commands.
 
 ## Install and configure
 
