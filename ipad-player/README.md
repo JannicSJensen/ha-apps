@@ -28,6 +28,20 @@ fixed group members cannot be changed here. When another room is playing,
 selected room, replacing that room's queue and clearing the source queue.
 Read-only mode disables all volume, grouping and transfer commands.
 
+### Design themes
+
+Use the **Theme** dropdown in the header to choose **Default**, **New Year 2027**
+(midnight blue, champagne gold and fireworks), **Christmas** (pine green,
+berry red and warm gold), or **Spring** (light cream, sage green and pastel
+flowers). Themes apply throughout Jukebox: both player layouts, Library and
+Explore, speaker controls, the Play on dialog, and every Party layout.
+
+The selection is saved on each device, independently of player and library
+layouts. Changes take effect immediately without restarting or interrupting
+playback, including in read-only mode. **Default** restores the original
+design. Artwork and Party QR codes retain their original colors; seasonal
+decorations are static and do not add animations or external assets.
+
 ## Install and configure
 
 1. Add the [Home Assistant Apps repository](../README.md) to the app store.

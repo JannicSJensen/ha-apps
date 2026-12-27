@@ -6,6 +6,7 @@ const files = new Map([
   ["/", ["index.html", "text/html"]],
   ["/index.html", ["index.html", "text/html"]],
   ["/player.css", ["player.css", "text/css"]],
+  ["/themes.css", ["themes.css", "text/css"]],
   ["/player.js", ["player.js", "application/javascript"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
   ["/vinyl.svg", ["vinyl.svg", "image/svg+xml"]],

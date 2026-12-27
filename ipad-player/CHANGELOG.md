@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- Add an app-wide Theme dropdown with Default, New Year 2027, Christmas and Spring designs.
+- Theme both player layouts, Library, Explore, speaker controls, Play on and all Party layouts with coordinated colors and static seasonal decorations.
+- Remember themes independently on each device and switch instantly without interrupting playback or volume adjustments.
+
 ## 0.8.0
 
 - Keep the original record player and add a device-persistent Player layout dropdown.

@@ -35,7 +35,9 @@
       pickMusic: "Pick something to play", moveHere: "Move the music here", transfer: "Move here",
       joinSpeaker: "Add speaker", leaveSpeaker: "Remove speaker", selectedSpeaker: "Selected speaker",
       groupingUnavailable: "These speakers cannot be grouped.", transferUnavailable: "No active queue to move.",
-      moved: "Music moved.", joined: "Speaker added.", left: "Speaker removed."
+      moved: "Music moved.", joined: "Speaker added.", left: "Speaker removed.",
+      appearance: "Appearance", theme: "Theme", themeDefault: "Default", themeNewYear: "New Year 2027",
+      themeChristmas: "Christmas", themeSpring: "Spring"
     },
     da: {
       speaker: "Højttaler", now: "Afspilles nu", previous: "Forrige", play: "Afspil", pause: "Pause", stop: "Stop",
@@ -70,7 +72,9 @@
       pickMusic: "Vælg noget at afspille", moveHere: "Flyt musikken hertil", transfer: "Flyt hertil",
       joinSpeaker: "Tilføj højttaler", leaveSpeaker: "Fjern højttaler", selectedSpeaker: "Valgt højttaler",
       groupingUnavailable: "Disse højttalere kan ikke grupperes.", transferUnavailable: "Ingen aktiv kø at flytte.",
-      moved: "Musikken er flyttet.", joined: "Højttaleren er tilføjet.", left: "Højttaleren er fjernet."
+      moved: "Musikken er flyttet.", joined: "Højttaleren er tilføjet.", left: "Højttaleren er fjernet.",
+      appearance: "Udseende", theme: "Tema", themeDefault: "Standard", themeNewYear: "Nytår 2027",
+      themeChristmas: "Jul", themeSpring: "Forår"
     }
   };
   var language = /^da\b/i.test(navigator.language || "") ? "da" : "en";
@@ -106,6 +110,7 @@
   var speakerOptions = "";
   var playerLayout = "record";
   var playerLayoutKey = "ipad-player-layout";
+  var themeKey = "ipad-player-theme";
   var speakerState = null;
   var speakerRequest = 0;
   var speakerLoading = false;
@@ -135,8 +140,18 @@
   try { playerLayout = validPlayerLayout(window.localStorage.getItem(playerLayoutKey)); } catch (ignore) {}
   document.body.setAttribute("data-player-layout", playerLayout);
   el("player-layout").value = playerLayout;
+  el("player-layout").setAttribute("aria-label", text.playerLayout);
+  el("theme").setAttribute("aria-label", text.theme);
+  el("appearance-controls").setAttribute("aria-label", text.appearance);
+  try { setTheme(window.localStorage.getItem(themeKey)); } catch (ignore) { setTheme("default"); }
 
   function validPlayerLayout(value) { return value === "lounge" ? "lounge" : "record"; }
+
+  function setTheme(value) {
+    var theme = value === "new-year-2027" || value === "christmas" || value === "spring" ? value : "default";
+    document.body.setAttribute("data-theme", theme);
+    el("theme").value = theme;
+  }
 
   function setLibraryLayout(value) {
     var layout = value === "grid" ? "grid" : "list";
@@ -191,7 +206,8 @@
 
   function volumeFill() {
     var value = Math.max(0, Math.min(100, Number(el("volume").value) || 0));
-    el("volume").style.background = "linear-gradient(to right, " + (playerLayout === "lounge" ? "#ed604d" : "#a52222") + " " + value + "%, #393e40 " + value + "%)";
+    el("volume").style.background = "linear-gradient(to right, var(--theme-accent, " +
+      (playerLayout === "lounge" ? "#ed604d" : "#a52222") + ") " + value + "%, var(--theme-track, #393e40) " + value + "%)";
     label("volume-value", value);
   }
 
@@ -912,7 +928,8 @@
       amount.setAttribute("aria-hidden", "true");
       function fill() {
         var value = Math.max(0, Math.min(100, Number(slider.value) || 0));
-        slider.style.background = "linear-gradient(to right, #ed604d " + value + "%, #444 " + value + "%)";
+        slider.style.background = "linear-gradient(to right, var(--theme-accent, #ed604d) " + value +
+          "%, var(--theme-track, #444) " + value + "%)";
         amount.textContent = value;
       }
       slider.oninput = function () { speakerEditing = entry.id; fill(); };
@@ -1004,6 +1021,10 @@
     dialogFocus = null;
   }
 
+  el("theme").onchange = function () {
+    setTheme(this.value);
+    try { window.localStorage.setItem(themeKey, this.value); } catch (ignore) {}
+  };
   el("player-layout").onchange = function () {
     playerLayout = validPlayerLayout(this.value);
     this.value = playerLayout;

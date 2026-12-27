@@ -18,6 +18,18 @@ button:focus, select:focus, input:focus { outline: 2px solid #f1a5a5; outline-of
 .player-layout-picker { display: flex; align-items: center; margin: 0 auto 0 16px; color: #aab5ba; font-size: 14px; }
 .player-layout-picker span { margin-right: 8px; }
 .player-layout-picker select { min-height: 42px; font-size: 14px; }
+.appearance-controls { display: flex; align-items: center; flex-wrap: wrap; margin: 0 auto 0 16px; }
+.top .appearance-controls .player-layout-picker { margin: 0; }
+.theme-picker { display: flex; align-items: center; margin-left: 12px; color: #aab5ba; font-size: 14px; }
+.theme-picker span { margin-right: 8px; }
+.theme-picker select { min-height: 42px; font-size: 14px; }
+@media (max-width: 900px) {
+  .appearance-controls label > span { display: none; }
+}
+@media (max-width: 699px) {
+  .appearance-controls { margin-left: 0; }
+  .appearance-controls select { max-width: 100%; min-width: 0; }
+}
 .square-cover, .volume-icon, .search-icon, #volume-value { display: none; }
 .screen-nav, #views { display: flex; flex-wrap: wrap; }
 .screen-nav button, #views button { margin: 0 0 4px 6px; border-radius: 24px; font-size: 15px; }

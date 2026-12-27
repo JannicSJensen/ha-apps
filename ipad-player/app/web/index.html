@@ -9,18 +9,30 @@
   <link rel="apple-touch-icon" href="./touch-icon.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./player.css">
+  <link rel="stylesheet" href="./themes.css">
   <script defer src="./player.js"></script>
 </head>
-<body data-player-layout="record">
+<body data-player-layout="record" data-theme="default">
   <header class="top" id="app-header">
     <h1>Jukebox</h1>
-    <label class="player-layout-picker" for="player-layout">
-      <span data-label="playerLayout">Player layout</span>
-      <select id="player-layout">
-        <option value="record" data-label="recordLayout">Record</option>
-        <option value="lounge" data-label="loungeLayout">Music &amp; speakers</option>
-      </select>
-    </label>
+    <div class="appearance-controls" id="appearance-controls" role="group" aria-label="Appearance">
+      <label class="player-layout-picker" for="player-layout">
+        <span data-label="playerLayout">Player layout</span>
+        <select id="player-layout">
+          <option value="record" data-label="recordLayout">Record</option>
+          <option value="lounge" data-label="loungeLayout">Music &amp; speakers</option>
+        </select>
+      </label>
+      <label class="theme-picker" for="theme">
+        <span data-label="theme">Theme</span>
+        <select id="theme">
+          <option value="default" data-label="themeDefault">Default</option>
+          <option value="new-year-2027" data-label="themeNewYear">New Year 2027</option>
+          <option value="christmas" data-label="themeChristmas">Christmas</option>
+          <option value="spring" data-label="themeSpring">Spring</option>
+        </select>
+      </label>
+    </div>
     <nav class="screen-nav" aria-label="Views">
       <button type="button" data-screen="now" data-label="now" aria-pressed="true">Now playing</button>
       <button type="button" data-screen="library" data-label="library" aria-pressed="false">Library</button>

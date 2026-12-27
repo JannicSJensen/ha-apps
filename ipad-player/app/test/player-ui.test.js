@@ -525,3 +525,114 @@ test("failed speaker refreshes remove stale controls and a late Party response c
   ui.speakerRequests.at(-1)();
   assert.equal(ui.element("speaker-list").children.length, 2);
 });
+
+test("themes change immediately across views without resetting playback, layouts, library items or Party", async () => {
+  const storage = new Map([["ipad-player-library-layout", "grid"], ["ipad-player-party-layout", "lyrics"]]);
+  const ui = await loadPlayer({ storage, speakerData,
+    libraryData: { items: [{ uri: "library://album/1", title: "Record", art: null }], next: null } });
+  assert.equal(ui.document.body.getAttribute("data-theme"), "default");
+  ui.element("playback").onclick();
+  const requests = ui.requests.length;
+  ui.element("theme").value = "new-year-2027";
+  ui.element("theme").onchange();
+  assert.equal(ui.requests.length, requests);
+  assert.equal(ui.document.body.getAttribute("data-theme"), "new-year-2027");
+  assert.equal(ui.element("record").getAttribute("data-spinning"), "true");
+  assert.equal(ui.element("playback-label").textContent, "Pause");
+  assert.equal(ui.document.body.getAttribute("data-player-layout"), "record");
+  ui.screens[1].onclick();
+  ui.views[1].onclick();
+  const item = ui.element("results").children[0];
+  const libraryRequests = ui.requests.length;
+  ui.element("theme").value = "christmas";
+  ui.element("theme").onchange();
+  assert.equal(ui.requests.length, libraryRequests);
+  assert.equal(ui.element("results").children[0], item);
+  assert.equal(ui.element("results").getAttribute("data-layout"), "grid");
+  ui.element("player-layout").value = "lounge";
+  ui.element("player-layout").onchange();
+  assert.equal(ui.document.body.getAttribute("data-theme"), "christmas");
+  ui.element("open-play-on").onclick();
+  const card = ui.element("play-on-list").children[0];
+  const dialogRequests = ui.requests.length;
+  ui.element("theme").value = "spring";
+  ui.element("theme").onchange();
+  assert.equal(ui.requests.length, dialogRequests);
+  assert.equal(ui.element("play-on-overlay").hidden, false);
+  assert.equal(ui.element("play-on-list").children[0], card);
+  ui.screens[2].onclick();
+  const qr = ui.element("party-qr").getAttribute("src");
+  const lyrics = ui.element("party-line-current").textContent;
+  const partyRequests = ui.requests.length;
+  ui.element("theme").value = "new-year-2027";
+  ui.element("theme").onchange();
+  assert.equal(ui.requests.length, partyRequests);
+  assert.equal(ui.element("party-qr").getAttribute("src"), qr);
+  assert.equal(ui.element("party-line-current").textContent, lyrics);
+  assert.equal(ui.element("party-panel").getAttribute("data-layout"), "lyrics");
+  assert.equal(ui.document.body.getAttribute("data-theme"), "new-year-2027");
+  assert.equal(storage.get("ipad-player-theme"), "new-year-2027");
+  assert.equal(storage.get("ipad-player-layout"), "lounge");
+});
+
+test("theme preferences restore independently, fall back safely and remain selectable with blocked storage or read-only", async () => {
+  for (const theme of ["new-year-2027", "christmas", "spring"]) {
+    const storage = new Map([["ipad-player-theme", theme], ["ipad-player-layout", "lounge"]]);
+    const ui = await loadPlayer({ storage });
+    assert.equal(ui.document.body.getAttribute("data-theme"), theme);
+    assert.equal(ui.element("theme").value, theme);
+    assert.equal(ui.element("player-layout").value, "lounge");
+    ui.element("theme").value = "default";
+    ui.element("theme").onchange();
+    assert.equal(storage.get("ipad-player-theme"), "default");
+    assert.equal(ui.document.body.getAttribute("data-theme"), "default");
+    const restored = await loadPlayer({ storage });
+    assert.equal(restored.element("theme").value, "default");
+    assert.equal(restored.element("player-layout").value, "lounge");
+  }
+  for (const theme of ["unknown", "__proto__", "toString"]) {
+    const ui = await loadPlayer({ storage: new Map([["ipad-player-theme", theme]]) });
+    assert.equal(ui.document.body.getAttribute("data-theme"), "default");
+    ui.element("theme").value = theme;
+    ui.element("theme").onchange();
+    assert.equal(ui.element("theme").value, "default");
+  }
+  const blocked = await loadPlayer({ storageBlocked: true, readOnly: true });
+  blocked.element("theme").value = "spring";
+  blocked.element("theme").onchange();
+  assert.equal(blocked.document.body.getAttribute("data-theme"), "spring");
+  assert.equal(blocked.element("playback").disabled, true);
+  assert.equal(blocked.actions.length, 0);
+});
+
+test("changing themes preserves main and speaker volume drags and their CSS-driven fills", async () => {
+  const ui = await loadPlayer({ speakerData, storage: new Map([["ipad-player-layout", "lounge"]]) });
+  const volume = ui.element("volume");
+  const card = ui.element("speaker-list").children[1];
+  const slider = card.querySelector(".speaker-volume");
+  volume.value = "55";
+  volume.oninput();
+  slider.value = "67";
+  slider.oninput();
+  const mainFill = volume.style.background;
+  const speakerFill = slider.style.background;
+  const requests = ui.requests.length;
+  ui.element("theme").value = "spring";
+  ui.element("theme").onchange();
+  assert.equal(ui.requests.length, requests);
+  assert.equal(volume.value, "55");
+  assert.equal(slider.value, "67");
+  assert.equal(volume.style.background, mainFill);
+  assert.equal(slider.style.background, speakerFill);
+  assert.match(mainFill, /var\(--theme-accent/);
+  assert.match(speakerFill, /var\(--theme-accent/);
+  ui.poll();
+  assert.equal(volume.value, "55");
+  assert.equal(ui.element("speaker-list").children[1], card);
+  slider.onchange();
+  assert.equal(ui.actions.at(-1).player, "living-room");
+  assert.equal(ui.actions.at(-1).volume, 67);
+  volume.onchange();
+  assert.equal(ui.actions.at(-1).player, "kitchen");
+  assert.equal(ui.actions.at(-1).volume, 55);
+});
